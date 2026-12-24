@@ -299,7 +299,8 @@ Object.assign(TECH,{
  g_eco1:{n:'Industrial Planning I',cat:'Doctrine',tier:1,d:'+20% resource output'},g_eco2:{n:'Industrial Planning II',cat:'Doctrine',tier:3,req:'g_eco1',d:'+20% resource output'},
  g_land:{n:'Land Warfare',cat:'Doctrine',tier:2,d:'+20% land and helicopter damage'},g_air:{n:'Air Doctrine',cat:'Doctrine',tier:2,d:'+20% aircraft damage'},
  g_navy:{n:'Blue-Water Navy',cat:'Doctrine',tier:2,d:'+20% naval damage'},g_armor:{n:'Composite Armor',cat:'Doctrine',tier:2,d:'+20% health for all units'},
- g_radar:{n:'Electronic Warfare',cat:'Doctrine',tier:2,d:'+40% sight range'},g_mob:{n:'Logistics',cat:'Doctrine',tier:2,d:'+20% movement speed'}});
+ g_radar:{n:'Electronic Warfare',cat:'Doctrine',tier:2,d:'+40% sight range'},g_mob:{n:'Logistics',cat:'Doctrine',tier:2,d:'+20% movement speed'},
+ g_bmb1:{n:'Long-Range Bombers',cat:'Air',tier:2,req:'u_bmb',d:'Heavy Bomber range 500 to 750'},g_bmb2:{n:'Aerial Refueling',cat:'Air',tier:3,req:'g_bmb1',d:'Heavy Bomber can reach halfway across the world map'}});
 for(const k in TECH){const t=TECH[k];t.c=C(150+180*(t.tier-1)*t.tier/1.5|0,{comp:30*t.tier,elec:20*t.tier*(t.tier>1),rare:t.tier>2?25*t.tier:0});for(const r in t.c)if(!t.c[r])delete t.c[r];t.t=JOB}
 const TK=Object.keys(TECH);
 // every unit, missile, building and research project takes 30 real minutes
@@ -385,7 +386,9 @@ function hpMul(o){const n=S.nat[o];return(n.doc==='E'?1.15:1)*(n.tech.g_armor?1.
 function dmgMul(o,u){const n=S.nat[o],t=n.tech;let m=1;
  if(u.c==='jet')m*=(n.doc==='W'?1.15:1)*(t.g_air?1.2:1);else if(u.c==='ship'||u.c==='sub')m*=t.g_navy?1.2:1;else m*=(n.doc==='R'?1.15:1)*(t.g_land?1.2:1);return n.starve?m*.65:m}
 function spd(a){let s=1e9;for(const k in a.u)if(a.u[k])s=Math.min(s,U[k].sp);const n=S.nat[a.o];s*=n.tech.g_mob?1.2:1;if(!a.st&&!has(a,u=>u.c==='ship'||u.c==='sub'||u.c==='heli'||u.c==='jet'))s*=tmod(SPT,terrAt(a.x,a.y));if(n.fuel<=0&&n.major)s*=.5;return s}
-function opRange(a){let r=1e9;for(const k in a.u)if(a.u[k]&&U[k].op)r=Math.min(r,U[k].op);return r*(S.nat[a.o].doc==='W'?1.1:1)}
+// range research lets the Heavy Bomber fly half the width of the map
+const rangeUp=o=>{const t=S.nat[o].tech;return t.g_bmb2?W/2-U.bmb.op:t.g_bmb1?250:0};
+function opRange(a){let r=1e9;for(const k in a.u)if(a.u[k]&&U[k].op)r=Math.min(r,U[k].op+(k==='bmb'?rangeUp(a.o):0));return r*(S.nat[a.o].doc==='W'?1.1:1)}
 function power(k){if(POW[k]!=null)return POW[k];let s=0;for(const a of S.armies)if(a.o===k)for(const t in a.u){const u=U[t];let d=0;for(const x in u.d)d+=u.d[x];s+=a.u[t]*(u.hp/10+d/3)}return POW[k]=s}
 function ucost(o,k,isM){const c={...(isM?MS:U)[k].cost};if(S.nat[o].doc==='R'&&!isM)c.money=Math.round(c.money*.9);return c}
 const afford=(n,c)=>Object.keys(c).every(k=>n[k]>=c[k]);
@@ -550,7 +553,7 @@ function absorb(a,b){for(const k in b.u){a.u[k]=(a.u[k]||0)+b.u[k];if(b.dm[k])a.
 // A patrol only attacks enemies it can see and is at war with, and never starts a war.
 const PSEE=30,PLEASH=45,PSTAY=12,PFUEL=3;
 // radius of the circle each kind of aircraft flies around its patrol point
-const PRAD={uav:25,asf:40,sf:35,nsf:40,awacs:45,bmb:45,stf:40,stb:45},PR=a=>{let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||35};
+const PRAD={uav:14,asf:20,sf:18,nsf:20,awacs:24,bmb:22,stf:20,stb:22},PR=a=>{let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||18};
 const canHit=(a,b)=>{for(const c of classesOf(b))for(const k in a.u)if(a.u[k]&&U[k].d[c])return true;return false};
 const needsFuel=a=>has(a,u=>u.c!=='inf');
 function segD(x,y,p){const dx=p.bx-p.ax,dy=p.by-p.ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-p.ax)*dx+(y-p.ay)*dy)/l)):0;return dist(x,y,p.ax+dx*t,p.ay+dy*t)}
@@ -1301,7 +1304,7 @@ function resSheet(){const n=S.nat[S.pl],day=dayNow();
  h+=`<div class="tabs" style="margin-top:10px">${['Land','Helicopters','Air','Naval','Missiles','Doctrine'].map(cc=>`<button data-a="rc:${cc}" class="${rcat===cc?'on':''}">${cc}</button>`).join('')}</div><div class="tiers">`;
  for(let t=1;t<=4;t++){const ks=TK.filter(k=>TECH[k].cat===rcat&&TECH[k].tier===t);if(!ks.length)continue;
   h+=`<div class="tier"><header>Tier ${['','I','II','III','IV'][t]}<small>${day>=TDAY[t]?'available':'unlocks day '+TDAY[t]}</small></header>`+ks.map(k=>{const T=TECH[k],done=n.tech[k],on=n.rs.some(r=>r.k===k),lock=(T.req&&!n.tech[T.req])||day<TDAY[t];
-   const uk=k.slice(2),icn=k.startsWith('u_')?art(uk):k.startsWith('m_')?art(k):ico('flask');
+   const uk=k.slice(2),icn=k.startsWith('u_')?art(uk):k.startsWith('g_bmb')?art('bmb'):k.startsWith('m_')?art(k):ico('flask');
    return`<div class="card ${done?'done':on?'act':lock?'lock':''}"><span class="ib bn" style="background-color:${done?'#2f6b45':col(S.pl)}">${icn}</span><div class="row1"><b>${T.n}</b></div>${k.startsWith('u_')?stTable(U[uk]):''}<small>${T.d}${T.req&&!n.tech[T.req]?' · needs '+TECH[T.req].n:''}</small>${done?'<small class="up">Researched</small>':on?'<small>In progress</small>':`<small>${costH(T.c,n)} · ${tl(T.t)}</small><button class="btn" data-a="rs:${k}" ${!lock&&n.rs.length<2&&afford(n,T.c)?'':'disabled'}>Research</button>`}</div>`}).join('')+'</div>'}
  return[`<span class="badge" style="background:var(--pan3)">${ico('flask')}</span><h3>Research<span class="sub">Day ${day} · 2 slots · new tiers unlock over time</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h+'</div>']}
 function prodSheet(){const me=S.pl;const L=S.prov.map((p,i)=>[p,i]).filter(([p])=>p.o===me).sort((a,b)=>(b[0].cap-a[0].cap)||(BK.reduce((s,k)=>s+(b[0].b[k]||0),0)-BK.reduce((s,k)=>s+(a[0].b[k]||0),0))||MP[b[1]].pop-MP[a[1]].pop);
