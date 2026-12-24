@@ -1255,24 +1255,24 @@ function wireUI(){
   else if(a==='rs'){if(research(me,v))toast('Researching '+TECH[v].n)}
   else if(a==='war'){setRel(me,+v,'war')}
   else if(a==='peace'){const k=+v;S.po[k]=S.h;if(power(k)<aiPower(me)*1.1||Math.random()<.2){setRel(me,k,'peace');toast(S.nat[k].name+' accepted peace')}else{log(S.nat[k].name+' refused peace.');toast(S.nat[k].name+' refused peace')}}
-  else if(a==='fire2'){const src=launchers(me,v).find(s=>(w&&s.a===+w)||(x!==''&&s.p===+x));if(src){view=null;setTap({t:'msl',k:v,a:w?+w:0,p:x!==''?+x:null,x:src.x,y:src.y,txt:'Tap a target for the '+MS[v].n});const r=Math.min(MS[v].rg,900);centerOn(src.x,src.y,Math.max(minZ(),Math.min(cv.clientWidth,cv.clientHeight)/(r*2.3)))}}
+  else if(a==='fire2'){const src=launchers(me,v).find(s=>(w&&s.a===+w)||(x!==''&&s.p===+x));if(src){view=null;setTap({t:'msl',k:v,a:w?+w:0,p:x!==''?+x:null,x:src.x,y:src.y,txt:'Tap a target for the '+MS[v].n});const X=(src.x-V.x)*V.z,Y=(src.y-V.y)*V.z;if(X<0||Y<0||X>cv.clientWidth||Y>cv.clientHeight)centerOn(src.x,src.y,V.z)}}
   else if(cur){
    if(a==='fire'){setTap({t:'msl',k:v,a:cur.id,p:null,x:cur.x,y:cur.y,txt:'Tap a target for the '+MS[v].n})}
    else if(a==='rebase')setTap({t:'rebase',a:cur.id,txt:'Tap an air base or carrier in range'});
    else if(a==='home'){delete cur.tg;delete cur.pat;cur.st='back'}
    else if(a==='patx'){endPatrol(cur);toast('Patrol cancelled')}
-   else if(a==='pat'){view=null;const air=amode(cur)==='air',rg=air?opRange(cur):0,[bx,by]=air?basePos(cur):[cur.x,cur.y];if(air)centerOn(bx,by,Math.max(minZ(),Math.min(cv.clientWidth,cv.clientHeight)/(rg*2.2)));else centerOn(cur.x,cur.y,Math.min(V.z,3));setTap({t:'pat',a:cur.id,x:bx,y:by,rg,txt:air?'Tap the middle of the area to circle':'Tap the other end of the patrol'})}
-   else if(a==='atk'){view=null;const air=amode(cur)==='air',rg=air?opRange(cur):0,[bx,by]=air?basePos(cur):[cur.x,cur.y];if(air)centerOn(bx,by,Math.max(minZ(),Math.min(cv.clientWidth,cv.clientHeight)/(rg*2.2)));setTap({t:'atk',a:cur.id,x:bx,y:by,rg,txt:amode(cur)==='land'?'Tap an enemy unit or city to attack':'Tap an enemy unit to attack'})}
+   else if(a==='pat'){view=null;const air=amode(cur)==='air',rg=air?opRange(cur):0,[bx,by]=air?basePos(cur):[cur.x,cur.y];setTap({t:'pat',a:cur.id,x:bx,y:by,rg,txt:air?'Tap the middle of the area to circle':'Tap the other end of the patrol'})}
+   else if(a==='atk'){view=null;const air=amode(cur)==='air',rg=air?opRange(cur):0,[bx,by]=air?basePos(cur):[cur.x,cur.y];setTap({t:'atk',a:cur.id,x:bx,y:by,rg,txt:amode(cur)==='land'?'Tap an enemy unit or city to attack':'Tap an enemy unit to attack'})}
    else if(a==='split'){pick={id:cur.id,n:{}}}
    else if(a==='pkx')pick=null;
    else if(a==='pk'&&pick){const c=pick.n[v]||0,M=cur.u[v]||0;pick.n[v]=w==='all'?M:w==='0'?0:Math.max(0,Math.min(M,c+ +w))}
    else if(a==='pkhalf'&&pick){pick.n={};for(const k in cur.u)pick.n[k]=Math.floor(cur.u[k]/2);if(!picked())pick.n[Object.keys(cur.u)[0]]=1}
    else if(a==='pkstay'&&pick){const g=peel(cur,pick.n);if(g){pick=null;prevSel=0;sel={t:'a',id:g.id};toast('New group ready. Give it any order')}}
-   else if((a==='pkgo'||a==='pkpat')&&pick){view=null;const air=amode({u:pick.n})==='air',rg=air?opRange({...cur,u:pick.n}):0,[bx,by]=air?basePos(cur):[cur.x,cur.y];if(air)centerOn(bx,by,Math.max(minZ(),Math.min(cv.clientWidth,cv.clientHeight)/(rg*2.2)));
+   else if((a==='pkgo'||a==='pkpat')&&pick){view=null;const air=amode({u:pick.n})==='air',rg=air?opRange({...cur,u:pick.n}):0,[bx,by]=air?basePos(cur):[cur.x,cur.y];
     setTap({t:a==='pkgo'?'go':'pat',a:cur.id,n:pick.n,x:bx,y:by,rg,txt:a==='pkpat'?(air?'Tap the middle of the area to circle':'Tap where the new group should patrol'):'Tap where to send the new group, or an enemy'})}
    else if(a==='merge'){const m=amode(cur);S.armies.filter(b=>b!==cur&&b.o===cur.o&&amode(b)===m&&(m==='air'?b.st==='base'&&cur.st==='base'&&b.bp===cur.bp&&b.bc===cur.bc:dist(b.x,b.y,cur.x,cur.y)<6&&!b.path.length&&!b.dr)).forEach(b=>absorb(cur,b))}
    else if(a==='stop'){delete cur.tg;cur.path=[];delete cur.pat}
-   else if(a==='drop'){view=null;centerOn(cur.x,cur.y,Math.max(minZ(),Math.min(cv.clientWidth,cv.clientHeight)/(DROP*2.2)));setTap({t:'drop',a:cur.id,x:cur.x,y:cur.y,rg:DROP,txt:'Tap a city to drop on ('+cur.u.abn*DROPF+' fuel)'})}
+   else if(a==='drop'){view=null;setTap({t:'drop',a:cur.id,x:cur.x,y:cur.y,rg:DROP,txt:'Tap a city to drop on ('+cur.u.abn*DROPF+' fuel)'})}
    else if(a==='join'){const pv=S.armies.find(q=>q.id===prevSel),q=pv&&joinPt(pv,cur);if(q&&order(pv,q[0],q[1])){delete pv.pat;const p=provAt(q[0],q[1]);toast('Moving'+(p>=0?' to '+MP[p].n:''));sel={t:'a',id:pv.id};prevSel=0}}}
   instNow();sheet(true)});
  $('rmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;if(b.dataset.s==='menu'){setTap(null);if(!S.over){save();cloudSave(true)}sel=null;view=null;openMenu()}else if(b.dataset.s==='adm'){view=view==='adm'?null:'adm';if(sel&&sel.t==='p')admT=sel.i;sheet(true)}else if(b.dataset.s==='rt'){routesOn=!routesOn;try{localStorage.setItem('wn-routes',routesOn?'1':'0')}catch(e){}toast(routesOn?'Roads and routes are on':'Roads and routes are hidden');wake()}else if(b.dataset.s==='fit')fit();else if(b.dataset.s==='full'){const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}topbar()});
