@@ -495,7 +495,9 @@ function warp(a,x,y){const m=amode(a),p=provAt(x,y);if(m==='air'){a.st='pat';a.t
  else if(m==='sea'){const i=nearSea(nidx(x,y));if(i<0){toast('Ships need water');return false}if(NL[nidx(x,y)]||p>=0){x=(i%NGW+.5)*ncs();y=(Math.floor(i/NGW)+.5)*ncs()}a.path=[]}
  else{if(p>=0&&blocked(a.o,S.prov[p].o)){toast('You are at peace with '+S.nat[S.prov[p].o].name+'. Declare war first');return false}a.path=[]}
  a.x=a.px=x;a.y=a.py=y;if(p>=0)invade(a.o,S.prov[p].o);updVis();return true}
-function warpNow(){S.armies.forEach(a=>{if(a.o!==S.pl||a.pat)return;if(a.dr){a.x=a.px=a.dr.x;a.y=a.py=a.dr.y}else if(a.path.length)warp(a,...a.path[a.path.length-1]);else if(a.st==='out')warp(a,a.tx,a.ty);else if(a.st==='back'&&validBase(a)){[a.x,a.y]=basePos(a);a.px=a.x;a.py=a.y;a.st='base';a.rf=0}})}
+// the owner's missiles in the air land at once
+function strikeNow(){const up=S.ms.filter(m=>m.o===S.pl);if(!up.length)return;S.ms=S.ms.filter(m=>m.o!==S.pl);up.forEach(impact)}
+function warpNow(){strikeNow();S.armies.forEach(a=>{if(a.o!==S.pl||a.pat)return;if(a.dr){a.x=a.px=a.dr.x;a.y=a.py=a.dr.y}else if(a.path.length)warp(a,...a.path[a.path.length-1]);else if(a.st==='out')warp(a,a.tx,a.ty);else if(a.st==='back'&&validBase(a)){[a.x,a.y]=basePos(a);a.px=a.x;a.py=a.y;a.st='base';a.rf=0}})}
 function order(a,x,y,silent){if(AD().tp&&a.o===S.pl&&!a.dr)return warp(a,x,y);if(a.dr){if(!silent)toast('Airborne troops are in the air');return false}const m=amode(a),dp=provAt(x,y),inv=()=>{if(dp>=0)invade(a.o,S.prov[dp].o)};
  if(m==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a)){if(!silent)toast('Out of range ('+Math.round(opRange(a))+')');return false}a.st='out';a.tx=x;a.ty=y;a.pt=0;inv();return true}
  const p=routeFor(a,x,y,silent?15000:60000);if(!p){if(!silent)toast(m==='sea'?'Ships cannot reach that point':'No route — a peace treaty blocks the way');return false}
@@ -536,7 +538,7 @@ function nearestOwn(o,x,y){let b=-1,bd=1e9;S.prov.forEach((p,i)=>{if(p.o===o){co
 function launch(o,src,k,x,y){const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>m.rg)return'Target out of range';
  n.msl[k]--;const d=dist(sx,sy,x,y);S.ms.push({k,o,x0:sx,y0:sy,x1:x,y1:y,p:0,dur:Math.max(1,d/m.sp)});
  const tp=provAt(x,y);if(m.nuke){log(`${n.name} launched a ${m.n}${tp>=0?' at '+MP[tp].n:''}!`);toast(`☢ ${n.name} launched a ${m.n}!`)}else if(o===S.pl)toast(m.n+' launched');
- if(tp>=0){const to=S.prov[tp].o;if(to!==o&&S.nat[to].major&&rel(o,to)!=='war')setRel(o,to,'war');else invade(o,to)}return''}
+ if(tp>=0){const to=S.prov[tp].o;if(to!==o&&S.nat[to].major&&rel(o,to)!=='war')setRel(o,to,'war');else invade(o,to)}if(o===S.pl&&AD().tp)strikeNow();return''}
 
 // ---------- splitting groups ----------
 // moves the units in n ({kind:count}) out of group a into a new group at the same spot, with their share of the damage
@@ -874,13 +876,13 @@ let admT=-1,admTab='res',admN=1,admCat='Land',admInfo=null;
 const isOwner=()=>!!(me&&me.owner),AD=()=>S&&S.ad||{};
 async function ownerCheck(){const u=me;try{const{data,error}=await sb.rpc('is_owner');if(u)u.owner=!error&&data===true}catch(e){}}
 async function loadAdmin(){admInfo=null;try{const{data,error}=await sb.rpc('admin_info');admInfo=error?{err:1}:data}catch(e){admInfo={err:1}}if(view==='adm')sheet(true)}
-const SW=[['lock','Protect my land','No AI nation can take any land you own, including land you conquer'],['god','No damage','Your units take no damage'],['inst','Instant build','Your units, buildings and research finish right away'],['tp','Instant move','Your units jump straight to where you send them, at any distance'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders']];
+const SW=[['lock','Protect my land','No AI nation can take any land you own, including land you conquer'],['god','No damage','Your units take no damage'],['inst','Instant build','Your units, missiles, buildings and research finish right away'],['tp','Instant move','Your units jump straight to where you send them, at any distance, and your missiles hit right away'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders']];
 function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Close">×</button>',H=t=>`<span class="badge" style="background:var(--acc);color:#1b1205">${ico('shield')}</span><h3>Admin<span class="sub">${t}</span></h3>${X}`;
  if(!isOwner())return[H('Owner only'),'<p class="tip">Only the owner can use this.</p>'];
  const n=S.nat[S.pl],B=(l,c,k='alt',d='')=>`<button class="btn ${k}" data-a="ad:${c}" ${d}>${l}</button>`;if(admT<0||!S.prov[admT])admT=capOf(S.pl);const T=S.prov[admT],P=MP[admT],own=T&&T.o===S.pl;
  let h=`<div class="tabs">${[['res','Cheats'],['city','City'],['nat','Nations'],['ply','Players']].map(([k,l])=>`<button data-a="ad:tab:${k}" class="${admTab===k?'on':''}">${l}</button>`).join('')}</div>`;
  if(admTab==='res'){
-  h+=B('Skip all waiting','skip','').replace('<button','<button style="width:100%;height:46px"')+'<p class="tip" style="margin-top:6px">Finishes everything you are building, researching and moving right now. The war clock does not change.</p><div class="lst">'+SW.map(([k,l,d])=>`<div class="li"><div class="g">${l}<small>${d}</small></div><button class="btn ${AD()[k]?'':'alt'}" data-a="ad:sw:${k}" aria-pressed="${!!AD()[k]}" style="min-width:60px">${AD()[k]?'On':'Off'}</button></div>`).join('')+'</div><h4>GIVE RESOURCES</h4><div class="acts" style="margin:0">'+B('+10k of everything','give:all','')+RES.map(q=>B(ico(q,'color:'+RCOL[q])+' +1k '+RL[q],'give:'+q)).join('')+'</div><h4>UNLOCK</h4><div class="acts" style="margin:0">'+B('All research','tech')+B('+5 of every missile','msl')+'</div><p class="tip" style="margin-top:12px">A war where you use admin tools won\'t count on the leaderboard.</p>'}
+  h+=B('Skip all waiting','skip','').replace('<button','<button style="width:100%;height:46px"')+'<p class="tip" style="margin-top:6px">Finishes everything you are building, researching and moving right now, and lands your missiles in flight. The war clock does not change.</p><div class="lst">'+SW.map(([k,l,d])=>`<div class="li"><div class="g">${l}<small>${d}</small></div><button class="btn ${AD()[k]?'':'alt'}" data-a="ad:sw:${k}" aria-pressed="${!!AD()[k]}" style="min-width:60px">${AD()[k]?'On':'Off'}</button></div>`).join('')+'</div><h4>GIVE RESOURCES</h4><div class="acts" style="margin:0">'+B('+10k of everything','give:all','')+RES.map(q=>B(ico(q,'color:'+RCOL[q])+' +1k '+RL[q],'give:'+q)).join('')+'</div><h4>UNLOCK</h4><div class="acts" style="margin:0">'+B('All research','tech')+B('+5 of every missile','msl')+'</div><p class="tip" style="margin-top:12px">A war where you use admin tools won\'t count on the leaderboard.</p>'}
  else if(admTab==='city'){
   h+=`<div class="li" style="border:0;padding-top:0"><span class="badge" style="background:${col(T.o)};width:34px;height:34px">${ico('city')}</span><div class="g"><b>${P.n}</b><small>${S.nat[T.o].name}${own?' (you)':''}</small></div>${B('Pick on map','pick')}</div><div class="acts" style="margin:0">${B('Take city','take','',own?'disabled':'')}${B('Max buildings','max','alt',own?'':'disabled')}${B('Repair and calm','fix','alt',own?'':'disabled')}</div><h4>ADD UNITS HERE</h4>`;
   if(!own)h+='<p class="tip">Take the city first to add units.</p>';else{
@@ -898,7 +900,7 @@ function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT
  if(c==='sign'){const on=!(admInfo&&admInfo.signups);sb.rpc('admin_set_signups',{open:on}).then(({error})=>{toast(error?'Could not change that':on?'New accounts are open':'New accounts are closed');loadAdmin()});return}
  if(S.over)return;S.adm=1;
  if(c==='sw'){S.ad={...AD(),[w]:AD()[w]?0:1};instNow();if(AD().tp&&w==='tp')warpNow();updVis()}
- else if(c==='skip'){instNow(1);warpNow();updVis();dirty=true;toast('Done. Your builds, research and moves are finished')}
+ else if(c==='skip'){instNow(1);warpNow();updVis();dirty=true;toast('Done. Your builds, research, moves and missiles are finished')}
  else if(c==='give'){(w==='all'?RES:[w]).forEach(q=>n[q]+=w==='all'?10000:1000);toast('Resources added')}
  else if(c==='tech'){TK.forEach(k=>n.tech[k]=1);n.rs=[];toast('All research unlocked')}
  else if(c==='msl'){MK.forEach(k=>n.msl[k]+=5);toast('Missiles added')}
@@ -1185,7 +1187,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  const no=m=>{toast(m);return true},p=provSeen(wx,wy),nm=p>=0?MP[p].n:'',u=t&&t.n?{...cur,u:t.n}:cur,m=cur?amode(u):'',near=nm?' near '+nm:'';let x=wx,y=wy,txt='',path=null,R=0;
  if(t&&t.rg&&t.t!=='atk'&&dist(t.x,t.y,x,y)>t.rg)return no('Out of range. Pick a spot inside the ring');
  if(foe&&(!t||t.t==='go'||t.t==='atk')){if(!attackable(S.pl,foe.o))return no('You are at peace with '+S.nat[foe.o].name+'. Declare war in Diplomacy first');if(!armed(u))return no(NOATK);if(!canHit(u,foe))return no('These units cannot hit that target');x=foe.x;y=foe.y;txt='Attack '+S.nat[foe.o].name+' '+gname(foe)+'?'}
- else if(t&&t.t==='msl')txt='Launch '+MS[t.k].n+(nm?' at '+nm:' here')+'? Arrives in '+tl(Math.max(1,dist(t.x,t.y,x,y)/MS[t.k].sp)),R=MS[t.k].r;
+ else if(t&&t.t==='msl')txt='Launch '+MS[t.k].n+(nm?' at '+nm:' here')+'? '+(AD().tp?'Hits right away':'Arrives in '+tl(Math.max(1,dist(t.x,t.y,x,y)/MS[t.k].sp))),R=MS[t.k].r;
  else if(t&&t.t==='drop'){if(p<0)return no('Pick a city on land');x=MP[p].x;y=MP[p].y;txt='Paradrop on '+nm+'?'}
  else if(t&&t.t==='rebase')txt='Rebase '+(nm?'to '+nm:'here')+'?';
  else if(t&&t.t==='pat'){if(m==='air'){txt='Patrol this area'+near+'?';R=PR(u)}else{if(m==='land'&&p<0&&!heliOnly(u))return no('Pick a spot on land');if(m==='land'&&p>=0){x=MP[p].x;y=MP[p].y}else if(p>=0&&MP[p].port)[x,y]=MP[p].port;txt='Patrol to '+(nm||'here')+'?'}}
