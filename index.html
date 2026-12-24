@@ -192,40 +192,40 @@ const DK={inf:'s',veh:'a',arty:'a',aa:'a',heli:'h',jet:'j',ship:'n',sub:'u'};
 const CLSN={inf:'INF',veh:'ARM',arty:'ART',aa:'AA',heli:'HEL',jet:'AIR',ship:'NAV',sub:'SUB'};
 const C=(m,o)=>Object.assign({money:m},o);
 const U={
- minf:{n:'Motorized Infantry',c:'inf',hp:20,sp:4.5,d:{s:4,a:2,h:1},cost:C(40,{sup:15,man:10}),t:8,b:['army',1]},
- natg:{n:'National Guard',c:'inf',hp:24,sp:3,d:{s:3,a:1.5,h:.5},cost:C(25,{sup:10,man:8}),t:6,b:['army',1],home:1.5},
+ minf:{n:'Motorized Infantry',c:'inf',hp:20,sp:4.5,d:{s:4,a:2,h:1},cost:C(45,{sup:15,man:10}),t:8,b:['army',1]},
+ natg:{n:'National Guard',c:'inf',hp:20,sp:3,d:{s:2,a:1,h:.5},cost:C(30,{sup:10,man:8}),t:6,b:['army',1],home:1.5},
  recon:{n:'Recon Vehicle',c:'veh',hp:18,sp:7,v:70,d:{s:3,a:2},cost:C(50,{comp:15,fuel:5,man:5}),t:8,b:['army',1]},
- mech:{n:'Mechanized Infantry',c:'veh',hp:28,sp:5,d:{s:5,a:4,h:1.5},cost:C(70,{comp:15,fuel:5,man:10}),t:12,b:['army',1],tech:1},
+ mech:{n:'Mechanized Infantry',c:'veh',hp:30,sp:5,d:{s:6,a:4.5,h:1.5},cost:C(65,{comp:15,fuel:8,man:10}),t:12,b:['army',1],tech:1},
  maa:{n:'Mobile Anti-Air',c:'aa',hp:22,sp:5,rg:25,d:{s:1,a:1,h:10,j:8},cost:C(80,{comp:20,elec:10,man:5}),t:12,b:['army',1],tech:1},
- arty:{n:'SP Artillery',c:'arty',hp:22,sp:4,rg:35,d:{s:8,a:6,n:3},cost:C(100,{comp:25,fuel:10,man:6}),t:16,b:['army',1],tech:1},
- afv:{n:'Armored Fighting Vehicle',c:'veh',hp:34,sp:5.5,d:{s:6,a:5,h:2},cost:C(90,{comp:25,fuel:10,man:8}),t:14,b:['army',2],tech:1,req:'mech'},
- spec:{n:'Special Forces',c:'inf',hp:22,sp:5,st:1,d:{s:8,a:4,h:2},cost:C(110,{sup:20,elec:10,man:8}),t:16,b:['army',2],tech:2,req:'mech'},
- abn:{n:'Airborne Infantry',c:'inf',hp:20,sp:4.5,d:{s:5,a:3,h:1},cost:C(90,{sup:20,man:10}),t:14,b:['army',2],tech:2,req:'mech',para:1},
- mbt:{n:'Main Battle Tank',c:'veh',hp:50,sp:5,d:{s:7,a:9,h:1},cost:C(140,{comp:40,fuel:15,man:8}),t:20,b:['army',2],tech:2,req:'afv'},
- td:{n:'Tank Destroyer',c:'veh',hp:32,sp:5,d:{s:3,a:12},cost:C(110,{comp:30,fuel:10,man:6}),t:16,b:['army',2],tech:2,req:'afv'},
- mlrs:{n:'MLRS',c:'arty',hp:20,sp:4.5,rg:50,d:{s:10,a:7,n:3},cost:C(140,{comp:35,elec:10,man:6}),t:20,b:['army',2],tech:2,req:'arty'},
+ arty:{n:'SP Artillery',c:'arty',hp:22,sp:4,rg:35,d:{s:8,a:6,n:3},cost:C(85,{comp:25,fuel:12,man:6}),t:16,b:['army',1],tech:1},
+ afv:{n:'Armored Fighting Vehicle',c:'veh',hp:38,sp:5.5,d:{s:9,a:6,h:2},cost:C(80,{comp:26,fuel:12,man:8}),t:14,b:['army',2],tech:1,req:'mech'},
+ spec:{n:'Special Forces',c:'inf',hp:22,sp:5,st:1,d:{s:8,a:4,h:2},cost:C(80,{sup:25,elec:15,man:8}),t:16,b:['army',2],tech:2,req:'mech'},
+ abn:{n:'Airborne Infantry',c:'inf',hp:20,sp:4.5,d:{s:5,a:3,h:1},cost:C(75,{sup:25,man:10}),t:14,b:['army',2],tech:2,req:'mech',para:1},
+ mbt:{n:'Main Battle Tank',c:'veh',hp:60,sp:5,d:{s:11,a:13,h:1},cost:C(110,{comp:45,fuel:20,man:8}),t:20,b:['army',2],tech:2,req:'afv'},
+ td:{n:'Tank Destroyer',c:'veh',hp:34,sp:5,d:{s:3,a:14},cost:C(90,{comp:32,fuel:12,man:6}),t:16,b:['army',2],tech:2,req:'afv'},
+ mlrs:{n:'MLRS',c:'arty',hp:20,sp:4.5,rg:50,d:{s:10,a:7,n:3},cost:C(115,{comp:38,elec:20,man:6}),t:20,b:['army',2],tech:2,req:'arty'},
  sam:{n:'Mobile SAM',c:'aa',hp:20,sp:4,rg:55,d:{h:8,j:12},ic:{cm:.3,bm:.1},cost:C(150,{comp:25,elec:30,man:5}),t:20,b:['army',2],tech:2,req:'maa'},
  tds:{n:'Theater Defense System',c:'aa',hp:22,sp:3.5,rg:80,d:{j:6},ic:{cm:.2,bm:.45,chem:.45,nbm:.35,icbm:.2},cost:C(220,{comp:30,elec:50,rare:15,man:5}),t:28,b:['army',3],tech:3,req:'sam'},
- mml:{n:'Mobile Missile Launcher',c:'arty',hp:20,sp:4,d:{s:1,a:1},ml:['cm','bm','chem','nbm'],cost:C(160,{comp:30,elec:30,man:6}),t:24,b:['army',3],tech:3,req:'mlrs'},
- ahel:{n:'Attack Helicopter',c:'heli',hp:24,sp:14,d:{s:8,a:10,n:2},cost:C(150,{comp:25,fuel:15,elec:10,man:4}),t:18,b:['army',2],tech:1},
+ mml:{n:'Mobile Missile Launcher',c:'arty',hp:20,sp:4,d:{s:1,a:1},ml:['cm','bm','chem','nbm'],cost:C(130,{comp:40,elec:40,man:6}),t:24,b:['army',3],tech:3,req:'mlrs'},
+ ahel:{n:'Attack Helicopter',c:'heli',hp:28,sp:14,d:{s:8,a:10,n:2},cost:C(125,{comp:35,fuel:25,elec:15,man:4}),t:18,b:['army',2],tech:1},
  ashel:{n:'ASW Helicopter',c:'heli',hp:20,sp:14,v:50,d:{s:2,n:4,u:12},cost:C(140,{comp:20,fuel:15,elec:15,man:4}),t:18,b:['army',2],tech:2,req:'ahel'},
  uav:{n:'UAV Drone',c:'jet',hp:14,sp:25,op:400,v:80,d:{s:4,a:5},cost:C(90,{comp:15,elec:20,man:2}),t:12,b:['air',1],tech:1},
  asf:{n:'Air Superiority Fighter',c:'jet',hp:30,sp:45,op:300,d:{h:12,j:14,s:1,a:1},cost:C(200,{comp:40,fuel:30,elec:30,rare:10,man:4}),t:24,b:['air',1],tech:1},
  sf:{n:'Strike Fighter',c:'jet',hp:28,sp:42,op:280,d:{s:10,a:12,j:4,n:3},cost:C(190,{comp:40,fuel:30,elec:25,man:4}),t:24,b:['air',1],tech:1},
  nsf:{n:'Naval Strike Fighter',c:'jet',hp:28,sp:42,op:320,d:{n:16,u:4,j:4,s:1},cost:C(210,{comp:40,fuel:30,elec:30,man:4}),t:24,b:['air',1],tech:2,req:'sf'},
  awacs:{n:'AWACS',c:'jet',hp:30,sp:35,op:500,v:160,det:1,d:{},cost:C(260,{comp:40,fuel:30,elec:60,man:4}),t:24,b:['air',2],tech:2,req:'asf'},
- bmb:{n:'Heavy Bomber',c:'jet',hp:45,sp:35,op:500,d:{s:16,a:14,n:6},cost:C(320,{comp:60,fuel:50,elec:30,man:6}),t:30,b:['air',2],tech:2,req:'sf'},
+ bmb:{n:'Heavy Bomber',c:'jet',hp:45,sp:35,op:500,d:{s:16,a:14,n:6},cost:C(270,{comp:80,fuel:60,elec:40,man:6}),t:30,b:['air',2],tech:2,req:'sf'},
  stf:{n:'Stealth Fighter',c:'jet',hp:30,sp:48,op:320,st:1,d:{j:18,h:10,s:4,a:6},cost:C(400,{comp:60,fuel:40,elec:60,rare:40,man:4}),t:32,b:['air',2],tech:3,req:'asf'},
  stb:{n:'Stealth Bomber',c:'jet',hp:40,sp:38,op:600,st:1,d:{s:18,a:16,n:8},cost:C(520,{comp:80,fuel:60,elec:70,rare:60,man:6}),t:40,b:['air',3],tech:3,req:'bmb'},
- corv:{n:'Corvette',c:'ship',hp:40,sp:7,d:{n:8,u:5,h:3,j:3,s:2,a:2},cost:C(120,{comp:40,fuel:20,man:8}),t:16,b:['naval',1]},
- frig:{n:'Frigate',c:'ship',hp:55,sp:6.5,v:50,d:{n:6,u:10,h:6,j:6,s:2,a:2},cost:C(170,{comp:50,fuel:25,elec:15,man:8}),t:20,b:['naval',1],tech:1},
- asub:{n:'Attack Submarine',c:'sub',hp:60,sp:6,st:1,d:{n:20,u:14},cost:C(240,{comp:60,fuel:30,elec:25,man:8}),t:28,b:['naval',1],tech:2,req:'frig'},
- dest:{n:'Destroyer',c:'ship',hp:80,sp:6.5,rg:30,d:{n:12,u:6,h:8,j:8,s:4,a:4},ml:['cm'],cost:C(260,{comp:70,fuel:35,elec:30,man:10}),t:30,b:['naval',2],tech:2,req:'frig'},
- cru:{n:'Cruiser',c:'ship',hp:110,sp:6,rg:40,d:{n:14,u:4,h:12,j:12,s:6,a:6},ml:['cm'],ic:{cm:.25,bm:.1},cost:C(380,{comp:100,fuel:45,elec:50,man:12}),t:40,b:['naval',2],tech:3,req:'dest'},
+ corv:{n:'Corvette',c:'ship',hp:40,sp:7,d:{n:6,u:4,h:3,j:3,s:2,a:2},cost:C(120,{comp:40,fuel:20,man:8}),t:16,b:['naval',1]},
+ frig:{n:'Frigate',c:'ship',hp:60,sp:6.5,v:50,d:{n:7,u:16,h:6,j:6,s:2,a:2},cost:C(160,{comp:55,fuel:25,elec:15,man:8}),t:20,b:['naval',1],tech:1},
+ asub:{n:'Attack Submarine',c:'sub',hp:55,sp:6,st:1,d:{n:20,u:14},cost:C(240,{comp:60,fuel:30,elec:25,man:8}),t:28,b:['naval',1],tech:2,req:'frig'},
+ dest:{n:'Destroyer',c:'ship',hp:90,sp:6.5,rg:30,d:{n:17,u:9,h:8,j:8,s:4,a:4},ml:['cm'],cost:C(240,{comp:80,fuel:40,elec:30,man:10}),t:30,b:['naval',2],tech:2,req:'frig'},
+ cru:{n:'Cruiser',c:'ship',hp:130,sp:6,rg:40,d:{n:27,u:4,h:12,j:12,s:8,a:8},ml:['cm'],ic:{cm:.25,bm:.1},cost:C(340,{comp:120,fuel:55,elec:55,man:12}),t:40,b:['naval',2],tech:3,req:'dest'},
  carr:{n:'Aircraft Carrier',c:'ship',hp:150,sp:5.5,d:{h:4,j:4},car:1,cost:C(600,{comp:150,fuel:60,elec:60,rare:40,man:15}),t:56,b:['naval',2],tech:3,req:'dest'},
  bsub:{n:'Ballistic Missile Sub',c:'sub',hp:70,sp:5,st:1,d:{n:6,u:6},ml:['cm','bm','chem','nbm'],cost:C(480,{comp:100,fuel:40,elec:50,rare:30,man:10}),t:48,b:['naval',2],tech:3,req:'asub'}};
 const UK=Object.keys(U);
-const DF={minf:{s:6,a:3,h:2},natg:{s:7,a:4,h:1.5},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:6,a:6,h:2},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:9,h:1},td:{s:3,a:10},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{j:1},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},stb:{j:4},corv:{n:7,u:5,h:4,j:4},frig:{n:6,u:10,h:8,j:8},asub:{n:6,u:12},dest:{n:12,u:7,h:10,j:10},cru:{n:14,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8}};
+const DF={minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:8,a:6,h:3},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:11,h:1},td:{s:4,a:14},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{j:1},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},stb:{j:4},corv:{n:5,u:4,h:4,j:4},frig:{n:7,u:18,h:8,j:8},asub:{n:6,u:12},dest:{n:17,u:12,h:10,j:10},cru:{n:27,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8}};
 const IC_U={minf:'inf',natg:'inf',spec:'inf',abn:'para',recon:'recon',mech:'afv',afv:'afv',mbt:'tank',td:'tank',arty:'arty',mlrs:'mlrs',maa:'aa',sam:'sam',tds:'sam',mml:'mml',ahel:'heli',ashel:'heli',uav:'uav',asf:'jet',sf:'jet',nsf:'jet',awacs:'awacs',bmb:'bomber',stf:'jet',stb:'bomber',corv:'ship',frig:'ship',dest:'ship',cru:'ship',carr:'carrier',asub:'sub',bsub:'sub'};
 UK.forEach(k=>{U[k].df=DF[k]||{};U[k].ic=IC_U[k]});
 const JOB=.5; // hours that every build, unit and research takes
@@ -592,7 +592,7 @@ function hourly(){
  const inc=NN.map(()=>({money:0,sup:0,comp:0,fuel:0,elec:0,rare:0,man:0}));
  S.prov.forEach((p,i)=>{const n=NN[p.o];if(!n.major)return;const P=MP[i],t=n.tech;
   let m=(p.core===p.o?1:.35)*(1+(p.b.ind||0)*.25)*(1+(t.g_eco1?.2:0)+(t.g_eco2?.2:0))*(p.dev>0?.15:1)*(.3+.007*(p.mo??70));if(p.o!==S.pl)m*=[.75,1,1.3][S.diff];
-  const I=inc[p.o];I.money+=(1+Math.min(5,P.pop/400))*m+(p.cap?10:0);I[p.res]+=3*m*(p.res==='elec'&&n.doc==='W'?1.2:1);I.sup+=.3*m;I.man+=(.3+Math.min(2,P.pop/1500))*m+(p.b.recr||0)*1.2;if(p.dev>0)p.dev--});
+  const I=inc[p.o];I.money+=1.35*(1+Math.min(5,P.pop/400))*m+(p.cap?20:0);I[p.res]+=3*m*(p.res==='elec'&&n.doc==='W'?1.2:1);I.sup+=.3*m;I.comp+=.35*m;I.man+=(.3+Math.min(2,P.pop/1500))*m+(p.b.recr||0)*1.2;if(p.dev>0)p.dev--});
  S.armies.forEach(a=>{const n=NN[a.o];if(!n.major)return;const I=inc[a.o],e=n.doc==='E'?.8:1;for(const k in a.u){const c=U[k].c;I.sup-=a.u[k]*.15*e;if(c!=='inf')I.fuel-=a.u[k]*.12*e}});
  {const thr=new Uint8Array(S.prov.length);for(const a of S.armies){if(amode(a)!=='land'||a.dr)continue;const p=provAt(a.x,a.y);if(p>=0&&hostile(a.o,S.prov[p].o))thr[p]=1}
   const wars={};for(const k in S.rel)if(S.rel[k]==='war'){const[x,y]=k.split(',');wars[x]=(wars[x]||0)+1;wars[y]=(wars[y]||0)+1}
@@ -652,7 +652,7 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
   const cl=INF.get(best).cl,p=provAt(best.x,best.y),bk=p>=0&&S.prov[p].o===best.o?(S.prov[p].b.bunk||0):0;
   const dfn=ma!=='air'&&!a.path.length&&!got,ta=terrAt(a.x,a.y),tb=terrAt(best.x,best.y);
   for(const c of cl){let dmg=0;for(const k in a.u){const u=U[k],T=dfn?u.df:u.d;const reach=ma==='air'?25:(u.rg||10)+(u.c==='ship'?5:0);if(bd>reach||!T[c])continue;let mm=dmgMul(a.o,u);if(u.c==='veh'&&ma==='land')mm*=tmod(VEHT,ta);dmg+=a.u[k]*T[c]*mm}
-   if(!dmg)continue;dmg*=dt*.3*(.85+Math.random()*.3)*(1-.15*bk)*(c==='s'?tmod(INFT,tb):c==='a'?tmod(ARMT,tb):1);
+   if(!dmg)continue;dmg*=dt*.45*(.85+Math.random()*.3)*(1-.15*bk)*(c==='s'?tmod(INFT,tb):c==='a'?tmod(ARMT,tb):1);
    const hm=best.u.natg&&p>=0&&S.prov[p].core===best.o&&S.prov[p].o===best.o?1/1.5:1;const H2=hits.get(best)||hits.set(best,[]).get(best);H2.push([c,dmg*hm])}
   a.at=a.bt=nowH();a.ft=best.id;if(show&&(a.o===S.pl||best.o===S.pl||VIS.has(best.id))&&shots.length<200){const o=OFF.get(a.id),e=OFF.get(best.id);shots.push({a:a.id,b:best.id,t:T0,w:armOf(a,best),n:cnt(a),sea:amode(best)==='sea',un:a.o!==S.pl&&!VIS.has(a.id),x:a.x+(o?o.cx:0),y:a.y+(o?o.cy:0),X:best.x+(e?e.cx:0),Y:best.y+(e?e.cy:0)})}
   if(a.path.length&&ma!=='air'&&bd<=12&&INF.get(best).m!=='air')a.path=[]}
@@ -730,42 +730,49 @@ function ai(k){const n=S.nat[k],P=S.prov;buildSight();let BEL=null;const bel=()=
  const mine=[];P.forEach((p,i)=>{if(p.o===k)mine.push(i)});if(!mine.length)return;
  const atWar=S.nat.some((m,j)=>m.major&&m.alive&&j!==k&&rel(k,j)==='war');
  // research
- while(n.rs.length<2){const o=TK.filter(t=>techOK(n,t)&&afford(n,TECH[t].c));if(!o.length)break;const w={};o.forEach(t=>w[t]=TECH[t].tier+Math.random()*2.2);o.sort((a,b)=>w[b]-w[a]);if(!research(k,o[0]))break}
+ while(n.rs.length<2){const o=TK.filter(t=>techOK(n,t)&&afford(n,TECH[t].c));if(!o.length)break;const w={};o.forEach(t=>w[t]=TECH[t].tier+(TECH[t].cat==='Land'?.7:0)+Math.random()*2.2);o.sort((a,b)=>w[b]-w[a]);if(!research(k,o[0]))break}
  // buildings
- const saving=n.rs.length<2&&dayNow()>1&&!mine.some(i=>P[i].sg>0)&&Math.random()<.6;
- if(!saving&&Math.random()<.5){const cp=capOf(k);const wants=[[cp,'army'],[cp,'air'],[cp,'ind'],[cp,'bunk']];
-  mine.forEach(i=>{if(P[i].core===k&&MP[i].pop>300)wants.push([i,'ind'],[i,'army']);if(MP[i].coast&&MP[i].pop>500)wants.push([i,'naval'])});
+ const saving=n.rs.length<2&&dayNow()>1&&!mine.some(i=>P[i].sg>0)&&n.money<500&&Math.random()<.5;
+ if(!saving&&Math.random()<.7){const cp=capOf(k);const wants=[[cp,'army'],[cp,'air'],[cp,'ind'],[cp,'bunk']];
+  // the capital's Army Base comes first: it unlocks tanks, helicopters and missiles
+  const lv=cp>=0?P[cp].b.army||0:3,goal=dayNow()>=4?3:dayNow()>=2?2:1;if(lv<goal&&!P[cp].bq&&buildOK(k,cp,'army')){if(afford(n,BLD.army.c[lv]))build(k,cp,'army');else if(n.money>300)wants.length=0}
+  mine.forEach(i=>{if(P[i].core===k&&MP[i].pop>300&&(P[i].b.army||0)<goal)wants.push([i,'army']);if(P[i].core===k&&MP[i].pop>300)wants.push([i,'ind']);if(MP[i].coast&&MP[i].pop>500)wants.push([i,'naval'])});
   if(n.tech.m_icbm)wants.push([cp,'silo']);wants.push([mine[Math.floor(Math.random()*mine.length)],'radar']);
   for(const[i,b]of wants.sort(()=>Math.random()-.5).slice(0,4)){if(i>=0&&buildOK(k,i,b)&&n.money>BLD[b].c[P[i].b[b]||0].money+150){build(k,i,b);break}}}
  // production
  for(const i of mine){const p=P[i];if(saving||p.q.length>=2||n.money<120||n.starve)continue;
   let o=UK.filter(t=>recruitOK(k,i,t)&&afford(n,ucost(k,t)));
   if(!atWar)o=o.filter(t=>U[t].c!=='sub'||Math.random()<.3);
+  // the National Guard only holds ground, so it is a small share of what is built
+  if(o.length>1&&Math.random()<.85)o=o.filter(t=>t!=='natg');
   if(atWar&&Math.random()<.25){const mo=MK.filter(t=>recruitOK(k,i,t,1)&&afford(n,ucost(k,t,1))&&(!MS[t].nuke||S.diff===2||Math.random()<.2));if(mo.length){recruit(k,i,mo[Math.floor(Math.random()*mo.length)],1);continue}}
-  if(!o.length)continue;o.sort((a,b)=>U[b].cost.money-U[a].cost.money);recruit(k,i,atWar&&o.includes('abn')&&Math.random()<.15?'abn':o[Math.floor(Math.random()*Math.min(4,o.length))])}
+  if(!o.length)continue;o.sort((a,b)=>U[b].cost.money-U[a].cost.money);recruit(k,i,atWar&&o.includes('abn')&&Math.random()<.15?'abn':o[Math.floor(Math.pow(Math.random(),1.4)*Math.min(5,o.length))])}
  // diplomacy
  const grace=[72,48,24][S.diff];
- if(S.h>12&&Math.random()<.08){const nb=new Set();mine.forEach(i=>MP[i].nb.forEach(b=>{const o=P[b].o;if(o!==k&&S.nat[o].major)nb.add(o)}));
+ if(S.h>12&&Math.random()<[.08,.12,.16][S.diff]){const nb=new Set();mine.forEach(i=>MP[i].nb.forEach(b=>{const o=P[b].o;if(o!==k&&S.nat[o].major)nb.add(o)}));
   const wars=S.nat.filter((m,j)=>m.major&&j!==k&&m.alive&&rel(k,j)==='war').length;
-  for(const j of nb)if(rel(k,j)==='peace'&&wars<2&&(j!==S.pl||S.h>grace)&&S.h-((S.rs||{})[relKey(k,j)]||0)>48&&power(k)>aiPower(j)*.95){setRel(k,j,'war');break}
+  for(const j of nb)if(rel(k,j)==='peace'&&wars<2&&(j!==S.pl||S.h>grace)&&S.h-((S.rs||{})[relKey(k,j)]??-99)>48&&S.h>=24&&power(k)>aiPower(j)*.9){setRel(k,j,'war');break}
   for(let j=0;j<S.nat.length;j++)if(j!==S.pl&&j!==k&&S.nat[j].major&&rel(k,j)==='war'&&S.h-((S.rs||{})[relKey(k,j)]||0)>96&&power(k)<power(j)*.6&&Math.random()<.4){setRel(k,j,'peace');break}}
  const mine2=S.armies.filter(a=>a.o===k);
  // merge idle land armies close together
  const idle=mine2.filter(a=>amode(a)==='land'&&!a.path.length&&!a.dr);
- for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){const a=idle[i],b=idle[j];if(cnt(a)&&cnt(b)&&dist(a.x,a.y,b.x,b.y)<4){for(const t in b.u)a.u[t]=(a.u[t]||0)+b.u[t];b.u={}}}
+ for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){const a=idle[i],b=idle[j];if(cnt(a)&&cnt(b)&&cnt(a)+cnt(b)<=16&&dist(a.x,a.y,b.x,b.y)<4){for(const t in b.u)a.u[t]=(a.u[t]||0)+b.u[t];b.u={}}}
  S.armies=S.armies.filter(a=>cnt(a)>0);
  const threat=mine.filter(i=>P[i].sg>0);
- let orders=0;const cp=capOf(k);
- for(const a of S.armies){if(a.o!==k||a.dr||orders>=4)continue;const m=amode(a);
+ let orders=0,aim=null;const cp=capOf(k),big=mine2.filter(a=>amode(a)==='land'&&!a.dr&&!a.path.length&&cnt(a)>=3);
+ // small groups left over from recruiting join the nearest bigger one, so they add up to an army
+ {let j=0;for(const a of mine2){if(j>=4)break;if(!cnt(a)||cnt(a)>=4||a.path.length||a.dr||amode(a)!=='land'||a.u.natg===cnt(a)||threat.some(i=>dist(MP[i].x,MP[i].y,a.x,a.y)<12))continue;let t=null,bd=220;for(const b of big){if(b===a||!cnt(b)||cnt(a)+cnt(b)>14)continue;const d=dist(a.x,a.y,b.x,b.y);if(d>4&&d<bd){bd=d;t=b}}if(t&&order(a,t.x,t.y,1))j++}}
+ for(const a of S.armies){if(a.o!==k||a.dr||orders>=[4,6,8][S.diff])continue;const m=amode(a);
   if(m==='land'&&atWar&&a.u.abn>=2&&dropBase(a)>=0&&Math.random()<.35){const gar=bel();let best=-1,bs=1e9;P.forEach((p,i)=>{if(!hostile(k,p.o)||landLock(i))return;const d=dist(a.x,a.y,MP[i].x,MP[i].y);if(d>DROP||gar[i]>a.u.abn*.7)return;const sc=gar[i]+d/60-(p.cap?3:0);if(sc<bs){bs=sc;best=i}});
    if(best>=0&&paradrop(a,MP[best].x,MP[best].y).g){orders++;continue}}
-  if(m==='land'&&!a.path.length){if(threat.length){const t=threat.map(i=>[i,dist(MP[i].x,MP[i].y,a.x,a.y)]).sort((x,y)=>x[1]-y[1])[0];if(t[1]<200&&t[1]>5){if(order(a,MP[t[0]].x,MP[t[0]].y,1))orders++;continue}}
+  // a siege or a city fight that can be won is carried through
+  if(m==='land'&&!a.path.length){const at=provAt(a.x,a.y);if(at>=0&&P[at].o!==k&&attackable(k,P[at].o)&&!landLock(at)&&dist(a.x,a.y,MP[at].x,MP[at].y)<=9&&!heliOnly(a)&&bel()[at]<=cnt(a)*1.6)continue;if(threat.length){const t=threat.map(i=>[i,dist(MP[i].x,MP[i].y,a.x,a.y)]).sort((x,y)=>x[1]-y[1])[0];if(t[1]<200&&t[1]>5){if(order(a,MP[t[0]].x,MP[t[0]].y,1))orders++;continue}}
    if(cnt(a)<4)continue;if(cp>=0&&dist(a.x,a.y,MP[cp].x,MP[cp].y)<5&&cnt(a)<8&&!atWar)continue;
-   const me=cnt(a);let best=-1,bs=1e9;const gar=bel();
+   const me=cnt(a);let best=-1,bs=1e9;const gar=bel();if(!aim){aim=new Map();for(const b of S.armies)if(b.o===k&&b!==a&&amode(b)==='land'&&!b.dr){const e=b.path.length?b.path[b.path.length-1]:[b.x,b.y],q=provAt(e[0],e[1]);if(q>=0&&P[q].o!==k)aim.set(q,(aim.get(q)||0)+cnt(b))}}
    P.forEach((p,i)=>{if(p.o===k||!attackable(k,p.o)||landLock(i))return;const d=Math.abs(MP[i].x-a.x)+Math.abs(MP[i].y-a.y);if(d>340)return;
     const de=gar[i];if(de>me*1.2)return;
-    const sc=d/20+de*1.5+(S.nat[p.o].major?3:0)-(p.cap?4:0);if(sc<bs){bs=sc;best=i}});
-   if(best>=0){if(order(a,MP[best].x,MP[best].y,1))orders++}}
+    const sc=d/20+de*1.5+(S.nat[p.o].major?atWar?0:3:0)-(p.cap?4:0)+((aim.get(i)||0)>de*1.3+2?12:0);if(sc<bs){bs=sc;best=i}});
+   if(best>=0&&order(a,MP[best].x,MP[best].y,1)){orders++;aim.set(best,(aim.get(best)||0)+me)}}
   else if(m==='air'&&a.st==='base'&&atWar){const[bx,by]=basePos(a),r=opRange(a);let t=null,bd=1e9;
    for(const b of S.armies){if(!hostile(k,b.o)||!S.nat[b.o].major)continue;const d=dist(bx,by,b.x,b.y);if(d<r*.9&&d<bd&&(amode(b)!=='air'||airborne(b))&&canSpot(k,b)){bd=d;t=b}}
    if(!t&&Math.random()<.2){const c=P.map((p,i)=>i).filter(i=>S.nat[P[i].o].major&&hostile(k,P[i].o)&&dist(bx,by,MP[i].x,MP[i].y)<r*.9);if(c.length)t=MP[c[Math.floor(Math.random()*c.length)]]}if(t){order(a,t.x,t.y,1);orders++}}
