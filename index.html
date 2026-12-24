@@ -265,7 +265,7 @@ const BLD={
  ind:{n:'Arms Industry',max:3,c:[C(200,{comp:50}),C(400,{comp:100}),C(700,{comp:180,elec:30})],t:[16,24,36],d:'+25% output and build speed per level'},
  bunk:{n:'Bunkers',max:3,c:[C(120,{comp:30}),C(250,{comp:60}),C(450,{comp:110})],t:[10,16,24],d:'Defenders take 15% less damage per level'},
  recr:{n:'Recruiting Office',max:2,c:[C(150,{sup:40}),C(350,{sup:80})],t:[12,20],d:'+1.2 manpower per hour per level'},
- radar:{n:'Radar Station',max:1,c:[C(200,{elec:40})],t:[16],d:'Sees 90 km-units around, reveals stealth units'},
+ radar:{n:'Radar Station',max:1,c:[C(200,{elec:40})],t:[16],d:'Sees further around this city and spots stealth units nearby'},
  silo:{n:'Missile Silo',max:1,c:[C(1200,{comp:200,elec:100,rare:100})],t:[48],d:'Builds and launches ICBMs. Needs ICBM research',tech:'m_icbm'}};
 const BK=Object.keys(BLD);
 // research tree
@@ -276,7 +276,7 @@ Object.assign(TECH,{
  g_eco1:{n:'Industrial Planning I',cat:'Doctrine',tier:1,d:'+20% resource output'},g_eco2:{n:'Industrial Planning II',cat:'Doctrine',tier:3,req:'g_eco1',d:'+20% resource output'},
  g_land:{n:'Land Warfare',cat:'Doctrine',tier:2,d:'+20% land and helicopter damage'},g_air:{n:'Air Doctrine',cat:'Doctrine',tier:2,d:'+20% aircraft damage'},
  g_navy:{n:'Blue-Water Navy',cat:'Doctrine',tier:2,d:'+20% naval damage'},g_armor:{n:'Composite Armor',cat:'Doctrine',tier:2,d:'+20% health for all units'},
- g_radar:{n:'Electronic Warfare',cat:'Doctrine',tier:2,d:'+40% sight; stealth seen from farther'},g_mob:{n:'Logistics',cat:'Doctrine',tier:2,d:'+20% movement speed'}});
+ g_radar:{n:'Electronic Warfare',cat:'Doctrine',tier:2,d:'+40% sight range'},g_mob:{n:'Logistics',cat:'Doctrine',tier:2,d:'+20% movement speed'}});
 for(const k in TECH){const t=TECH[k];t.c=C(150+180*(t.tier-1)*t.tier/1.5|0,{comp:30*t.tier,elec:20*t.tier*(t.tier>1),rare:t.tier>2?25*t.tier:0});for(const r in t.c)if(!t.c[r])delete t.c[r];t.t=14*t.tier+(t.tier>3?20:0)}
 const TK=Object.keys(TECH);
 const HMS=[0,1000,500,250,125];
@@ -523,7 +523,7 @@ function tick(){
   else{p.sg=Math.max(0,p.sg-1.5);if(!p.sg)p.sb=-1}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
  NN.forEach((n,k)=>{if(k!==S.pl&&n.major&&n.alive&&(S.h+k)%5===0&&!AD().frz)ai(k)});
- if(S.h%3===0)updVis();
+ updVis();
  const tot=S.prov.length,mine=S.prov.filter(p=>p.o===S.pl).length,goal=Math.ceil(tot*.35);
  if(!mine)end(false);else if(mine>=goal||NN.every((n,k)=>k===S.pl||!n.major||!n.alive))end(true);
  if(S.h%24===0)save();
@@ -601,12 +601,15 @@ function launchers(o,mk){const out=[];
  S.prov.forEach((p,i)=>{if(p.o===o&&p.b.silo&&mk!=='cm')out.push({x:MP[i].x,y:MP[i].y,n:'Silo at '+MP[i].n,p:i})});return out}
 
 // ---------- visibility ----------
-function updVis(){if(!S||S.pl<0)return;VIS=new Set();const src=[],rm=S.nat[S.pl].tech.g_radar?1.4:1,DT=detectors()[S.pl]||[];
- S.prov.forEach((p,i)=>{if(p.o===S.pl)src.push([MP[i].x,MP[i].y,(p.b.radar?90:30)*rm])});
- S.armies.forEach(a=>{if(a.o!==S.pl)return;let v=amode(a)==='sea'?45:amode(a)==='air'?(a.st==='base'?20:60):30;for(const k in a.u)if(U[k].v)v=Math.max(v,U[k].v);src.push([a.x,a.y,v*rm])});
+// Fog of war: you only see enemies very close to your own cities and units.
+// SIGHT is about half a province. Scouts see a little further, never far.
+const SIGHT=14,SCOUT=.28,RADAR=25;let SRC=[];
+const seen=(x,y)=>!!AD().rev||SRC.some(q=>dist(q[0],q[1],x,y)<=q[2]);
+function updVis(){if(!S||S.pl<0)return;VIS=new Set();SRC=[];const rm=S.nat[S.pl].tech.g_radar?1.4:1;
+ S.prov.forEach((p,i)=>{if(p.o===S.pl)SRC.push([MP[i].x,MP[i].y,(p.b.radar?RADAR:SIGHT)*rm,p.b.radar])});
+ S.armies.forEach(a=>{if(a.o!==S.pl)return;let v=SIGHT;for(const k in a.u)if(U[k].v)v=Math.max(v,U[k].v*SCOUT);SRC.push([a.x,a.y,v*rm,a.u.awacs&&airborne(a)])});
  for(const a of S.armies){if(a.o===S.pl||AD().rev){VIS.add(a.id);continue}const st=stealthy(a);
-  for(const[x,y,r]of src){const d=dist(x,y,a.x,a.y);if(d<=(st?15:r)){VIS.add(a.id);break}}
-  if(st&&!VIS.has(a.id))for(const[x,y,r]of DT)if(dist(x,y,a.x,a.y)<=r*rm){VIS.add(a.id);break}}}
+  for(const[x,y,q,det]of SRC)if(dist(x,y,a.x,a.y)<=(st&&!det?SIGHT/2:q)){VIS.add(a.id);break}}}
 
 // ---------- online: accounts, cloud save, leaderboard ----------
 // Iron Meridian's OWN Supabase project (not Crypto Rush's). Run setup.sql there, then paste its
@@ -743,7 +746,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=devicePixelRatio||1;
   const big=(p.cap&&S.nat[p.o].major)||q.pop>2500;if(V.z<1.2&&!(p.cap&&S.nat[p.o].major)&&!p.sg)return;if(V.z<2.2&&!big&&!p.sg&&!(p.o===S.pl&&(p.b.army||p.b.air||p.b.naval)))return;
   if(p.cap&&S.nat[p.o].major){glyph('star',x,y,V.z<2?13:17,'#ffd54a')}else{c.fillStyle='rgba(10,18,24,.85)';rr(x-6,y-6,12,12,3);c.fill();c.strokeStyle=p.cap?'#ffd54a':col(p.o);c.lineWidth=1.5;c.stroke();glyph('city',x,y,9,'#fff')}
   if(V.z>=3||(V.z>=1.5&&big)){c.font='600 11px Inter,sans-serif';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.7)';c.strokeText(q.n,x,y+14);c.fillStyle='#fff';c.fillText(q.n,x,y+14)}
-  if(p.sg>0){c.fillStyle='rgba(0,0,0,.75)';c.fillRect(x-16,y-17,32,5);c.fillStyle=col(p.sb);c.fillRect(x-16,y-17,32*Math.min(1,p.sg/sgThr(i)),5)}});
+  if(p.sg>0&&(p.sb===S.pl||seen(q.x,q.y))){c.fillStyle='rgba(0,0,0,.75)';c.fillRect(x-16,y-17,32,5);c.fillStyle=col(p.sb);c.fillRect(x-16,y-17,32*Math.min(1,p.sg/sgThr(i)),5)}});
  if(sel&&sel.t==='p'){const q=MP[sel.i],[x,y]=sc(q.x,q.y);c.strokeStyle='#ffd54a';c.lineWidth=2.5;c.beginPath();c.arc(x,y,15+2*Math.sin(now/250),0,7);c.stroke()}
  const sa=sel&&sel.t==='a'?S.armies.find(a=>a.id===sel.id):null;
  if(sa&&amode(sa)==='air'){const[bx,by]=basePos(sa),[x,y]=sc(bx,by);c.strokeStyle='rgba(120,200,255,.7)';c.setLineDash([6,6]);c.lineWidth=1.5;c.beginPath();c.arc(x,y,opRange(sa)*V.z,0,7);c.stroke();c.setLineDash([])}
@@ -760,7 +763,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=devicePixelRatio||1;
   let s=S0;if(m==='air'&&a.st==='base'){x+=S0*.6;y-=S0*.6;s=S0*.75}
   for(const p of placed)if(Math.abs(p[0]-x)<s&&Math.abs(p[1]-y)<s){x+=s*.75;y+=s*.35}
   placed.push([x,y]);badge(x,y,a,on,s);tokens.push({id:a.id,x:x-s/2,y:y-s/2,w:s,h:s})}
- for(const m of S.ms){const t=Math.min(1,m.p+fr/m.dur),x=m.x0+(m.x1-m.x0)*t,y=m.y0+(m.y1-m.y0)*t-Math.sin(Math.PI*t)*Math.min(140,dist(m.x0,m.y0,m.x1,m.y1)*.25);const[X,Y]=sc(x,y);
+ for(const m of S.ms){if(m.o!==S.pl&&!seen(m.x1,m.y1))continue;const t=Math.min(1,m.p+fr/m.dur),x=m.x0+(m.x1-m.x0)*t,y=m.y0+(m.y1-m.y0)*t-Math.sin(Math.PI*t)*Math.min(140,dist(m.x0,m.y0,m.x1,m.y1)*.25);const[X,Y]=sc(x,y);
   glyph('missile',X,Y,14,MS[m.k].nuke?'#fff3c0':'#ffb347');const[a,b]=sc(m.x1,m.y1);c.strokeStyle='rgba(229,73,58,.6)';c.lineWidth=1;c.setLineDash([4,4]);c.beginPath();c.arc(a,b,MS[m.k].r*V.z,0,7);c.stroke();c.setLineDash([])}
  fx=fx.filter(f=>now-f.t<(f.nuke?4500:1600));for(const f of fx){const age=(now-f.t)/(f.nuke?4500:1600),[x,y]=sc(f.x,f.y),r=Math.max(8,f.r*V.z)*(.3+age);
   c.globalAlpha=1-age;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.35,f.c);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(f.nuke){c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(x,y,r*1.6,0,7);c.stroke()}c.globalAlpha=1}}
@@ -831,8 +834,9 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
  if(tab==='ov'){
   h+=`<div class="chips"><span>${ico(p.res,`color:${RCOL[p.res]}`)} ${RL[p.res]}${own?` <b>+${provOut(i).toFixed(1)}/h</b>`:''}</span><span>${ico('man','color:'+RCOL.man)} Pop <b>${q.pop>=1000?(q.pop/1000).toFixed(1)+'M':Math.max(1,q.pop)+'k'}</b></span><span>Morale <b>${Math.round(p.mo??70)}%</b></span>${p.dev>0?`<span class="dn">Devastated ${p.dev} h</span>`:''}</div>`;
   h+=`<div class="meter"><i style="width:${Math.round(p.mo??70)}%;background:${(p.mo??70)>60?'var(--ok)':(p.mo??70)>35?'var(--acc)':'var(--red)'}"></i></div><p class="tip">${TERRD[q.terr]}</p>`;
-  const bl=BK.filter(k=>p.b[k]);if(bl.length)h+=`<div class="chips">${bl.map(k=>`<span>${ico(BIC[k])} ${BLD[k].n} <b>${p.b[k]}</b></span>`).join('')}</div>`;
-  if(p.sg>0)h+=`<h4>UNDER SIEGE</h4><div class="tip">${S.nat[p.sb]?.name||''} is taking the city: ${Math.round(100*p.sg/sgThr(i))}%</div><div class="meter"><i style="width:${Math.min(100,100*p.sg/sgThr(i))}%;background:var(--red)"></i></div>`;
+  const bl=own||seen(q.x,q.y)?BK.filter(k=>p.b[k]):[];if(bl.length)h+=`<div class="chips">${bl.map(k=>`<span>${ico(BIC[k])} ${BLD[k].n} <b>${p.b[k]}</b></span>`).join('')}</div>`;
+  const near=own||seen(q.x,q.y);if(p.sg>0&&near)h+=`<h4>UNDER SIEGE</h4><div class="tip">${S.nat[p.sb]?.name||''} is taking the city: ${Math.round(100*p.sg/sgThr(i))}%</div><div class="meter"><i style="width:${Math.min(100,100*p.sg/sgThr(i))}%;background:var(--red)"></i></div>`;
+  if(!own&&!near)h+='<p class="tip">Too far away to see what is here. Move a unit close to scout it.</p>';
   if(!own)h+=`<p class="tip">${on.major?(rel(me,p.o)==='war'?'Send an army to this city. When no defenders are left, your troops capture it.':'You are at peace. Declare war from Diplomacy to attack.'):'Minor nation — moving troops in starts an invasion, no declaration needed.'}</p>`;
   if(own&&p.q.length)h+=queueH(i);
   const here=S.armies.filter(a=>(a.o===me||VIS.has(a.id))&&(provAt(a.x,a.y)===i||(amode(a)==='air'&&a.st==='base'&&a.bp===i&&!a.bc)));
