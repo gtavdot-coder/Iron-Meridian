@@ -209,7 +209,7 @@ const U={
  mml:{n:'Mobile Missile Launcher',c:'arty',hp:20,sp:4,d:{s:1,a:1},ml:['cm','bm','chem','nbm'],cost:C(130,{comp:40,elec:40,man:6}),t:24,b:['army',3],tech:3,req:'mlrs'},
  ahel:{n:'Attack Helicopter',c:'heli',hp:28,sp:14,d:{s:8,a:10,n:2},cost:C(125,{comp:35,fuel:25,elec:15,man:4}),t:18,b:['army',2],tech:1},
  ashel:{n:'ASW Helicopter',c:'heli',hp:20,sp:14,v:50,d:{s:2,n:4,u:12},cost:C(140,{comp:20,fuel:15,elec:15,man:4}),t:18,b:['army',2],tech:2,req:'ahel'},
- uav:{n:'UAV Drone',c:'jet',hp:14,sp:25,op:400,v:80,d:{s:4,a:5},cost:C(90,{comp:15,elec:20,man:2}),t:12,b:['air',1],tech:1},
+ uav:{n:'UAV Drone',c:'jet',hp:14,sp:25,op:400,scout:1,d:{},cost:C(90,{comp:15,elec:20,man:2}),t:12,b:['air',1],tech:1},
  asf:{n:'Air Superiority Fighter',c:'jet',hp:30,sp:45,op:300,d:{h:12,j:14,s:1,a:1},cost:C(200,{comp:40,fuel:30,elec:30,rare:10,man:4}),t:24,b:['air',1],tech:1},
  sf:{n:'Strike Fighter',c:'jet',hp:28,sp:42,op:280,d:{s:10,a:12,j:4,n:3},cost:C(190,{comp:40,fuel:30,elec:25,man:4}),t:24,b:['air',1],tech:1},
  nsf:{n:'Naval Strike Fighter',c:'jet',hp:28,sp:42,op:320,d:{n:16,u:4,j:4,s:1},cost:C(210,{comp:40,fuel:30,elec:30,man:4}),t:24,b:['air',1],tech:2,req:'sf'},
@@ -225,7 +225,7 @@ const U={
  carr:{n:'Aircraft Carrier',c:'ship',hp:150,sp:5.5,d:{h:4,j:4},car:1,cost:C(600,{comp:150,fuel:60,elec:60,rare:40,man:15}),t:56,b:['naval',2],tech:3,req:'dest'},
  bsub:{n:'Ballistic Missile Sub',c:'sub',hp:70,sp:5,st:1,d:{n:6,u:6},ml:['cm','bm','chem','nbm'],cost:C(480,{comp:100,fuel:40,elec:50,rare:30,man:10}),t:48,b:['naval',2],tech:3,req:'asub'}};
 const UK=Object.keys(U);
-const DF={minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:8,a:6,h:3},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:11,h:1},td:{s:4,a:14},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{j:1},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},stb:{j:4},corv:{n:5,u:4,h:4,j:4},frig:{n:7,u:18,h:8,j:8},asub:{n:6,u:12},dest:{n:17,u:12,h:10,j:10},cru:{n:27,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8}};
+const DF={minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:8,a:6,h:3},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:11,h:1},td:{s:4,a:14},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},stb:{j:4},corv:{n:5,u:4,h:4,j:4},frig:{n:7,u:18,h:8,j:8},asub:{n:6,u:12},dest:{n:17,u:12,h:10,j:10},cru:{n:27,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8}};
 const IC_U={minf:'inf',natg:'inf',spec:'inf',abn:'para',recon:'recon',mech:'afv',afv:'afv',mbt:'tank',td:'tank',arty:'arty',mlrs:'mlrs',maa:'aa',sam:'sam',tds:'sam',mml:'mml',ahel:'heli',ashel:'heli',uav:'uav',asf:'jet',sf:'jet',nsf:'jet',awacs:'awacs',bmb:'bomber',stf:'jet',stb:'bomber',corv:'ship',frig:'ship',dest:'ship',cru:'ship',carr:'carrier',asub:'sub',bsub:'sub'};
 UK.forEach(k=>{U[k].df=DF[k]||{};U[k].ic=IC_U[k]});
 const JOB=.5; // hours that every build, unit and research takes
@@ -299,7 +299,7 @@ Object.assign(TECH,{
  g_eco1:{n:'Industrial Planning I',cat:'Doctrine',tier:1,d:'+20% resource output'},g_eco2:{n:'Industrial Planning II',cat:'Doctrine',tier:3,req:'g_eco1',d:'+20% resource output'},
  g_land:{n:'Land Warfare',cat:'Doctrine',tier:2,d:'+20% land and helicopter damage'},g_air:{n:'Air Doctrine',cat:'Doctrine',tier:2,d:'+20% aircraft damage'},
  g_navy:{n:'Blue-Water Navy',cat:'Doctrine',tier:2,d:'+20% naval damage'},g_armor:{n:'Composite Armor',cat:'Doctrine',tier:2,d:'+20% health for all units'},
- g_radar:{n:'Electronic Warfare',cat:'Doctrine',tier:2,d:'+40% sight range'},g_mob:{n:'Logistics',cat:'Doctrine',tier:2,d:'+20% movement speed'},
+ g_radar:{n:'Electronic Warfare',cat:'Doctrine',tier:2,d:'+40% sight range, except drone circles'},g_mob:{n:'Logistics',cat:'Doctrine',tier:2,d:'+20% movement speed'},
  g_bmb1:{n:'Long-Range Bombers',cat:'Air',tier:2,req:'u_bmb',d:'Heavy Bomber range 500 to 750'},g_bmb2:{n:'Aerial Refueling',cat:'Air',tier:3,req:'g_bmb1',d:'Heavy Bomber can reach halfway across the world map'}});
 for(const k in TECH){const t=TECH[k];t.c=C(150+180*(t.tier-1)*t.tier/1.5|0,{comp:30*t.tier,elec:20*t.tier*(t.tier>1),rare:t.tier>2?25*t.tier:0});for(const r in t.c)if(!t.c[r])delete t.c[r];t.t=JOB}
 const TK=Object.keys(TECH);
@@ -360,7 +360,7 @@ function newGame(pick,doc,diff){
    const big=mine.slice().sort((a,b)=>b.pop-a.pop);big.slice(1,4).forEach(p=>{S.prov[p.i].b.army=1;S.prov[p.i].b.ind=1});
    const port=(cap.coast?cap:big.find(p=>p.coast));if(port)S.prov[port.i].b.naval=1;
    add(k,cap.x,cap.y,{minf:4,natg:2,recon:1,maa:1});big.slice(1,3).forEach(p=>add(k,p.x,p.y,{minf:3,natg:1}));
-   const ag=add(k,cap.x,cap.y,{asf:2,uav:1});ag.st='base';ag.bp=cap.i;
+   const ag=add(k,cap.x,cap.y,{asf:2});ag.st='base';ag.bp=cap.i;{const dr=add(k,cap.x,cap.y,{uav:1});dr.st='base';dr.bp=cap.i}
    if(port)add(k,port.port[0],port.port[1],{corv:2,frig:1});
    n.tech={u_mech:1,u_maa:1,u_frig:1,u_uav:1,u_asf:1};
   }else{const g=Math.max(2,Math.round(2+Math.sqrt(cap.pop/150)));add(k,cap.x,cap.y,{natg:g,minf:Math.floor(mine.length/4)});n.money=0}});
@@ -555,6 +555,7 @@ const PSEE=30,PLEASH=45,PSTAY=12,PFUEL=3;
 // radius of the circle each kind of aircraft flies around its patrol point
 const PRAD={uav:14,asf:20,sf:18,nsf:20,awacs:24,bmb:22,stf:20,stb:22},PR=a=>{let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||18};
 const canHit=(a,b)=>{for(const c of classesOf(b))for(const k in a.u)if(a.u[k]&&U[k].d[c])return true;return false};
+const armed=a=>has(a,u=>Object.keys(u.d).length>0),scouts=a=>!has(a,u=>!u.scout);
 const needsFuel=a=>has(a,u=>u.c!=='inf');
 function segD(x,y,p){const dx=p.bx-p.ax,dy=p.by-p.ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-p.ax)*dx+(y-p.ay)*dy)/l)):0;return dist(x,y,p.ax+dx*t,p.ay+dy*t)}
 // name of a nation the route would trespass on, or ''
@@ -601,9 +602,10 @@ function hourly(){
  // sieges
  const byP=new Map();for(const a of S.armies){if(amode(a)!=='land'||a.path.length||a.dr||heliOnly(a))continue;const p=provAt(a.x,a.y);if(p<0)continue;if(dist(a.x,a.y,MP[p].x,MP[p].y)>9)continue;(byP.get(p)||byP.set(p,[]).get(p)).push(a)}
  S.prov.forEach((p,i)=>{if(!p.sg&&!byP.has(i))return;const list=byP.get(i)||[];const att=list.filter(a=>hostile(a.o,p.o));
-  const def=att.length&&S.armies.some(a=>a.o!==att[0].o&&hostile(a.o,att[0].o)&&dist(a.x,a.y,MP[i].x,MP[i].y)<=10&&amode(a)==='land'&&!a.dr);
-  if(att.length&&!def&&!landLock(i)){const o=att[0].o;if(p.sb!==o){p.sg=0;p.sb=o}const pw=att.filter(a=>a.o===o).reduce((s,a)=>s+cnt(a),0);p.sg+=Math.min(12,pw)*.8+.5;
-   hurt(att[0],'s',(2+(p.b.bunk||0)*3)*.5);if(p.sg>=sgThr(i))capture(i,o)}
+  // any attacker with no enemy troops of its own in the way can take the city; whoever is already at it goes on
+  const free=landLock(i)?[]:[...new Set(att.map(a=>a.o))].filter(o=>!S.armies.some(a=>a.o!==o&&hostile(a.o,o)&&dist(a.x,a.y,MP[i].x,MP[i].y)<=10&&amode(a)==='land'&&!a.dr));
+  if(free.length){const o=free.includes(p.sb)?p.sb:free[0];if(p.sb!==o){p.sg=0;p.sb=o}const pw=att.filter(a=>a.o===o).reduce((s,a)=>s+cnt(a),0);p.sg+=Math.min(12,pw)*.8+.5;
+   hurt(att.find(a=>a.o===o),'s',(2+(p.b.bunk||0)*3)*.5);if(p.sg>=sgThr(i))capture(i,o)}
   else{p.sg=Math.max(0,p.sg-1.5);if(!p.sg)p.sb=-1}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
  NN.forEach((n,k)=>{if(k!==S.pl&&n.major&&n.alive&&(S.h+k)%2===0&&!AD().frz)ai(k)});
@@ -646,7 +648,7 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const arr=BK2.get((gx+dx)*64+gy+dy);if(!arr)continue;
    for(const b of arr){if(b===a||!hostile(a.o,b.o))continue;const d=dist(a.x,a.y,b.x,b.y);const tg=b.id===a.tg;if(d>ia.rc||got||!tg&&d>=bd)continue;
     if(!canSpot(a.o,b))continue;const cl=INF.get(b).cl;let ok=false;
-    for(const k in a.u){const u=U[k];const reach=ma==='air'?25:(u.rg||10)+(u.c==='ship'?5:0);if(d>reach)continue;for(const c of cl)if(u.d[c]||u.df[c]){ok=true;break}if(ok)break}
+    for(const k in a.u){const u=U[k];const reach=ma==='air'?25:(u.rg||10)+(u.c==='ship'?5:0);if(d>reach)continue;const T=ma==='air'||a.path.length||tg?u.d:u.df;for(const c of cl)if(T[c]){ok=true;break}if(ok)break}
     if(ok){best=b;bd=d;got=tg}}}
   if(!best)continue;
   const cl=INF.get(best).cl,p=provAt(best.x,best.y),bk=p>=0&&S.prov[p].o===best.o?(S.prov[p].b.bunk||0):0;
@@ -680,16 +682,18 @@ const nextRound=()=>{const s=Math.max(0,Math.ceil((10-minsDue()%10)*60));return 
 const attacking=a=>a.at>=nowH()-.35&&S.armies.find(b=>b.id===a.ft);
 // a chosen target (a.tg): go after it, stop as soon as it is in range, and keep hitting it before anything else
 const reachOn=(a,b)=>{if(amode(a)==='air')return 25;let r=0;const cl=classesOf(b);for(const k in a.u){const u=U[k];if([...cl].some(c=>u.d[c]||u.df[c]))r=Math.max(r,(u.rg||10)+(u.c==='ship'?5:0))}return r};
-function chase(a){const b=S.armies.find(q=>q.id===a.tg),me=a.o===S.pl,end=t=>{delete a.tg;if(amode(a)!=='air')a.path=[];if(me&&t)toast(t)};if(a.dr)return;if(!b||!cnt(b)){end('Target destroyed');return}if(!hostile(a.o,b.o)){end('');return}
+function chase(a){const b=S.armies.find(q=>q.id===a.tg),me=a.o===S.pl,end=t=>{delete a.tg;if(amode(a)!=='air')a.path=[];if(me&&t)toast(t)};if(a.dr)return;if(!armed(a)){end('');return}if(!b||!cnt(b)){end('Target destroyed');return}if(!hostile(a.o,b.o)){end('');return}
  const sees=canSpot(a.o,b);if(amode(a)==='air'){if(a.st==='base'||a.st==='back'){delete a.tg;return}if(!sees)return;const[bx,by]=basePos(a);if(dist(bx,by,b.x,b.y)>opRange(a)){a.st='back';end('Target flew or moved out of range');return}a.tx=b.x;a.ty=b.y;if(a.st==='pat'){a.x=b.x;a.y=b.y}return}
  const d=dist(a.x,a.y,b.x,b.y);if(sees&&d<=reachOn(a,b)*.94){a.path=[];return}if(!sees){if(!a.path.length)end('Lost sight of the target');return}
  const e=a.path[a.path.length-1];if(!e||dist(e[0],e[1],b.x,b.y)>6){const p=routeFor(a,b.x,b.y,20000);if(p)a.path=p;else end('No way to reach the target')}}
 function chaseTick(){for(const a of S.armies)if(a.tg)chase(a)}
+const NOATK='Unarmed: these units can only scout';
 function attack(a,b){if(b.o===a.o){toast('Those are your own units');return false}if(!attackable(a.o,b.o)){toast('You are at peace with '+S.nat[b.o].name+'. Declare war in Diplomacy first');return false}
+ if(!armed(a)){toast(NOATK);return false}
  if(!canHit(a,b)){toast('These units cannot hit that target');return false}
  const near=amode(a)!=='air'&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)*.94;if(near){a.path=[];delete a.pat;a.ch=a.pw=0}else if(!orderTo(a,b.x,b.y,true))return false;
  invade(a.o,b.o);a.tg=b.id;if(!AD().tp||near)chase(a);toast('Attacking '+S.nat[b.o].name+(near?'. First hit in '+nextRound():''));return true}
-function minute(){S.m=(S.m||0)+1;moveStep(1/60);flyMissiles(1/60);chaseTick();jobs(1/60);instNow();if(S.m%10===0){patrolTick();fightStep(1/6)}if(S.m>=60){S.m=0;hourly()}}
+function minute(){S.m=(S.m||0)+1;moveStep(1/60);flyMissiles(1/60);chaseTick();jobs(1/60);instNow();if(!quiet)updVis();if(S.m%10===0){patrolTick();fightStep(1/6)}if(S.m>=60){S.m=0;hourly()}}
 function tick(){for(let i=0;i<60&&!S.over;i++)minute()}
 // ---------- the real clock ----------
 // A war runs on real time and keeps going while the game is closed. Opening it plays through the time you missed.
@@ -774,8 +778,8 @@ function ai(k){const n=S.nat[k],P=S.prov;buildSight();let BEL=null;const bel=()=
     const sc=d/20+de*1.5+(S.nat[p.o].major?atWar?0:3:0)-(p.cap?4:0)+((aim.get(i)||0)>de*1.3+2?12:0);if(sc<bs){bs=sc;best=i}});
    if(best>=0&&order(a,MP[best].x,MP[best].y,1)){orders++;aim.set(best,(aim.get(best)||0)+me)}}
   else if(m==='air'&&a.st==='base'&&atWar){const[bx,by]=basePos(a),r=opRange(a);let t=null,bd=1e9;
-   for(const b of S.armies){if(!hostile(k,b.o)||!S.nat[b.o].major)continue;const d=dist(bx,by,b.x,b.y);if(d<r*.9&&d<bd&&(amode(b)!=='air'||airborne(b))&&canSpot(k,b)){bd=d;t=b}}
-   if(!t&&Math.random()<.2){const c=P.map((p,i)=>i).filter(i=>S.nat[P[i].o].major&&hostile(k,P[i].o)&&dist(bx,by,MP[i].x,MP[i].y)<r*.9);if(c.length)t=MP[c[Math.floor(Math.random()*c.length)]]}if(t){order(a,t.x,t.y,1);orders++}}
+   for(const b of S.armies){if(!hostile(k,b.o)||!S.nat[b.o].major)continue;if(!armed(a))break;const d=dist(bx,by,b.x,b.y);if(d<r*.9&&d<bd&&(amode(b)!=='air'||airborne(b))&&canSpot(k,b)){bd=d;t=b}}
+   if(!t&&Math.random()<(armed(a)?.2:.7)){const c=P.map((p,i)=>i).filter(i=>S.nat[P[i].o].major&&hostile(k,P[i].o)&&dist(bx,by,MP[i].x,MP[i].y)<r*.9);if(c.length)t=MP[c[Math.floor(Math.random()*c.length)]]}if(t){order(a,t.x,t.y,1);orders++}}
   else if(m==='sea'&&!a.path.length&&atWar&&Math.random()<.5){let t=null,bd=1e9;
    for(const b of S.armies){if(!hostile(k,b.o)||!S.nat[b.o].major)continue;const d=dist(a.x,a.y,b.x,b.y);if(d<350&&d<bd&&amode(b)==='sea'&&canSpot(k,b)){bd=d;t=b}}
    if(!t){P.forEach((p,i)=>{if(MP[i].port&&hostile(k,p.o)&&S.nat[p.o].major){const d=dist(a.x,a.y,MP[i].port[0],MP[i].port[1]);if(d<300&&d<bd){bd=d;t={x:MP[i].port[0],y:MP[i].port[1]}}}})}
@@ -800,7 +804,10 @@ const SIGHT=14,SCOUT=.28,AIRSEE=22,RADAR=25;let SRC=[],SRCM=[];
 const seen=(x,y)=>!!AD().rev||SRC.some(q=>dist(q[0],q[1],x,y)<=q[2]);
 function buildSight(){SRCM=S.nat.map(()=>[]);const rm=S.nat.map(n=>n.tech.g_radar?1.4:1);
  S.prov.forEach((p,i)=>SRCM[p.o].push([MP[i].x,MP[i].y,(p.b.radar?RADAR:SIGHT)*rm[p.o],p.b.radar]));
- for(const a of S.armies){const air=airborne(a);let v=air?a.st==='pat'?Math.max(AIRSEE,PR(a)):AIRSEE:SIGHT;for(const k in a.u)if(U[k].v)v=Math.max(v,U[k].v*SCOUT);SRCM[a.o].push([a.x,a.y,v*rm[a.o],a.u.awacs&&air])}
+ for(const a of S.armies){const air=airborne(a);let v=air?a.st==='pat'?Math.max(AIRSEE,PR(a)):AIRSEE:SIGHT;
+  // a drone on patrol reveals exactly the circle drawn on the map and nothing on the way there or back
+  if(a.u.uav&&(air||a.st==='base')){if(a.st==='pat'){const q=a.pat||{x:a.tx,y:a.ty};SRCM[a.o].push([q.x,q.y,PRAD.uav])}if(air&&scouts(a))continue}
+  for(const k in a.u)if(U[k].v)v=Math.max(v,U[k].v*SCOUT);SRCM[a.o].push([a.x,a.y,v*rm[a.o],a.u.awacs&&air])}
  SRC=SRCM[S.pl]||[]}
 // can nation o see army b right now?
 function canSpot(o,b){const st=stealthy(b);for(const[x,y,q,det]of SRCM[o])if(dist(x,y,b.x,b.y)<=(st&&!det?SIGHT/2:q))return true;return false}
@@ -1177,7 +1184,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  const k=hitTok(sx,sy,cur?cur.id:0),b=k&&S.armies.find(q=>q.id===k.id),foe=b&&b.o!==S.pl?b:null;if(!t&&(k||hitTok(sx,sy))&&!foe)return false;
  const no=m=>{toast(m);return true},p=provSeen(wx,wy),nm=p>=0?MP[p].n:'',u=t&&t.n?{...cur,u:t.n}:cur,m=cur?amode(u):'',near=nm?' near '+nm:'';let x=wx,y=wy,txt='',path=null,R=0;
  if(t&&t.rg&&t.t!=='atk'&&dist(t.x,t.y,x,y)>t.rg)return no('Out of range. Pick a spot inside the ring');
- if(foe&&(!t||t.t==='go'||t.t==='atk')){if(!attackable(S.pl,foe.o))return no('You are at peace with '+S.nat[foe.o].name+'. Declare war in Diplomacy first');if(!canHit(u,foe))return no('These units cannot hit that target');x=foe.x;y=foe.y;txt='Attack '+S.nat[foe.o].name+' '+gname(foe)+'?'}
+ if(foe&&(!t||t.t==='go'||t.t==='atk')){if(!attackable(S.pl,foe.o))return no('You are at peace with '+S.nat[foe.o].name+'. Declare war in Diplomacy first');if(!armed(u))return no(NOATK);if(!canHit(u,foe))return no('These units cannot hit that target');x=foe.x;y=foe.y;txt='Attack '+S.nat[foe.o].name+' '+gname(foe)+'?'}
  else if(t&&t.t==='msl')txt='Launch '+MS[t.k].n+(nm?' at '+nm:' here')+'? Arrives in '+tl(Math.max(1,dist(t.x,t.y,x,y)/MS[t.k].sp)),R=MS[t.k].r;
  else if(t&&t.t==='drop'){if(p<0)return no('Pick a city on land');x=MP[p].x;y=MP[p].y;txt='Paradrop on '+nm+'?'}
  else if(t&&t.t==='rebase')txt='Rebase '+(nm?'to '+nm:'here')+'?';
@@ -1303,15 +1310,15 @@ function pickSheet(a){const L=Object.keys(a.u),hm=hpMul(a.o);for(const k in pick
 function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(pick&&pick.id===a.id&&own&&!a.dr&&cnt(a)>1)return pickSheet(a);
  const head=`<span class="badge" style="background:${col(a.o)}">${art(lead(a))}</span><h3>${own?'Your ':S.nat[a.o].name+' '}${m==='air'?'air wing':m==='sea'?'fleet':'army'}<span class="sub">${statusOf(a)}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`;
  let at={s:0,a:0,air:0,sea:0},df={s:0,a:0,air:0,sea:0};for(const k in a.u){const u=U[k],n=a.u[k];at.s+=(u.d.s||0)*n;at.a+=(u.d.a||0)*n;at.air+=Math.max(u.d.h||0,u.d.j||0)*n;at.sea+=Math.max(u.d.n||0,u.d.u||0)*n;df.s+=(u.df.s||0)*n;df.a+=(u.df.a||0)*n;df.air+=Math.max(u.df.h||0,u.df.j||0)*n;df.sea+=Math.max(u.df.n||0,u.df.u||0)*n}
- const[H1,H2]=hpOf(a),hc=q=>q>.6?'var(--ok)':q>.3?'var(--acc)':'var(--red)';let h=`<div class="hpb"><div><span>Health</span><b>${H1} / ${H2} · ${Math.round(H1/H2*100)}%</b></div><div class="hb"><i style="width:${H1/H2*100}%;background:${hc(H1/H2)}"></i></div></div><div class="chips"><span>Strength vs inf <b>${Math.round(at.s)}/${Math.round(df.s)}</b></span><span>vs armor <b>${Math.round(at.a)}/${Math.round(df.a)}</b></span><span>vs air <b>${Math.round(at.air)}/${Math.round(df.air)}</b></span><span>vs sea <b>${Math.round(at.sea)}/${Math.round(df.sea)}</b></span><span>Speed <b>${spd(a).toFixed(1)}</b></span>${m==='air'?`<span>Radius <b>${Math.round(opRange(a))}</b></span>`:''}</div><p class="tip" style="margin-top:-4px">Numbers are attack/defence. Moving armies, and those sent to attack a target, use attack. Holding armies use defence.</p>`;
+ const[H1,H2]=hpOf(a),hc=q=>q>.6?'var(--ok)':q>.3?'var(--acc)':'var(--red)';let h=`<div class="hpb"><div><span>Health</span><b>${H1} / ${H2} · ${Math.round(H1/H2*100)}%</b></div><div class="hb"><i style="width:${H1/H2*100}%;background:${hc(H1/H2)}"></i></div></div><div class="chips">${armed(a)?`<span>Strength vs inf <b>${Math.round(at.s)}/${Math.round(df.s)}</b></span><span>vs armor <b>${Math.round(at.a)}/${Math.round(df.a)}</b></span><span>vs air <b>${Math.round(at.air)}/${Math.round(df.air)}</b></span><span>vs sea <b>${Math.round(at.sea)}/${Math.round(df.sea)}</b></span>`:`<span>Unarmed</span>${m==='air'?`<span>Circle <b>${PR(a)}</b></span>`:''}`}<span>Speed <b>${spd(a).toFixed(1)}</b></span>${m==='air'?`<span>Radius <b>${Math.round(opRange(a))}</b></span>`:''}</div>${armed(a)?'<p class="tip" style="margin-top:-4px">Numbers are attack/defence. Moving armies, and those sent to attack a target, use attack. Holding armies use defence.</p>':''}`;
  h+='<div class="lst">'+Object.keys(a.u).map(k=>{const u=U[k],hp=Math.round(100-100*(a.dm[k]||0)/(u.hp*hm*a.u[k]));return`<div class="li">${ub(k,a.o)}<div class="g">${a.u[k]} × ${u.n}<small>${catOf(u)}${u.st?' · stealth':''}<span style="float:right;color:var(--ink);font-weight:600">${hpOf(a,k).join(' / ')} health</span></small><div class="hb"><i style="width:${hp}%;background:${hp>60?'var(--ok)':hp>30?'var(--acc)':'var(--red)'}"></i></div></div></div>`}).join('')+'</div>';
  if(own&&prevSel){const pv=S.armies.find(q=>q.id===prevSel);if(pv&&pv!==a&&joinPt(pv,a))h=`<button class="btn" style="width:100%;margin-bottom:10px" data-a="join">Send your other ${amode(pv)==='sea'?'fleet':'army'} here (${cnt(pv)} ${cnt(pv)===1?'unit':'units'})</button>`+h}
  if(own&&m!=='air'&&S.nat[a.o].starve)h='<p class="dn" style="margin:0 0 8px;font-weight:600">Out of supplies: your forces deal 35% less damage.</p>'+h;
  {const f=attacking(a),t=a.tg&&S.armies.find(b=>b.id===a.tg),nm=b=>(b.o===S.pl?'your ':S.nat[b.o].name+' ')+gname(b);
   if(f||inFight(a))h=`<div class="fight"><span>${f?'Attacking '+nm(f):'Under attack'}</span><span>${f?'Next attack':'Next hit'} in <b class="nxt"></b></span></div>`+h;else if(t&&own)h=`<div class="fight"><span>Target: ${nm(t)}</span><span>${a.path.length||amode(a)==='air'&&a.st!=='pat'?'On the way':'First attack in <b class="nxt"></b>'}</span></div>`+h}
  if(own&&!a.dr){
-  h+='<div class="acts"><button class="btn red" data-a="atk">Attack</button>'+(a.pat?'<button class="btn red" data-a="patx">Cancel patrol</button>':'<button class="btn" data-a="pat">Patrol</button>')+(a.u.abn&&dropBase(a)>=0?'<button class="btn" data-a="drop">Paradrop</button>':'')+(m==='air'?`<button class="btn alt" data-a="rebase">Rebase</button><button class="btn alt" data-a="home" ${a.st==='base'?'disabled':''}>Return to base</button><button class="btn" data-a="split" ${cnt(a)<2?'disabled':''}>Split units</button><button class="btn alt" data-a="merge">Merge at base</button>`:`<button class="btn" data-a="split" ${cnt(a)<2?'disabled':''}>Split units</button><button class="btn alt" data-a="merge">Merge nearby</button><button class="btn alt" data-a="stop" ${a.path.length?'':'disabled'}>Stop</button>`)+(provAt(a.x,a.y)>=0&&S.prov[provAt(a.x,a.y)].o===S.pl?`<button class="btn alt" data-a="op:${provAt(a.x,a.y)}">Open city</button>`:'')+'</div>';
-  h+=`<p class="tip">${m==='air'?'Tap Patrol, then an area to circle. They attack enemies inside the ring, land to refuel, then go back out. Or tap a point inside the blue ring for a single 6-hour mission.':'Tap a city to move there, or tap an enemy unit to attack it, then tap Confirm. Patrol keeps them moving between two points and attacking enemies they spot.'+(m==='land'?(heliOnly(a)?' Helicopters fly straight there.':' Troops follow the roads and board transports to cross water.'):'')+(a.u.abn&&dropBase(a)<0?' Airborne infantry can paradrop from a city with an Air Base.':'')}</p>`;
+  h+='<div class="acts">'+(armed(a)?'<button class="btn red" data-a="atk">Attack</button>':'')+(a.pat?'<button class="btn red" data-a="patx">Cancel patrol</button>':'<button class="btn" data-a="pat">Patrol</button>')+(a.u.abn&&dropBase(a)>=0?'<button class="btn" data-a="drop">Paradrop</button>':'')+(m==='air'?`<button class="btn alt" data-a="rebase">Rebase</button><button class="btn alt" data-a="home" ${a.st==='base'?'disabled':''}>Return to base</button><button class="btn" data-a="split" ${cnt(a)<2?'disabled':''}>Split units</button><button class="btn alt" data-a="merge">Merge at base</button>`:`<button class="btn" data-a="split" ${cnt(a)<2?'disabled':''}>Split units</button><button class="btn alt" data-a="merge">Merge nearby</button><button class="btn alt" data-a="stop" ${a.path.length?'':'disabled'}>Stop</button>`)+(provAt(a.x,a.y)>=0&&S.prov[provAt(a.x,a.y)].o===S.pl?`<button class="btn alt" data-a="op:${provAt(a.x,a.y)}">Open city</button>`:'')+'</div>';
+  h+=`<p class="tip">${scouts(a)?'Drones are unarmed. Tap Patrol, then an area to circle: enemies show on the map only while they are inside that circle.':!armed(a)?'Unarmed. Tap Patrol, then an area to watch.':m==='air'?'Tap Patrol, then an area to circle. They attack enemies inside the ring, land to refuel, then go back out. Or tap a point inside the blue ring for a single 6-hour mission.':'Tap a city to move there, or tap an enemy unit to attack it, then tap Confirm. Patrol keeps them moving between two points and attacking enemies they spot.'+(m==='land'?(heliOnly(a)?' Helicopters fly straight there.':' Troops follow the roads and board transports to cross water.'):'')+(a.u.abn&&dropBase(a)<0?' Airborne infantry can paradrop from a city with an Air Base.':'')}</p>`;
   const sk=[...STK.values()].find(L=>L.includes(a)),by=S.armies.filter(b=>b!==a&&b.o===a.o&&!b.dr&&(dist(b.x,b.y,a.x,a.y)<6||sk&&sk.includes(b))).slice(0,60);if(by.length)h+='<h4>YOUR OTHER GROUPS HERE</h4><div class="lst">'+by.map(armyRow).join('')+'</div>';
   const ml=new Set();for(const k in a.u)(U[k].ml||[]).forEach(x=>ml.add(x));
   if(ml.size){const n=S.nat[S.pl];h+='<h4>LAUNCH MISSILE</h4><div class="cards">'+[...ml].map(k=>`<div class="card"><div class="row1"><span class="ib" style="background-color:var(--red)">${art('m_'+k)}</span><b>${MS[k].n}</b></div><small>${n.msl[k]} in stock · range ${MS[k].rg}</small><button class="btn red" data-a="fire:${k}" ${n.msl[k]>0?'':'disabled'}>Aim</button></div>`).join('')+'</div>'}}
@@ -1354,7 +1361,7 @@ function newsSheet(){const by={};S.log.forEach(l=>{const d=Math.floor(l.h/24)+1;
  return[`<span class="badge" style="background:var(--pan3)">${ico('news')}</span><h3>Newspaper<span class="sub">World events</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 let prevH='',prevB='';
 function sheet(force){if(!S||!S.started)return;const sh=$('sheet');if(pick&&!tapMode&&!sel)pick=null;
- if(view==='sel'&&sel){if(sel.t==='a'&&!S.armies.some(a=>a.id===sel.id)){sel=null;view=null}}
+ if(view==='sel'&&sel){if(sel.t==='a'&&!S.armies.some(a=>a.id===sel.id&&(a.o===S.pl||VIS.has(a.id)))){sel=null;view=null}}
  if(!view||(view==='sel'&&!sel)){sh.classList.add('hide');prevH=prevB='';menuOn();return}
  if(pick&&!tapMode&&!(view==='sel'&&sel&&sel.t==='a'&&sel.id===pick.id))pick=null;
  if(!force&&performance.now()-lastSheetTouch<600)return;
