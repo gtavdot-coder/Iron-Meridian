@@ -633,7 +633,6 @@ function moveStep(dt){const DV=DROPV*dt;
    if(shut(p)){if(!a.path.length||shut(provAt(...a.path[0]))){a.x=a.px;a.y=a.py;a.path=[]}}else if(p>=0)invade(a.o,S.prov[p].o)}});
  S.armies=S.armies.filter(a=>!a.dead);
  // missiles in flight
- S.ms=S.ms.filter(m=>{m.p+=dt/m.dur;if(m.p<1)return true;impact(m);return false});
 }
 function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!document.hidden,T0=performance.now();
  // combat (spatial buckets)
@@ -670,6 +669,11 @@ function jobs(dt){const NN=S.nat;
  S.prov.forEach((p,i)=>{if(p.q.length){const q=p.q[0];if((q.l-=dt)<=1e-6){p.q.shift();if(q.m){NN[p.o].msl[q.k]++;if(p.o===S.pl)toast(MS[q.k].n+' added to stockpile')}else spawn(p.o,i,q.k)}}
   if(p.bq&&(p.bq.l-=dt)<=1e-6){p.b[p.bq.k]=(p.b[p.bq.k]||0)+1;if(p.o===S.pl)toast(BLD[p.bq.k].n+' '+p.b[p.bq.k]+' finished in '+MP[i].n);p.bq=null}})}
 function instNow(all){if(!AD().inst&&!all)return;const n=S.nat[S.pl];n.rs.forEach(q=>n.tech[q.k]=1);n.rs=[];S.prov.forEach((p,i)=>{if(p.o!==S.pl)return;p.q.forEach(q=>q.m?n.msl[q.k]++:spawn(S.pl,i,q.k));p.q=[];if(p.bq){p.b[p.bq.k]=(p.b[p.bq.k]||0)+1;p.bq=null}})}
+// missiles in flight: where one is after a share t of its way (it climbs in an arc), how many hours are left, and moving them on
+const mslAt=(m,t)=>[m.x0+(m.x1-m.x0)*t,m.y0+(m.y1-m.y0)*t-Math.sin(Math.PI*t)*Math.min(140,dist(m.x0,m.y0,m.x1,m.y1)*.25)],
+ mslLeft=m=>Math.max(0,(1-m.p)*m.dur-(S.started&&!S.over?Math.max(0,Math.min(1,minsDue()-minsDone())):0)/60),
+ hms=h=>{const q=Math.ceil(h*3600);return q>=3600?Math.floor(q/3600)+' h '+Math.floor(q%3600/60)+' min':Math.floor(q/60)+':'+String(q%60).padStart(2,'0')};
+function flyMissiles(dt){S.ms=S.ms.filter(m=>{m.p+=dt/m.dur;if(m.p<1-1e-9)return true;impact(m);return false})}
 // one real minute of the war
 // every fight goes in rounds, on each full 10 minutes
 const nextRound=()=>{const s=Math.max(0,Math.ceil((10-minsDue()%10)*60));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -685,7 +689,7 @@ function attack(a,b){if(b.o===a.o){toast('Those are your own units');return fals
  if(!canHit(a,b)){toast('These units cannot hit that target');return false}
  const near=amode(a)!=='air'&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)*.94;if(near){a.path=[];delete a.pat;a.ch=a.pw=0}else if(!orderTo(a,b.x,b.y,true))return false;
  invade(a.o,b.o);a.tg=b.id;if(!AD().tp||near)chase(a);toast('Attacking '+S.nat[b.o].name+(near?'. First hit in '+nextRound():''));return true}
-function minute(){S.m=(S.m||0)+1;moveStep(1/60);chaseTick();jobs(1/60);instNow();if(S.m%10===0){patrolTick();fightStep(1/6)}if(S.m>=60){S.m=0;hourly()}}
+function minute(){S.m=(S.m||0)+1;moveStep(1/60);flyMissiles(1/60);chaseTick();jobs(1/60);instNow();if(S.m%10===0){patrolTick();fightStep(1/6)}if(S.m>=60){S.m=0;hourly()}}
 function tick(){for(let i=0;i<60&&!S.over;i++)minute()}
 // ---------- the real clock ----------
 // A war runs on real time and keeps going while the game is closed. Opening it plays through the time you missed.
@@ -1072,6 +1076,8 @@ function battle(all,sc,now,far){if(!shots.length&&!blasts.length)return;shots=sh
  for(const q of blasts){const[x,y,z]=pos(q.id,q.x,q.y),d=now-q.t;if(x<-80||y<-80||x>w+80||y>h+80)continue;
   if(q.dead&&!CALM)for(let i=0;i<5;i++)boom(x+(hash(i*3+q.id)-.5)*z*1.1,y+(hash(i*5+q.id)-.5)*z*.9,z*2*(far?1.4:1),(d-250-i*300)/1100,q.sea&&i%2);
   if(d>350&&(!far||q.dead)){const g=q.dead?'Destroyed':'−'+q.n,yy=y-z*.55-24-Math.min(1,(d-350)/900)*14;c.globalAlpha=Math.max(0,Math.min(1,(SHOW-d)/500));c.font='800 15px Inter,sans-serif';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.85)';c.strokeText(g,x,yy);c.fillStyle=q.me?'#ff7a68':'#ffd54a';c.fillText(g,x,yy);c.globalAlpha=1}}}
+function mslLine(m,t,sc){const run=(t0,t1,lw,st)=>{if(t1<=t0)return;const n=Math.max(2,Math.ceil((t1-t0)*40));c.lineWidth=lw;c.strokeStyle=st;c.beginPath();for(let i=0;i<=n;i++){const p=sc(...mslAt(m,t0+(t1-t0)*i/n));i?c.lineTo(...p):c.moveTo(...p)}c.stroke()};c.lineJoin=c.lineCap='round';
+ run(0,t,2,'rgba(255,72,56,.4)');run(t,1,5.5,'rgba(20,4,2,.65)');run(t,1,2.8,'#ff4838');const[x,y]=sc(m.x1,m.y1),[u,v]=sc(...mslAt(m,.96)),an=Math.atan2(y-v,x-u);c.fillStyle='#ff4838';c.strokeStyle='rgba(20,4,2,.65)';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x-12*Math.cos(an-.5),y-12*Math.sin(an-.5));c.lineTo(x-12*Math.cos(an+.5),y-12*Math.sin(an+.5));c.closePath();c.stroke();c.fill();c.lineCap='butt';c.lineJoin='miter'}
 let orbiting=false,busyTill=0;const wake=ms=>{busyTill=Math.max(busyTill,performance.now()+(ms||1500))};let lastDraw=0;
 function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePixelRatio||1);if(!w||!h||!S)return;
  if(cv.width!==Math.round(w*dp)||cv.height!==Math.round(h*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
@@ -1122,13 +1128,17 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  battle(all,sc,now,far);
  if(pend){const e=pend.id&&S.armies.find(q=>q.id===pend.id),tk=e&&tokens.find(q=>q.id===e.id),a=S.armies.find(q=>q.id===pend.a);let[x,y]=e?sc(e.x,e.y):sc(pend.x,pend.y);if(tk){x=tk.x+tk.w/2;y=tk.y+tk.h/2}const hot=e||pend.tm&&/msl|atk/.test(pend.tm.t)?'#ff5a48':'#ffd54a',pu=2*Math.sin(now/200);wake(300);
   c.lineJoin=c.lineCap='round';if(a&&!(pend.tm&&pend.tm.t==='msl')){const L=[sc(a.x,a.y),...(pend.path||[]).map(q=>sc(...q))];if(!pend.path)L.push([x,y]);for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.4,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.setLineDash([8,7]);c.beginPath();L.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.stroke()}c.setLineDash([])}
+  if(pend.tm&&pend.tm.t==='msl')mslLine({x0:pend.tm.x,y0:pend.tm.y,x1:e?e.x:pend.x,y1:e?e.y:pend.y},0,sc);
   if(pend.R){c.beginPath();c.arc(x,y,Math.min(6000,pend.R*V.z),0,7);c.globalAlpha=.16;c.fillStyle=hot;c.fill();c.globalAlpha=1;c.lineWidth=2;c.strokeStyle=hot;c.stroke()}
   const r=(tk?tk.w*.72:13)+5+pu;for(const[lw,st]of[[6,'rgba(0,0,0,.65)'],[3,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);if(!tk){c.moveTo(x-4,y);c.lineTo(x+4,y);c.moveTo(x,y-4);c.lineTo(x,y+4)}c.stroke()}c.lineCap='butt'}
  if(tapMode&&tapMode.t==='atk'){const a=S.armies.find(q=>q.id===tapMode.a),pu=2*Math.sin(now/200);wake(300);if(a)for(const k of tokens){const b=S.armies.find(q=>q.id===k.id);if(!b||b.o===S.pl||!attackable(S.pl,b.o)||!canHit(a,b))continue;const x=k.x+k.w/2,y=k.y+k.h/2,r=k.w*.72+5+pu;for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.5,'#ff5a48']]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);for(let n=0;n<4;n++){const u=Math.cos(n*Math.PI/2),v=Math.sin(n*Math.PI/2);c.moveTo(x+u*(r-5),y+v*(r-5));c.lineTo(x+u*(r+6),y+v*(r+6))}c.stroke()}}}
  if(sa&&(inFight(sa)||sa.tg)){const k=tokens.find(t=>t.id===sa.id),f=attacking(sa)||S.armies.find(b=>b.id===sa.tg),q=f&&tokens.find(t=>t.id===f.id);if(k){const x=k.x+k.w/2,y=k.y+k.h/2;if(q){const X=q.x+q.w/2,Y=q.y+q.h/2,L=Math.hypot(X-x,Y-y)||1,u=(X-x)/L,v=(Y-y)/L;if(L>k.w){c.strokeStyle='#ff5a48';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.moveTo(x+u*k.w*.7,y+v*k.w*.7);c.lineTo(X-u*q.w*.7,Y-v*q.w*.7);c.stroke();c.setLineDash([])}}
   if(inFight(sa)){const t=nextRound();c.font='700 12px Inter,sans-serif';c.fillStyle='rgba(120,20,12,.95)';rr(x-20,k.y-33,40,17,5);c.fill();c.fillStyle='#fff';c.fillText(t,x,k.y-24)}}}
- for(const m of S.ms){if(m.o!==S.pl&&!seen(m.x1,m.y1))continue;const t=Math.min(1,m.p+fr/60/m.dur),x=m.x0+(m.x1-m.x0)*t,y=m.y0+(m.y1-m.y0)*t-Math.sin(Math.PI*t)*Math.min(140,dist(m.x0,m.y0,m.x1,m.y1)*.25);const[X,Y]=sc(x,y);
-  const[a,b]=sc(m.x1,m.y1);if(ART)sprite('m_'+m.k,X,Y,34,Math.atan2(b-Y,a-X)+.42);else glyph('missile',X,Y,14,MS[m.k].nuke?'#fff3c0':'#ffb347');c.strokeStyle='rgba(229,73,58,.6)';c.lineWidth=1;c.setLineDash([4,4]);c.beginPath();c.arc(a,b,MS[m.k].r*V.z,0,7);c.stroke();c.setLineDash([])}
+ // missiles: a red line along the whole way, faint where it has already flown, with the time left until it hits
+ for(const m of S.ms){if(m.o!==S.pl&&!seen(m.x1,m.y1))continue;const t=Math.min(1,m.p+fr/60/m.dur),[X,Y]=sc(...mslAt(m,t)),[a,b]=sc(m.x1,m.y1),[hx,hy]=sc(...mslAt(m,Math.min(1,t+.01))),[gx,gy]=sc(...mslAt(m,t-.01));
+  mslLine(m,t,sc);c.strokeStyle='rgba(255,72,56,.8)';c.lineWidth=1.5;c.setLineDash([4,4]);c.beginPath();c.arc(a,b,MS[m.k].r*V.z,0,7);c.stroke();c.setLineDash([]);
+  if(ART)sprite('m_'+m.k,X,Y,40,Math.atan2(hy-gy,hx-gx)+.42);else glyph('missile',X,Y,16,MS[m.k].nuke?'#fff3c0':'#ffb347');
+  const off=X<0||Y<60||X>w||Y>h,[lx,ly]=off?[a,b]:[X,Y],q=hms(mslLeft(m));c.font='700 12px Inter,sans-serif';const tw=c.measureText(q).width+12;c.fillStyle='rgba(120,20,12,.95)';rr(lx-tw/2,ly-38,tw,18,6);c.fill();c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;c.stroke();c.fillStyle='#fff';c.fillText(q,lx,ly-28.5)}
  fx=fx.filter(f=>now-f.t<(f.nuke?4500:1600));for(const f of fx){const age=(now-f.t)/(f.nuke?4500:1600),[x,y]=sc(f.x,f.y),r=Math.max(8,f.r*V.z)*(.3+age);
   c.globalAlpha=1-age;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.35,f.c);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(!f.nuke&&f.c!=='#9fe'){c.globalAlpha=1;boom(x,y,Math.max(40,f.r*V.z*1.5),age)}if(f.nuke){c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(x,y,r*1.6,0,7);c.stroke()}c.globalAlpha=1}}
 function minZ(){return Math.min(cv.clientWidth/W,cv.clientHeight/H)}
@@ -1161,7 +1171,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  const no=m=>{toast(m);return true},p=provSeen(wx,wy),nm=p>=0?MP[p].n:'',u=t&&t.n?{...cur,u:t.n}:cur,m=cur?amode(u):'',near=nm?' near '+nm:'';let x=wx,y=wy,txt='',path=null,R=0;
  if(t&&t.rg&&t.t!=='atk'&&dist(t.x,t.y,x,y)>t.rg)return no('Out of range. Pick a spot inside the ring');
  if(foe&&(!t||t.t==='go'||t.t==='atk')){if(!attackable(S.pl,foe.o))return no('You are at peace with '+S.nat[foe.o].name+'. Declare war in Diplomacy first');if(!canHit(u,foe))return no('These units cannot hit that target');x=foe.x;y=foe.y;txt='Attack '+S.nat[foe.o].name+' '+gname(foe)+'?'}
- else if(t&&t.t==='msl')txt='Launch '+MS[t.k].n+(nm?' at '+nm:' here')+'?',R=MS[t.k].r;
+ else if(t&&t.t==='msl')txt='Launch '+MS[t.k].n+(nm?' at '+nm:' here')+'? Arrives in '+tl(Math.max(1,dist(t.x,t.y,x,y)/MS[t.k].sp)),R=MS[t.k].r;
  else if(t&&t.t==='drop'){if(p<0)return no('Pick a city on land');x=MP[p].x;y=MP[p].y;txt='Paradrop on '+nm+'?'}
  else if(t&&t.t==='rebase')txt='Rebase '+(nm?'to '+nm:'here')+'?';
  else if(t&&t.t==='pat'){if(m==='air'){txt='Patrol this area'+near+'?';R=PR(u)}else{if(m==='land'&&p<0&&!heliOnly(u))return no('Pick a spot on land');if(m==='land'&&p>=0){x=MP[p].x;y=MP[p].y}else if(p>=0&&MP[p].port)[x,y]=MP[p].port;txt='Patrol to '+(nm||'here')+'?'}}
@@ -1315,6 +1325,7 @@ function forcesSheet(){const L=S.armies.filter(a=>a.o===S.pl);const g=m=>L.filte
  return[`<span class="badge" style="background:var(--pan3)">${ico('forces')}</span><h3>Forces<span class="sub">${L.reduce((s,a)=>s+cnt(a),0)} units in ${L.length} groups</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h||'<p class="tip">No forces.</p>']}
 function mslSheet(){const n=S.nat[S.pl];
  let h=`<p class="tip">Missiles are mobilized in cities with Army Base 3 (ICBMs need a Missile Silo). Fire them from Mobile Missile Launchers, Destroyers, Cruisers, Ballistic Missile Subs or silos.</p><div class="cards">${MK.map(k=>`<div class="card ${n.tech['m_'+k]?'':'lock'}"><span class="ib bn" style="background-color:${MS[k].nuke?'#7a3d0e':'var(--red)'}">${art('m_'+k)}</span><div class="row1"><b>${MS[k].n}</b></div><small>Stock <b style="color:var(--ink);font-size:15px">${n.msl[k]}</b> · range ${MS[k].rg>9000?'global':MS[k].rg} · blast ${MS[k].r}</small></div>`).join('')}</div>`;
+ const up=S.ms.filter(m=>m.o===S.pl||seen(m.x1,m.y1));if(up.length)h+='<h4>IN FLIGHT</h4><div class="lst">'+up.map(m=>{const p=provAt(m.x1,m.y1);return`<div class="li"><div class="g"><b>${MS[m.k].n}</b><small class="${m.o===S.pl?'':'dn'}">${m.o===S.pl?'Yours':'From '+S.nat[m.o].name}${p>=0?' · to '+MP[p].n:' · to sea'}</small></div><b>${tl(mslLeft(m))}</b></div>`}).join('')+'</div>';
  for(const k of MK){const L=launchers(S.pl,k);if(!n.msl[k]||!L.length)continue;h+=`<h4>${MS[k].n.toUpperCase()} LAUNCHERS</h4><div class="lst">`+L.map(s=>`<div class="li"><div class="g">${s.n}</div><button class="btn red" data-a="fire2:${k}:${s.a||''}:${s.p??''}">Aim</button></div>`).join('')+'</div>'}
  return[`<span class="badge" style="background:var(--red)">${ico('missile')}</span><h3>Missiles<span class="sub">Strategic arsenal</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 let dtab='maj';
