@@ -57,13 +57,14 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 #banner{position:fixed;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);background:var(--red);color:#fff;border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font-weight:600;max-width:94%;z-index:5;box-shadow:0 6px 18px #000a}
 .hpb{margin-bottom:10px;font-weight:600}.hpb>div:first-child{display:flex;justify-content:space-between;margin-bottom:5px}.hpb .hb{height:9px}.hpb .hb i{height:100%}
 .fight{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(229,73,58,.16);border:1px solid rgba(229,73,58,.55);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-weight:600}.fight b{font-variant-numeric:tabular-nums;color:#ffb3a8;font-size:17px}
+.hide#banok{display:none}#banner.ask{background:#16232c;border:1px solid var(--acc)}#banner #banok{background:var(--acc);color:#14100a;font-weight:700;padding:0 16px}
 #banner button{background:rgba(0,0,0,.25);border:0;border-radius:8px;height:38px;padding:0 12px;color:#fff}
 </style>
 <nav id="lmenu" class="side hide"></nav>
 <nav id="rmenu" class="side hide"><button data-s="fit">World</button><button data-s="menu">Menu</button><button data-s="rt" aria-label="Show roads and routes">Routes</button><button data-s="full" class="hide" aria-label="Full screen">Full</button><button data-s="adm" class="hide" id="admb">Admin</button></nav>
 <div id="toast"></div>
 <div id="catch" class="hide" role="status" style="position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(6,12,16,.8);font-family:Oswald,sans-serif;font-size:20px"></div>
-<div id="banner" class="hide"><span id="bantx"></span><button id="bancx">Cancel</button></div>
+<div id="banner" class="hide"><span id="bantx"></span><button id="banok" class="hide">Confirm</button><button id="bancx">Cancel</button></div>
 
 <style>
 #sheet{position:fixed;left:0;right:0;bottom:0;max-height:58dvh;display:flex;flex-direction:column;background:var(--pan);border-top:2px solid var(--acc);border-radius:14px 14px 0 0;box-shadow:0 -10px 30px #0009;z-index:3;margin:0 auto;max-width:760px}
@@ -1019,7 +1020,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   if(on){c.strokeStyle=hue;c.lineWidth=2;c.beginPath();c.arc(ex,ey,12,0,7);c.stroke();if(a.path.length){const t='~'+eta(a)+' h';c.font='700 12px Inter,sans-serif';const w2=c.measureText(t).width+12;c.fillStyle='rgba(6,12,16,.88)';rr(ex-w2/2,ey-34,w2,18,6);c.fill();c.fillStyle=hue;c.fillText(t,ex,ey-24.5)}}});
  const ring=(X,Y,R,mine,hot)=>{const[x,y]=sc(X,Y);c.beginPath();c.arc(x,y,R*V.z,0,7);c.fillStyle=mine?`rgba(110,190,255,${hot?.13:.07})`:'rgba(229,73,58,.08)';c.fill();c.strokeStyle=mine?`rgba(140,210,255,${hot?.95:.6})`:'rgba(229,73,58,.7)';c.lineWidth=hot?2.2:1.5;c.setLineDash([7,5]);c.stroke();c.setLineDash([]);c.beginPath();c.arc(x,y,2.5,0,7);c.fillStyle=mine?'#8fd2ff':'#e5493a';c.fill()};
  for(const a of S.armies)if(amode(a)==='air'){const me=a.o===S.pl;if(me&&a.pat)ring(a.pat.x,a.pat.y,PR(a),1,sa===a);else if(a.st==='pat'&&(me||VIS.has(a.id))||me&&a.st==='out')ring(a.tx,a.ty,PR(a),me,sa===a)}
- if(tapMode&&hov&&(tapMode.t==='pat'||tapMode.t==='go')&&tapMode.rg){const a=S.armies.find(q=>q.id===tapMode.a);if(a)ring(V.x+hov.x/V.z,V.y+hov.y/V.z,PR(tapMode.n?{u:tapMode.n}:a),1,1)}
+ if(tapMode&&!pend&&hov&&(tapMode.t==='pat'||tapMode.t==='go')&&tapMode.rg){const a=S.armies.find(q=>q.id===tapMode.a);if(a)ring(V.x+hov.x/V.z,V.y+hov.y/V.z,PR(tapMode.n?{u:tapMode.n}:a),1,1)}
  tokens=[];orbiting=false;const placed=[],fly=[],all=[],far=V.z<1;const S0=ART?Math.max(29,Math.min(62,26+V.z*4)):Math.max(22,Math.min(30,20+V.z*2));
  // every group gets its own clear spot: its real place if that is free, or else the nearest free one, with a line back
  const icon=(a,x,y,s,on,hd)=>{if(s>12||on)badge(x,y,a,on,s,hd);else{const r=s/2-1,m=amode(a);c.fillStyle=col(a.o);c.beginPath();if(m==='sea'){c.moveTo(x,y-r-1);c.lineTo(x+r+1,y);c.lineTo(x,y+r+1);c.lineTo(x-r-1,y);c.closePath()}else c.arc(x,y,r,0,7);c.fill();c.lineWidth=1.3;c.strokeStyle=a.o===S.pl?'#fff':'rgba(0,0,0,.85)';c.stroke()}tokens.push({id:a.id,x:x-s/2,y:y-s/2,w:s,h:s})};
@@ -1042,6 +1043,10 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  // aircraft in the air steer around other icons
  for(const[a,x0,y0,s,hd,on]of fly){let x=x0,y=y0;const big=s>12?s*1.45:s,S1=big+(far?1:3);for(let n=0;n<6;n++){let bad=0;for(const p of placed){const dx=x-p[0],dy=y-p[1],q=Math.hypot(dx,dy),R=(S1+p[2])*.56+2;if(q<R){bad=1;const u=q>.5?dx/q:1,v=q>.5?dy/q:0;x=p[0]+u*R;y=p[1]+v*R}}if(!bad)break}
   if(!clear(x,y,s))[x,y]=free(x,y,s);placed.push([x,y,big]);icon(a,x,y,s,on,hd)}
+ if(pend){const e=pend.id&&S.armies.find(q=>q.id===pend.id),tk=e&&tokens.find(q=>q.id===e.id),a=S.armies.find(q=>q.id===pend.a);let[x,y]=e?sc(e.x,e.y):sc(pend.x,pend.y);if(tk){x=tk.x+tk.w/2;y=tk.y+tk.h/2}const hot=e||pend.tm&&/msl|atk/.test(pend.tm.t)?'#ff5a48':'#ffd54a',pu=2*Math.sin(now/200);wake(300);
+  c.lineJoin=c.lineCap='round';if(a&&!(pend.tm&&pend.tm.t==='msl')){const L=[sc(a.x,a.y),...(pend.path||[]).map(q=>sc(...q))];if(!pend.path)L.push([x,y]);for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.4,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.setLineDash([8,7]);c.beginPath();L.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.stroke()}c.setLineDash([])}
+  if(pend.R){c.beginPath();c.arc(x,y,Math.min(6000,pend.R*V.z),0,7);c.globalAlpha=.16;c.fillStyle=hot;c.fill();c.globalAlpha=1;c.lineWidth=2;c.strokeStyle=hot;c.stroke()}
+  const r=(tk?tk.w*.72:13)+5+pu;for(const[lw,st]of[[6,'rgba(0,0,0,.65)'],[3,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);if(!tk){c.moveTo(x-4,y);c.lineTo(x+4,y);c.moveTo(x,y-4);c.lineTo(x,y+4)}c.stroke()}c.lineCap='butt'}
  if(tapMode&&tapMode.t==='atk'){const a=S.armies.find(q=>q.id===tapMode.a),pu=2*Math.sin(now/200);wake(300);if(a)for(const k of tokens){const b=S.armies.find(q=>q.id===k.id);if(!b||b.o===S.pl||!attackable(S.pl,b.o)||!canHit(a,b))continue;const x=k.x+k.w/2,y=k.y+k.h/2,r=k.w*.72+5+pu;for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.5,'#ff5a48']]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);for(let n=0;n<4;n++){const u=Math.cos(n*Math.PI/2),v=Math.sin(n*Math.PI/2);c.moveTo(x+u*(r-5),y+v*(r-5));c.lineTo(x+u*(r+6),y+v*(r+6))}c.stroke()}}}
  if(sa&&(inFight(sa)||sa.tg)){const k=tokens.find(t=>t.id===sa.id),f=attacking(sa)||S.armies.find(b=>b.id===sa.tg),q=f&&tokens.find(t=>t.id===f.id);if(k){const x=k.x+k.w/2,y=k.y+k.h/2;if(q){const X=q.x+q.w/2,Y=q.y+q.h/2,L=Math.hypot(X-x,Y-y)||1,u=(X-x)/L,v=(Y-y)/L;if(L>k.w){c.strokeStyle='#ff5a48';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.moveTo(x+u*k.w*.7,y+v*k.w*.7);c.lineTo(X-u*q.w*.7,Y-v*q.w*.7);c.stroke();c.setLineDash([])}}
   if(inFight(sa)){const t=nextRound();c.font='700 12px Inter,sans-serif';c.fillStyle='rgba(120,20,12,.95)';rr(x-20,k.y-33,40,17,5);c.fill();c.fillStyle='#fff';c.fillText(t,x,k.y-24)}}}
@@ -1070,13 +1075,37 @@ cv.addEventListener('pointerup',e=>{if(!pts.has(e.pointerId))return;pts.delete(e
  else if(pts.size===1){pinch=null;const p=[...pts.values()][0];drag={x:p.x,y:p.y,vx:V.x,vy:V.y};moved=true}});
 cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(!pts.size){drag=null;pinch=null}});
 cv.addEventListener('wheel',e=>{e.preventDefault();const wx=V.x+e.offsetX/V.z,wy=V.y+e.offsetY/V.z;V.z=Math.max(minZ(),Math.min(10,V.z*(e.deltaY<0?1.2:1/1.2)));V.x=wx-e.offsetX/V.z;V.y=wy-e.offsetY/V.z},{passive:false});
-function setTap(t){tapMode=t;$('banner').classList.toggle('hide',!t);if(t)$('bantx').textContent=t.txt}
+// A tap on the map never gives an order by itself. It marks the spot (pend) and asks; the order goes out on Confirm.
+let pend=null,forced;
+function ban(){const b=$('banner');b.classList.toggle('hide',!tapMode&&!pend);b.classList.toggle('ask',!!pend);$('banok').classList.toggle('hide',!pend);$('bantx').textContent=pend?pend.txt:tapMode?tapMode.txt:'';wake(400)}
+function setTap(t){tapMode=t;pend=null;ban()}
+function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a):sel&&sel.t==='a'&&S.armies.find(q=>q.id===sel.id);if(t?t.t==='adm':!cur||cur.o!==S.pl)return false;
+ const k=hitTok(sx,sy,cur?cur.id:0),b=k&&S.armies.find(q=>q.id===k.id),foe=b&&b.o!==S.pl?b:null;if(!t&&(k||hitTok(sx,sy))&&!foe)return false;
+ const no=m=>{toast(m);return true},p=provSeen(wx,wy),nm=p>=0?MP[p].n:'',u=t&&t.n?{...cur,u:t.n}:cur,m=cur?amode(u):'',near=nm?' near '+nm:'';let x=wx,y=wy,txt='',path=null,R=0;
+ if(t&&t.rg&&t.t!=='atk'&&dist(t.x,t.y,x,y)>t.rg)return no('Out of range. Pick a spot inside the ring');
+ if(foe&&(!t||t.t==='go'||t.t==='atk')){if(!attackable(S.pl,foe.o))return no('You are at peace with '+S.nat[foe.o].name+'. Declare war in Diplomacy first');if(!canHit(u,foe))return no('These units cannot hit that target');x=foe.x;y=foe.y;txt='Attack '+S.nat[foe.o].name+' '+gname(foe)+'?'}
+ else if(t&&t.t==='msl')txt='Launch '+MS[t.k].n+(nm?' at '+nm:' here')+'?',R=MS[t.k].r;
+ else if(t&&t.t==='drop'){if(p<0)return no('Pick a city on land');x=MP[p].x;y=MP[p].y;txt='Paradrop on '+nm+'?'}
+ else if(t&&t.t==='rebase')txt='Rebase '+(nm?'to '+nm:'here')+'?';
+ else if(t&&t.t==='pat'){if(m==='air'){txt='Patrol this area'+near+'?';R=PR(u)}else{if(m==='land'&&p<0&&!heliOnly(u))return no('Pick a spot on land');if(m==='land'&&p>=0){x=MP[p].x;y=MP[p].y}else if(p>=0&&MP[p].port)[x,y]=MP[p].port;txt='Patrol to '+(nm||'here')+'?'}}
+ else if(t&&t.t==='atk'){if(p<0||S.prov[p].o===S.pl)return no('Tap an enemy');if(m!=='land')return no('Only ground troops can take a city. Tap an enemy unit');if(!attackable(S.pl,S.prov[p].o))return no('You are at peace with '+S.nat[S.prov[p].o].name+'. Declare war in Diplomacy first');x=MP[p].x;y=MP[p].y;txt='Attack '+nm+'?'}
+ else{if(cur.dr)return no('Airborne troops are in the air');if(m==='air'){const[bx,by]=basePos(cur);if(dist(bx,by,x,y)>opRange(u))return no('Out of range ('+Math.round(opRange(u))+')');txt='Fly a 6-hour mission here?';R=PR(u)}
+  else{if(m==='land'&&p<0&&!heliOnly(u))return no('Land units need a land destination');if(m==='land'&&p>=0){x=MP[p].x;y=MP[p].y}else if(m==='sea'&&p>=0&&MP[p].port)[x,y]=MP[p].port;txt=(p>=0&&m==='land'&&S.prov[p].o!==S.pl?(hostile(S.pl,S.prov[p].o)?'Attack ':'Invade ')+S.nat[S.prov[p].o].name+' at ':cur.pat?'End the patrol and move to ':'Move to ')+(nm||'this spot')+'?'}}
+ if(cur&&m!=='air'&&(!t||t.t!=='msl'&&t.t!=='drop')&&!AD().tp){path=routeFor(u,x,y,60000);if(!path)return no(m==='sea'?'Ships cannot reach that point':'No route there. A peace treaty or water blocks the way');if(path.length){const h=Math.max(1,Math.ceil(lenOf(cur.x,cur.y,path)/spd(u)));txt=txt.slice(0,-1)+' · ~'+h+' h?'}}
+ pend={wx,wy,x,y,txt,path,R,id:foe?foe.id:k&&t?k.id:0,a:cur?cur.id:0,tm:t};view=null;sheet(true);ban();return true}
+function confirmTap(){const q=pend;if(!q)return;const t=tapMode;pend=null;if(q.a&&!S.armies.some(a=>a.id===q.a)){setTap(null);sel=null;toast('Those units are gone');return}
+ if(q.id&&!S.armies.some(a=>a.id===q.id)){ban();toast('That unit is gone');if(!t){view='sel';sheet(true)}return}
+ forced=q.id?{id:q.id}:null;did=false;try{doTap((q.wx-V.x)*V.z,(q.wy-V.y)*V.z,q.wx,q.wy)}finally{forced=undefined}
+ // the order is given: let go of the unit, so the next tap on the map cannot change it
+ if(t?!tapMode:did){sel=null;view=null;pick=null;prevSel=0;sheet(true)}ban()}
+let did=false;
+function tap(sx,sy){if(!S||!S.started||S.over)return;const wx=V.x+sx/V.z,wy=V.y+sy/V.z;if(ask(sx,sy,wx,wy))return;if(pend){pend=null;ban()}doTap(sx,sy,wx,wy)}
 // leaving a split order goes back to the unit picker
-function cancelTap(){const n=tapMode&&tapMode.n;setTap(null);if(n){view='sel';sheet(true)}}
+function cancelTap(){if(pend){const t=tapMode;pend=null;if(!t){view='sel';sheet(true)}ban();return}const n=tapMode&&tapMode.n;setTap(null);if(n){view='sel';sheet(true)}}
 // right-click, a two-finger tap or Esc: first drops the order being placed, then closes the panel and lets go of the unit
-function cancelAll(){if(!S||!S.started||S.over)return;if(tapMode)cancelTap();else if(sel||view){sel=null;view=null;pick=null;sheet(true)}wake(400)}
-const hitTok=(sx,sy,no)=>{let b=null,bd=1e9;for(const k of tokens){const dx=Math.abs(sx-k.x-k.w/2),dy=Math.abs(sy-k.y-k.h/2),r=k.w/2+6;if(k.id!==no&&dx<=r&&dy<=r&&dx+dy<bd){bd=dx+dy;b=k}}return b};
-function tap(sx,sy){if(!S||!S.started||S.over)return;const wx=V.x+sx/V.z,wy=V.y+sy/V.z;
+function cancelAll(){if(!S||!S.started||S.over)return;if(tapMode||pend)cancelTap();else if(sel||view){sel=null;view=null;pick=null;sheet(true)}wake(400)}
+const hitTok=(sx,sy,no)=>{if(forced!==undefined)return forced;let b=null,bd=1e9;for(const k of tokens){const dx=Math.abs(sx-k.x-k.w/2),dy=Math.abs(sy-k.y-k.h/2),r=k.w/2+6;if(k.id!==no&&dx<=r&&dy<=r&&dx+dy<bd){bd=dx+dy;b=k}}return b};
+function doTap(sx,sy,wx,wy){
  if(tapMode){const t=tapMode;if(t.t==='msl'){const src=launchers(S.pl,t.k).find(s=>(s.a&&s.a===t.a)||(s.p!=null&&s.p===t.p));if(!src){toast('Launcher lost');setTap(null);return}
    const er=launch(S.pl,[src.x,src.y],t.k,wx,wy);if(er)toast(er);else setTap(null)}
   else if(t.t==='atk'){const a=S.armies.find(x=>x.id===t.a);if(!a){setTap(null);return}const k=hitTok(sx,sy,a.id),b=k&&S.armies.find(q=>q.id===k.id),p=provSeen(wx,wy);
@@ -1104,10 +1133,10 @@ function tap(sx,sy){if(!S||!S.started||S.over)return;const wx=V.x+sx/V.z,wy=V.y+
  const t=hitTok(sx,sy);
  const cur=sel&&sel.t==='a'?S.armies.find(a=>a.id===sel.id):null;
  if(t){const ta=S.armies.find(a=>a.id===t.id);
-  if(cur&&cur.o===S.pl&&ta.o!==S.pl){attack(cur,ta);sheet(true);return}
+  if(cur&&cur.o===S.pl&&ta.o!==S.pl){did=attack(cur,ta);sheet(true);return}
   prevSel=cur&&cur.o===S.pl&&ta.o===S.pl&&cur.id!==t.id?cur.id:0;if(cur&&cur.id===t.id){sel=null;view=null}else{sel={t:'a',id:t.id};view='sel'}sheet(true);return}
  const pi=provSeen(wx,wy);
- if(cur&&cur.o===S.pl){orderTo(cur,wx,wy);sheet(true);return}
+ if(cur&&cur.o===S.pl){did=orderTo(cur,wx,wy);sheet(true);return}
  if(pi<0){sel=null;if(view==='sel')view=null}else{sel={t:'p',i:pi};view='sel';ptab='ov'}sheet(true)}
 // where group a goes to join group b, or null if it can't
 function joinPt(a,b){const ma=amode(a),mb=amode(b);if(a.dr||b.dr)return null;let q=null;
@@ -1188,7 +1217,7 @@ function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(pick&&pic
   if(f||inFight(a))h=`<div class="fight"><span>${f?'Attacking '+nm(f):'Under attack'}</span><span>${f?'Next attack':'Next hit'} in <b class="nxt"></b></span></div>`+h;else if(t&&own)h=`<div class="fight"><span>Target: ${nm(t)}</span><span>${a.path.length||amode(a)==='air'&&a.st!=='pat'?'On the way':'First attack in <b class="nxt"></b>'}</span></div>`+h}
  if(own&&!a.dr){
   h+='<div class="acts"><button class="btn red" data-a="atk">Attack</button>'+(a.pat?'<button class="btn red" data-a="patx">Cancel patrol</button>':'<button class="btn" data-a="pat">Patrol</button>')+(a.u.abn&&dropBase(a)>=0?'<button class="btn" data-a="drop">Paradrop</button>':'')+(m==='air'?`<button class="btn alt" data-a="rebase">Rebase</button><button class="btn alt" data-a="home" ${a.st==='base'?'disabled':''}>Return to base</button><button class="btn" data-a="split" ${cnt(a)<2?'disabled':''}>Split units</button><button class="btn alt" data-a="merge">Merge at base</button>`:`<button class="btn" data-a="split" ${cnt(a)<2?'disabled':''}>Split units</button><button class="btn alt" data-a="merge">Merge nearby</button><button class="btn alt" data-a="stop" ${a.path.length?'':'disabled'}>Stop</button>`)+(provAt(a.x,a.y)>=0&&S.prov[provAt(a.x,a.y)].o===S.pl?`<button class="btn alt" data-a="op:${provAt(a.x,a.y)}">Open city</button>`:'')+'</div>';
-  h+=`<p class="tip">${m==='air'?'Tap Patrol, then an area to circle. They attack enemies inside the ring, land to refuel, then go back out. Or tap a point inside the blue ring for a single 6-hour mission.':'Tap a city to move there, or tap an enemy unit to attack it. Patrol keeps them moving between two points and attacking enemies they spot.'+(m==='land'?(heliOnly(a)?' Helicopters fly straight there.':' Troops follow the roads and board transports to cross water.'):'')+(a.u.abn&&dropBase(a)<0?' Airborne infantry can paradrop from a city with an Air Base.':'')}</p>`;
+  h+=`<p class="tip">${m==='air'?'Tap Patrol, then an area to circle. They attack enemies inside the ring, land to refuel, then go back out. Or tap a point inside the blue ring for a single 6-hour mission.':'Tap a city to move there, or tap an enemy unit to attack it, then tap Confirm. Patrol keeps them moving between two points and attacking enemies they spot.'+(m==='land'?(heliOnly(a)?' Helicopters fly straight there.':' Troops follow the roads and board transports to cross water.'):'')+(a.u.abn&&dropBase(a)<0?' Airborne infantry can paradrop from a city with an Air Base.':'')}</p>`;
   const sk=[...STK.values()].find(L=>L.includes(a)),by=S.armies.filter(b=>b!==a&&b.o===a.o&&!b.dr&&(dist(b.x,b.y,a.x,a.y)<6||sk&&sk.includes(b))).slice(0,60);if(by.length)h+='<h4>YOUR OTHER GROUPS HERE</h4><div class="lst">'+by.map(armyRow).join('')+'</div>';
   const ml=new Set();for(const k in a.u)(U[k].ml||[]).forEach(x=>ml.add(x));
   if(ml.size){const n=S.nat[S.pl];h+='<h4>LAUNCH MISSILE</h4><div class="cards">'+[...ml].map(k=>`<div class="card"><div class="row1"><span class="ib" style="background-color:var(--red)">${art('m_'+k)}</span><b>${MS[k].n}</b></div><small>${n.msl[k]} in stock · range ${MS[k].rg}</small><button class="btn red" data-a="fire:${k}" ${n.msl[k]>0?'':'disabled'}>Aim</button></div>`).join('')+'</div>'}}
@@ -1240,7 +1269,7 @@ function ui(force){topbar();sheet(force);document.querySelectorAll('.nxt').forEa
 
 function wireUI(){
  $('lmenu').innerHTML=MENU.map(([v,i,l])=>`<button data-v="${v}">${ico(i)}${l}</button>`).join('');
- $('lmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=view===b.dataset.v?null:b.dataset.v;if(view!=='sel')sel=sel&&sel.t==='a'?sel:null;sheet(true)});
+ $('lmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(pend){pend=null;ban()}view=view===b.dataset.v?null:b.dataset.v;if(view!=='sel')sel=sel&&sel.t==='a'?sel:null;sheet(true)});
  $('sheet').addEventListener('pointerdown',()=>{lastSheetTouch=performance.now()});
  $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||!S)return;const[a,v,w,x]=b.dataset.a.split(':'),me=S.pl;lastSheetTouch=0;
   const cur=sel&&sel.t==='a'?S.armies.find(y=>y.id===sel.id):null;
@@ -1276,7 +1305,7 @@ function wireUI(){
    else if(a==='join'){const pv=S.armies.find(q=>q.id===prevSel),q=pv&&joinPt(pv,cur);if(q&&order(pv,q[0],q[1])){delete pv.pat;const p=provAt(q[0],q[1]);toast('Moving'+(p>=0?' to '+MP[p].n:''));sel={t:'a',id:pv.id};prevSel=0}}}
   instNow();sheet(true)});
  $('rmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;if(b.dataset.s==='menu'){setTap(null);if(!S.over){save();cloudSave(true)}sel=null;view=null;openMenu()}else if(b.dataset.s==='adm'){view=view==='adm'?null:'adm';if(sel&&sel.t==='p')admT=sel.i;sheet(true)}else if(b.dataset.s==='rt'){routesOn=!routesOn;try{localStorage.setItem('wn-routes',routesOn?'1':'0')}catch(e){}toast(routesOn?'Roads and routes are on':'Roads and routes are hidden');wake()}else if(b.dataset.s==='fit')fit();else if(b.dataset.s==='full'){const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}topbar()});
- $('bancx').onclick=cancelTap;
+ $('bancx').onclick=cancelTap;$('banok').onclick=confirmTap;
  $('nats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickNation(b.dataset.n)});
  $('doc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDoc=b.dataset.d;document.querySelectorAll('#doc button').forEach(x=>x.classList.toggle('on',x===b));$('docd').textContent=DOC[menuDoc]});
  $('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDiff=+b.dataset.d;document.querySelectorAll('#diff button').forEach(x=>x.classList.toggle('on',x===b))});
@@ -1297,6 +1326,7 @@ addEventListener('keydown',e=>{if(!S||!S.started||S.over||e.ctrlKey||e.metaKey||
  const mv={arrowleft:[-d,0],a:[-d,0],arrowright:[d,0],d:[d,0],arrowup:[0,-d],w:[0,-d],arrowdown:[0,d],s:[0,d]}[k];if(mv){V.x+=mv[0];V.y+=mv[1];clampV();e.preventDefault();return}
  if(k==='+'||k==='='||k==='-'){const cx=V.x+cv.clientWidth/2/V.z,cy=V.y+cv.clientHeight/2/V.z;V.z=Math.max(minZ(),Math.min(10,V.z*(k==='-'?1/1.25:1.25)));V.x=cx-cv.clientWidth/2/V.z;V.y=cy-cv.clientHeight/2/V.z;clampV()}
  else if(k==='escape'){cancelAll()}
+ else if(k==='enter'&&pend){confirmTap();e.preventDefault()}
  else if(k==='p'){const b=document.querySelector('#sbody [data-a=pat]');if(b)b.click()}});
 function wireApp(){
  if(!APP&&/iP(hone|ad|od)/.test(navigator.userAgent)&&/^https?:$/.test(location.protocol)){$('iosn').classList.remove('hide')}if(document.fullscreenEnabled&&!APP)document.querySelector('[data-s=full]').classList.remove('hide');
