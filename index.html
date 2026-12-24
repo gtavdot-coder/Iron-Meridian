@@ -57,7 +57,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 #banner button{background:rgba(0,0,0,.25);border:0;border-radius:8px;height:38px;padding:0 12px;color:#fff}
 </style>
 <nav id="lmenu" class="side hide"></nav>
-<nav id="rmenu" class="side hide"><button data-s="0">II</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="3">4×</button><button data-s="4">8×</button><button data-s="fit">World</button><button data-s="full" class="hide" aria-label="Full screen">Full</button></nav>
+<nav id="rmenu" class="side hide"><button data-s="0">II</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="3">4×</button><button data-s="4">8×</button><button data-s="fit">World</button><button data-s="full" class="hide" aria-label="Full screen">Full</button><button data-s="adm" class="hide" id="admb">Admin</button></nav>
 <div id="toast"></div>
 <div id="banner" class="hide"><span id="bantx"></span><button id="bancx">Cancel</button></div>
 
@@ -427,11 +427,11 @@ function buildOK(o,pi,k){const p=S.prov[pi],B=BLD[k],lv=p.b[k]||0;if(p.o!==o||p.
 function build(o,pi,k){const p=S.prov[pi],B=BLD[k],lv=p.b[k]||0,n=S.nat[o];if(!buildOK(o,pi,k)||!afford(n,B.c[lv]))return false;pay(n,B.c[lv]);p.bq={k,l:B.t[lv],t:B.t[lv]};return true}
 function techOK(n,k){const T=TECH[k];return dayNow()>=TDAY[T.tier]&&!n.tech[k]&&!n.rs.some(r=>r.k===k)&&(!T.req||n.tech[T.req])}
 function research(o,k){const n=S.nat[o],T=TECH[k];if(!techOK(n,k)||n.rs.length>=2||!afford(n,T.c))return false;pay(n,T.c);n.rs.push({k,l:T.t,t:T.t});return true}
-function spawn(o,pi,k){const u=U[k],P=MP[pi],m=u.c==='jet'?'air':(u.c==='ship'||u.c==='sub')?'sea':'land';
+function spawn(o,pi,k,quiet){const u=U[k],P=MP[pi],m=u.c==='jet'?'air':(u.c==='ship'||u.c==='sub')?'sea':'land';
  let x=P.x,y=P.y;if(m==='sea'){if(!P.port)return;[x,y]=P.port}
  let a=S.armies.find(b=>b.o===o&&amode(b)===m&&(m==='air'?b.st==='base'&&b.bp===pi&&!b.bc:(!b.path.length&&!b.dr&&dist(b.x,b.y,x,y)<3)));
  if(!a){a=add(o,x,y,{});if(m==='air'){a.st='base';a.bp=pi;a.bc=0}}
- a.u[k]=(a.u[k]||0)+1;if(o===S.pl)toast(u.n+' ready in '+P.n)}
+ a.u[k]=(a.u[k]||0)+1;if(o===S.pl&&!quiet)toast(u.n+' ready in '+P.n)}
 function setRel(a,b,r){S.rel[relKey(a,b)]=r;rebuildWar();S.rs=S.rs||{};S.rs[relKey(a,b)]=S.h;const n=S.nat;
  log(r==='war'?`${n[a].name} declared war on ${n[b].name}.`:`${n[a].name} and ${n[b].name} signed peace.`);
  if(b===S.pl&&r==='war')toast(n[a].name+' declared war on you!');
@@ -443,12 +443,12 @@ function launch(o,src,k,x,y){const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '
  if(tp>=0){const to=S.prov[tp].o;if(to!==o&&S.nat[to].major&&rel(o,to)!=='war')setRel(o,to,'war');else invade(o,to)}return''}
 
 // ---------- simulation ----------
-function capture(i,o){const p=S.prov[i],old=p.o,n=S.nat;p.o=o;p.sg=0;p.sb=-1;p.q=[];p.bq=null;if(p.b.bunk)p.b.bunk--;dirty=true;
+function capture(i,o){const p=S.prov[i],old=p.o,n=S.nat;if(old===S.pl&&AD().god){p.sg=0;return}p.o=o;p.sg=0;p.sb=-1;p.q=[];p.bq=null;if(p.b.bunk)p.b.bunk--;dirty=true;
  if(o===S.pl)log('Captured '+MP[i].n+'.');else if(old===S.pl){log('Lost '+MP[i].n+' to '+n[o].name+'.');toast('Lost '+MP[i].n+'!')}
  if(!S.prov.some(q=>q.o===old)){n[old].alive=0;n[old].rs=[];S.armies=S.armies.filter(a=>a.o!==old);if(n[old].major){log(n[old].name+' has been defeated.');toast(n[old].name+' has fallen')}}
  setCaps()}
 function sgThr(i){const p=S.prov[i],P=MP[i];return 8+Math.min(20,P.pop/150)+(p.b.bunk||0)*12+(p.cap?20:0)}
-function hurt(a,cls,d){// distribute damage d over units of class cls
+function hurt(a,cls,d){if(a.o===S.pl&&AD().god)return;// distribute damage d over units of class cls
  const ks=Object.keys(a.u).filter(k=>a.u[k]&&(DK[U[k].c]===cls||a.dr&&cls==='j'));if(!ks.length)return;const tot=ks.reduce((s,k)=>s+a.u[k],0),hm=hpMul(a.o);
  for(const k of ks){a.dm[k]=(a.dm[k]||0)+d*a.u[k]/tot;const hp=U[k].hp*hm;while(a.u[k]>0&&a.dm[k]>=hp){a.dm[k]-=hp;a.u[k]--}if(!a.u[k]){delete a.u[k];delete a.dm[k]}}}
 const airborne=a=>amode(a)==='air'&&a.st&&a.st!=='base';
@@ -456,7 +456,7 @@ function stealthy(a){for(const k in a.u)if(a.u[k]&&!U[k].st)return false;return 
 function classesOf(a){if(a.dr)return new Set(['j']);const s=new Set();const emb=amode(a)==='land'&&!heliOnly(a)&&!NL[nidx(a.x,a.y)];for(const k in a.u)if(a.u[k]){const c=U[k].c;s.add(emb&&c!=='heli'?'n':DK[c])}return s}
 function detectors(){const D2={};S.armies.forEach(a=>{if(a.u.awacs&&airborne(a))(D2[a.o]||=[]).push([a.x,a.y,160])});S.prov.forEach((p,i)=>{if(p.b.radar)(D2[p.o]||=[]).push([MP[i].x,MP[i].y,90])});return D2}
 function tick(){
- S.h++;const NN=S.nat;POW=[];GAR=null;
+ S.h++;if(AD().inst){const n=S.nat[S.pl];n.rs.forEach(q=>q.l=1);S.prov.forEach(p=>{if(p.o!==S.pl)return;if(p.q[0])p.q[0].l=0;if(p.bq)p.bq.l=1})}const NN=S.nat;POW=[];GAR=null;
  // economy
  const inc=NN.map(()=>({money:0,sup:0,comp:0,fuel:0,elec:0,rare:0,man:0}));
  S.prov.forEach((p,i)=>{const n=NN[p.o];if(!n.major)return;const P=MP[i],t=n.tech;
@@ -522,7 +522,7 @@ function tick(){
    hurt(att[0],'s',(2+(p.b.bunk||0)*3)*.5);if(p.sg>=sgThr(i))capture(i,o)}
   else{p.sg=Math.max(0,p.sg-1.5);if(!p.sg)p.sb=-1}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
- NN.forEach((n,k)=>{if(k!==S.pl&&n.major&&n.alive&&(S.h+k)%5===0)ai(k)});
+ NN.forEach((n,k)=>{if(k!==S.pl&&n.major&&n.alive&&(S.h+k)%5===0&&!AD().frz)ai(k)});
  if(S.h%3===0)updVis();
  const tot=S.prov.length,mine=S.prov.filter(p=>p.o===S.pl).length,goal=Math.ceil(tot*.35);
  if(!mine)end(false);else if(mine>=goal||NN.every((n,k)=>k===S.pl||!n.major||!n.alive))end(true);
@@ -604,7 +604,7 @@ function launchers(o,mk){const out=[];
 function updVis(){if(!S||S.pl<0)return;VIS=new Set();const src=[],rm=S.nat[S.pl].tech.g_radar?1.4:1,DT=detectors()[S.pl]||[];
  S.prov.forEach((p,i)=>{if(p.o===S.pl)src.push([MP[i].x,MP[i].y,(p.b.radar?90:30)*rm])});
  S.armies.forEach(a=>{if(a.o!==S.pl)return;let v=amode(a)==='sea'?45:amode(a)==='air'?(a.st==='base'?20:60):30;for(const k in a.u)if(U[k].v)v=Math.max(v,U[k].v);src.push([a.x,a.y,v*rm])});
- for(const a of S.armies){if(a.o===S.pl){VIS.add(a.id);continue}const st=stealthy(a);
+ for(const a of S.armies){if(a.o===S.pl||AD().rev){VIS.add(a.id);continue}const st=stealthy(a);
   for(const[x,y,r]of src){const d=dist(x,y,a.x,a.y);if(d<=(st?15:r)){VIS.add(a.id);break}}
   if(st&&!VIS.has(a.id))for(const[x,y,r]of DT)if(dist(x,y,a.x,a.y)<=r*rm){VIS.add(a.id);break}}}
 
@@ -621,32 +621,74 @@ function arm(b,t){if(b._arm)return true;const o=b.textContent;b._arm=1;b.textCon
 function contBtns(){const d=localSave(),lbl=(w,n,h)=>`Continue ${w}: ${n}, day ${Math.floor(h/24)+1}`;
  $('cont').classList.toggle('hide',!d);if(d)$('cont').textContent=lbl('saved game',d.nat[d.pl].name,d.h);
  $('ccont').classList.toggle('hide',!cloud);if(cloud)$('ccont').textContent=lbl('account save',cloud.nation,cloud.hours);
- $('nosave').classList.toggle('hide',canStore()||!!me);$('acrow').classList.toggle('hide',!sb);$('acb').textContent=me?me.nickname||'Pick a nickname':'Sign in'}
+ $('nosave').classList.toggle('hide',canStore()||!!me);$('acrow').classList.toggle('hide',!sb);$('acb').textContent=me?(me.nickname||'Pick a nickname')+(me.owner?' · Owner':''):'Sign in';$('admb').classList.toggle('hide',!isOwner())}
 async function cloudSave(force){if(!me||!me.nickname||!S||!S.started||cloudBusy||(!force&&Date.now()-lastCloud<60000))return;cloudBusy=true;lastCloud=Date.now();
  try{const row={player:me.id,gid:S.gid,nation:S.nat[S.pl].name,hours:S.h,over:!!S.over,data:S,updated_at:new Date().toISOString()};
   const{error}=await sb.from('saves').upsert(row);if(error)throw error;cloudSave.bad=0}catch(e){if(!cloudSave.bad){cloudSave.bad=1;toast('Could not save to your account. Still saving on this device.')}}
  cloudBusy=false}
 async function refreshCloud(){if(!me||!me.nickname)return;const{data}=await sb.from('saves').select('gid,nation,hours,over').eq('player',me.id).maybeSingle();cloud=data&&!data.over?data:null;contBtns()}
-async function sendResult(win){if(!me||!me.nickname)return;try{await sb.from('results').insert({player:me.id,gid:S.gid,nation:S.nat[S.pl].name,difficulty:S.diff,days:Math.floor(S.h/24)+1,provinces:S.prov.filter(p=>p.o===S.pl).length,won:!!win})}catch(e){}}
+async function sendResult(win){if(S.adm||!me||!me.nickname)return;try{await sb.from('results').insert({player:me.id,gid:S.gid,nation:S.nat[S.pl].name,difficulty:S.diff,days:Math.floor(S.h/24)+1,provinces:S.prov.filter(p=>p.o===S.pl).length,won:!!win})}catch(e){}}
 async function initOnline(){contBtns();if(!SUPA.url||!SUPA.key)return;
  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
   sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){return}
  contBtns();sb.auth.onAuthStateChange((ev,ses)=>setTimeout(()=>onUser(ses&&ses.user),0))}
-async function onUser(u){if(!u){me=null;cloud=null;contBtns();return}if(me&&me.id===u.id)return;me={id:u.id,nickname:''};
+async function onUser(u){if(!u){me=null;cloud=null;contBtns();return}if(me&&me.id===u.id)return;me={id:u.id,nickname:'',owner:false};
  const{data,error}=await sb.from('players').select('nickname').eq('id',u.id).maybeSingle();if(error){me=null;contBtns();toast('Could not reach your account. Try again later.');return}
- me.nickname=data?data.nickname:'';contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud()}else acctView('nick')}
+ me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud()}else acctView('nick')}
 function acctView(v){const X='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0;flex:1;font-size:24px">',Y='</h3><button class="xb" data-c="x" aria-label="Close">×</button></div>';let h;
- if(v==='nick')h=X+'Pick a nickname'+Y+'<form id="acf"><input id="acn" placeholder="3 to 16 letters, numbers or _" aria-label="Nickname" maxlength="16" autocomplete="nickname" required><div id="acerr"></div><button class="btn" style="width:100%;height:46px">Save nickname</button></form>';
- else if(v==='me')h=X+esc(me.nickname)+Y+'<p>Your war saves to your account about once a minute, so you can carry on from another device.</p><button class="btn alt" data-c="out" style="width:100%">Sign out</button>';
+ if(v==='nick')h=X+'Pick a nickname'+Y+'<form id="acf"><input id="acn" placeholder="2 to 16 letters, numbers or _" aria-label="Nickname" maxlength="16" autocomplete="nickname" required><div id="acerr"></div><button class="btn" style="width:100%;height:46px">Save nickname</button></form>';
+ else if(v==='me')h=X+esc(me.nickname)+Y+'<p>Your war saves to your account about once a minute, so you can carry on from another device.</p>'+(me.owner?'<p>You own this game. During a war, tap <b>Admin</b> on the right side of the map.</p>':'')+'<button class="btn alt" data-c="out" style="width:100%">Sign out</button>';
  else if(v==='lb')h=X+'Leaderboard'+Y+'<div id="lbl"><p>Loading…</p></div>';
  else{const up=v==='up';h=X+(up?'Create account':'Sign in')+Y+`<form id="acf"><input id="ace" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input id="acp" type="password" placeholder="Password (8 or more characters)" aria-label="Password" minlength="8" autocomplete="${up?'new-password':'current-password'}" required><div id="acerr"></div><button class="btn" style="width:100%;height:46px">${up?'Create account':'Sign in'}</button></form><button class="btn alt" data-c="${up?'in':'up'}" style="width:100%;margin-top:8px">${up?'I already have an account':'New here? Create an account'}</button>`}
  $('acctc').innerHTML=h;$('acct').classList.remove('hide');if(v==='lb')leaders();
  const f=$('acf');if(f)f.onsubmit=async e=>{e.preventDefault();const E=$('acerr'),b=f.querySelector('.btn');E.textContent='';b.disabled=true;
-  try{if(v==='nick'){const n=$('acn').value.trim();if(!/^[A-Za-z0-9_]{3,16}$/.test(n))throw{message:'Use 3 to 16 letters, numbers or _'};const{error}=await sb.from('players').insert({id:me.id,nickname:n});if(error)throw error.code==='23505'?{message:'That nickname is taken'}:error;me.nickname=n;$('acct').classList.add('hide');contBtns();refreshCloud()}
+  try{if(v==='nick'){const n=$('acn').value.trim();if(!/^[A-Za-z0-9_]{2,16}$/.test(n))throw{message:'Use 2 to 16 letters, numbers or _'};const{error}=await sb.from('players').insert({id:me.id,nickname:n});if(error)throw error.code==='P0001'?{message:'New accounts are closed for this game'}:error.code==='23505'?{message:'That nickname is taken'}:error;me.nickname=n;await ownerCheck();$('acct').classList.add('hide');contBtns();refreshCloud()}
    else{const c={email:$('ace').value.trim(),password:$('acp').value};const{data,error}=v==='up'?await sb.auth.signUp(c):await sb.auth.signInWithPassword(c);if(error)throw error;if(v==='up'&&!data.session)E.textContent='Check your email to confirm, then sign in.'}}
   catch(x){E.textContent=x.message||'Something went wrong. Try again.'}b.disabled=false}}
 async function leaders(){const L=$('lbl');if(!me){L.innerHTML='<p>Sign in to see the leaderboard.</p>';return}const{data,error}=await sb.from('leaderboard').select('nickname,wins,wars,best_days').order('wins',{ascending:false}).order('best_days',{ascending:true,nullsFirst:false}).limit(50);
  L.innerHTML=error?'<p>Could not load the leaderboard.</p>':!data.length?'<p>No finished wars yet.</p>':'<div class="lst">'+data.map((d,i)=>`<div class="li"><b class="os" style="width:28px;color:var(--acc)">${i+1}</b><div class="g"><b>${esc(d.nickname)}</b><small>${+d.wins} of ${+d.wars} wars won${d.best_days?' · fastest win '+(+d.best_days)+' days':''}</small></div></div>`).join('')+'</div>'}
+// ---------- owner admin panel ----------
+// The database decides who the owner is (see setup.sql). The page only asks it.
+let admT=-1,admTab='res',admN=1,admCat='Land',admInfo=null;
+const isOwner=()=>!!(me&&me.owner),AD=()=>S&&S.ad||{};
+async function ownerCheck(){const u=me;try{const{data,error}=await sb.rpc('is_owner');if(u)u.owner=!error&&data===true}catch(e){}}
+async function loadAdmin(){admInfo=null;try{const{data,error}=await sb.rpc('admin_info');admInfo=error?{err:1}:data}catch(e){admInfo={err:1}}if(view==='adm')sheet(true)}
+const SW=[['god','No damage','Your units take no damage and your cities can\'t be taken'],['inst','Instant build','Your units, buildings and research finish in an hour'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders']];
+function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Close">×</button>',H=t=>`<span class="badge" style="background:var(--acc);color:#1b1205">${ico('shield')}</span><h3>Admin<span class="sub">${t}</span></h3>${X}`;
+ if(!isOwner())return[H('Owner only'),'<p class="tip">Only the owner can use this.</p>'];
+ const n=S.nat[S.pl],B=(l,c,k='alt',d='')=>`<button class="btn ${k}" data-a="ad:${c}" ${d}>${l}</button>`;if(admT<0||!S.prov[admT])admT=capOf(S.pl);const T=S.prov[admT],P=MP[admT],own=T&&T.o===S.pl;
+ let h=`<div class="tabs">${[['res','Cheats'],['city','City'],['nat','Nations'],['ply','Players']].map(([k,l])=>`<button data-a="ad:tab:${k}" class="${admTab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ if(admTab==='res'){
+  h+='<div class="lst">'+SW.map(([k,l,d])=>`<div class="li"><div class="g">${l}<small>${d}</small></div><button class="btn ${AD()[k]?'':'alt'}" data-a="ad:sw:${k}" aria-pressed="${!!AD()[k]}" style="min-width:60px">${AD()[k]?'On':'Off'}</button></div>`).join('')+'</div><h4>GIVE RESOURCES</h4><div class="acts" style="margin:0">'+B('+10k of everything','give:all','')+RES.map(q=>B(ico(q,'color:'+RCOL[q])+' +1k '+RL[q],'give:'+q)).join('')+'</div><h4>UNLOCK</h4><div class="acts" style="margin:0">'+B('All research','tech')+B('+5 of every missile','msl')+'</div><h4>TIME</h4><div class="acts" style="margin:0">'+B('Skip 1 day','skip:1')+B('Skip 3 days','skip:3')+'</div><p class="tip" style="margin-top:12px">A war where you use admin tools won\'t count on the leaderboard.</p>'}
+ else if(admTab==='city'){
+  h+=`<div class="li" style="border:0;padding-top:0"><span class="badge" style="background:${col(T.o)};width:34px;height:34px">${ico('city')}</span><div class="g"><b>${P.n}</b><small>${S.nat[T.o].name}${own?' (you)':''}</small></div>${B('Pick on map','pick')}</div><div class="acts" style="margin:0">${B('Take city','take','',own?'disabled':'')}${B('Max buildings','max','alt',own?'':'disabled')}${B('Repair and calm','fix','alt',own?'':'disabled')}</div><h4>ADD UNITS HERE</h4>`;
+  if(!own)h+='<p class="tip">Take the city first to add units.</p>';else{
+   h+=`<div class="tabs">${[1,5,20].map(q=>`<button data-a="ad:n:${q}" class="${admN===q?'on':''}">×${q}</button>`).join('')}</div><div class="tabs">${['Land','Helicopters','Air','Naval'].map(q=>`<button data-a="ad:cat:${q}" class="${admCat===q?'on':''}">${q}</button>`).join('')}</div>`;
+   const no=admCat==='Naval'&&!P.port?'Ships need a coastal city.':admCat==='Air'&&!T.b.air?'Aircraft need an Air Base here. Max buildings adds one.':'';
+   h+=no?`<p class="tip">${no}</p>`:'<div class="cards">'+UK.filter(k=>catOf(U[k])===admCat).map(k=>`<button class="card" data-a="ad:unit:${k}" style="color:inherit"><span class="row1">${ub(k,S.pl)}<b>${U[k].n}</b></span></button>`).join('')+'</div>'}}
+ else if(admTab==='nat'){
+  h+='<div class="acts" style="margin:0 0 6px">'+B('Peace with everyone','calm','')+'</div><div class="lst">'+S.nat.map((q,k)=>[q,k]).filter(([q,k])=>q.major&&k!==S.pl&&q.alive).map(([q,k])=>{const w=rel(S.pl,k)==='war';return`<div class="li"><span class="badge" style="background:${q.col};width:34px;height:34px">${ico('flag')}</span><div class="g"><b>${q.name}</b><small class="${w?'dn':'up'}">${w?'At war with you':'Peace'}</small></div>${B(w?'Make peace':'Start war','rel:'+k)}${B('Remove army','wipe:'+k,'red')}</div>`}).join('')+'</div>'}
+ else{
+  if(!admInfo)h+='<p class="tip">Loading…</p>';else if(admInfo.err)h+='<p class="tip">Could not load the players.</p>'+B('Try again','ply');else h+=`<div class="li"><div class="g">New accounts<small>${admInfo.signups?'Anyone with the link can sign up':'Closed. Only existing accounts can sign in'}</small></div>${B(admInfo.signups?'Open':'Closed','sign',admInfo.signups?'':'alt')}</div><h4>PLAYERS</h4><div class="lst">${admInfo.players.map(q=>`<div class="li"><div class="g"><b>${esc(q.nickname)}</b>${q.owner?' · Owner':''}<small>${q.nation?esc(q.nation)+', day '+(Math.floor(+q.hours/24)+1)+(q.over?' (finished)':'')+' · last saved '+new Date(q.saved).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'No saved war'} · ${+q.wins} of ${+q.wars} won</small></div></div>`).join('')}</div>`}
+ return[H('Owner: '+esc(me.nickname)),h]}
+function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT],own=T&&T.o===S.pl;
+ if(c==='tab'){admTab=w;if(w==='ply')loadAdmin();return}if(c==='ply'){loadAdmin();return}if(c==='n'){admN=+w;return}if(c==='cat'){admCat=w;return}
+ if(c==='pick'){view=null;setTap({t:'adm',txt:'Tap any city'});return}
+ if(c==='sign'){const on=!(admInfo&&admInfo.signups);sb.rpc('admin_set_signups',{open:on}).then(({error})=>{toast(error?'Could not change that':on?'New accounts are open':'New accounts are closed');loadAdmin()});return}
+ if(S.over)return;S.adm=1;
+ if(c==='sw'){S.ad={...AD(),[w]:AD()[w]?0:1};updVis()}
+ else if(c==='give'){(w==='all'?RES:[w]).forEach(q=>n[q]+=w==='all'?10000:1000);toast('Resources added')}
+ else if(c==='tech'){TK.forEach(k=>n.tech[k]=1);n.rs=[];toast('All research unlocked')}
+ else if(c==='msl'){MK.forEach(k=>n.msl[k]+=5);toast('Missiles added')}
+ else if(c==='skip'){for(let i=0;i<24*w&&!S.over;i++)tick();acc=0;toast(clock(S.h))}
+ else if(c==='take'&&!own){const o=T.o;capture(admT,S.pl);invade(S.pl,o);toast(MP[admT].n+' is yours')}
+ else if(c==='max'&&own){BK.forEach(k=>{if(!BLD[k].coast||MP[admT].coast)T.b[k]=BLD[k].max});T.bq=null;toast('Buildings maxed in '+MP[admT].n)}
+ else if(c==='fix'&&own){T.dev=0;T.mo=100;T.sg=0;dirty=true;toast(MP[admT].n+' repaired')}
+ else if(c==='unit'&&own&&U[w]){for(let i=0;i<admN;i++)spawn(S.pl,admT,w,1);updVis();toast(admN+' × '+U[w].n+' added in '+MP[admT].n)}
+ else if(c==='rel')setRel(S.pl,+w,rel(S.pl,+w)==='war'?'peace':'war');
+ else if(c==='calm'){S.nat.forEach((q,k)=>{if(q.major&&k!==S.pl&&rel(S.pl,k)==='war')setRel(S.pl,k,'peace')});toast('Peace with every major nation')}
+ else if(c==='wipe'){S.armies=S.armies.filter(a=>a.o!==+w);POW=[];GAR=null;toast(S.nat[+w].name+"'s army was removed")}
+ save();topbar()}
 function wireAcct(){$('acb').onclick=()=>acctView(me?me.nickname?'me':'nick':'in');$('lbb').onclick=()=>acctView('lb');
  $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out'){sb.auth.signOut();$('acct').classList.add('hide')}else acctView(c)})}
 
@@ -745,6 +787,7 @@ function setTap(t){tapMode=t;$('banner').classList.toggle('hide',!t);if(t)$('ban
 function tap(sx,sy){if(!S||!S.started||S.over)return;const wx=V.x+sx/V.z,wy=V.y+sy/V.z;
  if(tapMode){const t=tapMode;if(t.t==='msl'){const src=launchers(S.pl,t.k).find(s=>(s.a&&s.a===t.a)||(s.p!=null&&s.p===t.p));if(!src){toast('Launcher lost');setTap(null);return}
    const er=launch(S.pl,[src.x,src.y],t.k,wx,wy);if(er)toast(er);else setTap(null)}
+  else if(t.t==='adm'){const p=provAt(wx,wy);if(p<0){toast('Tap a city on land');return}admT=p;setTap(null);view='adm'}
   else if(t.t==='drop'){const a=S.armies.find(x=>x.id===t.a),p=provAt(wx,wy);if(!a){setTap(null);return}const q=paradrop(a,p>=0?MP[p].x:wx,p>=0?MP[p].y:wy);if(q.er)toast(q.er);else{setTap(null);sel={t:'a',id:q.g.id};view='sel';toast('Airborne troops on the way to '+MP[p].n)}}
   else if(t.t==='rebase'){const a=S.armies.find(x=>x.id===t.a);if(!a){setTap(null);return}const p=provAt(wx,wy);
    const car=S.armies.find(b=>b.o===S.pl&&b.u.carr&&dist(b.x,b.y,wx,wy)<14/V.z+6);
@@ -861,8 +904,8 @@ function sheet(force){if(!S||!S.started)return;const sh=$('sheet');
  if(view==='sel'&&sel){if(sel.t==='a'&&!S.armies.some(a=>a.id===sel.id)){sel=null;view=null}}
  if(!view||(view==='sel'&&!sel)){sh.classList.add('hide');prevH=prevB='';menuOn();return}
  if(!force&&performance.now()-lastSheetTouch<600)return;
- let r;if(view==='sel')r=sel.t==='a'?armySheet(S.armies.find(a=>a.id===sel.id)):provSheet(sel.i);else r={res:resSheet,prod:prodSheet,army:forcesSheet,msl:mslSheet,dip:dipSheet,news:newsSheet}[view]();
- sh.classList.remove('hide');sh.classList.toggle('tall',view==='res'||view==='news');
+ let r;if(view==='sel')r=sel.t==='a'?armySheet(S.armies.find(a=>a.id===sel.id)):provSheet(sel.i);else r={res:resSheet,prod:prodSheet,army:forcesSheet,msl:mslSheet,dip:dipSheet,news:newsSheet,adm:adminSheet}[view]();
+ sh.classList.remove('hide');sh.classList.toggle('tall',view==='res'||view==='news'||view==='adm');
  if(r[0]!==prevH||force){$('shd').innerHTML=r[0];prevH=r[0]}if(r[1]!==prevB||force){$('sbody').innerHTML=r[1];prevB=r[1]}menuOn()}
 const MENU=[['res','flask','Research'],['prod','factory','Cities'],['army','forces','Forces'],['msl','missile','Missiles'],['dip','flag','Diplomacy'],['news','news','News']];
 function menuOn(){document.querySelectorAll('#lmenu button').forEach(b=>b.classList.toggle('on',b.dataset.v===view))}
@@ -880,6 +923,7 @@ function wireUI(){
  $('sheet').addEventListener('pointerdown',()=>{lastSheetTouch=performance.now()});
  $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||!S)return;const[a,v,w,x]=b.dataset.a.split(':'),me=S.pl;lastSheetTouch=0;
   const cur=sel&&sel.t==='a'?S.armies.find(y=>y.id===sel.id):null;
+  if(a==='ad'){admin(v,w,x);sheet(true);return}
   if(a==='x'){sel=null;view=null}
   else if(a==='close'){view=null}
   else if(a==='pt')ptab=v;else if(a==='pc')pcat=v;else if(a==='rc')rcat=v;
@@ -902,7 +946,7 @@ function wireUI(){
    else if(a==='drop'){view=null;centerOn(cur.x,cur.y,Math.max(minZ(),Math.min(cv.clientWidth,cv.clientHeight)/(DROP*2.2)));setTap({t:'drop',a:cur.id,x:cur.x,y:cur.y,rg:DROP,txt:'Tap a city to drop on ('+cur.u.abn*DROPF+' fuel)'})}
    else if(a==='join'){const pv=S.armies.find(q=>q.id===prevSel),q=pv&&joinPt(pv,cur);if(q&&order(pv,q[0],q[1])){const p=provAt(q[0],q[1]);toast('Moving'+(p>=0?' to '+MP[p].n:''));sel={t:'a',id:pv.id};prevSel=0}}}
   sheet(true)});
- $('rmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;if(b.dataset.s==='fit')fit();else if(b.dataset.s==='full'){const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}else{S.spd=+b.dataset.s;acc=0}topbar()});
+ $('rmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;if(b.dataset.s==='adm'){view=view==='adm'?null:'adm';if(sel&&sel.t==='p')admT=sel.i;sheet(true)}else if(b.dataset.s==='fit')fit();else if(b.dataset.s==='full'){const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}else{S.spd=+b.dataset.s;acc=0}topbar()});
  $('bancx').onclick=()=>{setTap(null)};
  $('nats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickNation(b.dataset.n)});
  $('doc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDoc=b.dataset.d;document.querySelectorAll('#doc button').forEach(x=>x.classList.toggle('on',x===b));$('docd').textContent=DOC[menuDoc]});

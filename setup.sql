@@ -4,7 +4,7 @@
 
 create table if not exists public.players (
   id uuid primary key references auth.users(id) on delete cascade,
-  nickname text not null check (nickname ~ '^[A-Za-z0-9_]{3,16}$'),
+  nickname text not null check (nickname ~ '^[A-Za-z0-9_]{2,16}$'),
   created_at timestamptz not null default now()
 );
 create unique index if not exists players_nickname_key on public.players (lower(nickname));
@@ -63,3 +63,71 @@ revoke all on public.players, public.saves, public.results, public.leaderboard f
 grant select, insert on public.players, public.results to authenticated;
 grant select, insert, update, delete on public.saves to authenticated;
 grant select on public.leaderboard to authenticated;
+
+-- ---------- owner and admin panel ----------
+-- The FIRST account made becomes the owner. After that, new accounts are closed
+-- until the owner opens them in the admin panel.
+create table if not exists public.game_owner (
+  one boolean primary key default true check (one),
+  player uuid not null references public.players(id) on delete cascade
+);
+create table if not exists public.game_settings (
+  one boolean primary key default true check (one),
+  signups boolean not null default false
+);
+insert into public.game_settings default values on conflict do nothing;
+alter table public.game_owner enable row level security;
+alter table public.game_settings enable row level security;
+revoke all on public.game_owner, public.game_settings from anon, authenticated;
+
+create or replace function public.gate_new_player() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.game_owner)
+     and not (select signups from public.game_settings) then
+    raise exception 'New accounts are closed';
+  end if;
+  return new;
+end $$;
+create or replace function public.first_player_owns() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.game_owner (player) values (new.id) on conflict do nothing;
+  return new;
+end $$;
+drop trigger if exists gate_new_player on public.players;
+create trigger gate_new_player before insert on public.players
+  for each row execute function public.gate_new_player();
+drop trigger if exists first_player_owns on public.players;
+create trigger first_player_owns after insert on public.players
+  for each row execute function public.first_player_owns();
+
+create or replace function public.is_owner() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.game_owner where player = (select auth.uid()))
+$$;
+create or replace function public.admin_info() returns json
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_owner() then raise exception 'Owner only' using errcode = '42501'; end if;
+  return json_build_object(
+    'signups', (select signups from public.game_settings),
+    'players', (select coalesce(json_agg(x order by x.joined), '[]'::json) from (
+      select p.nickname, p.created_at as joined, (o.player is not null) as owner,
+             s.nation, s.hours, s.over, s.updated_at as saved,
+             (select count(*) from public.results r where r.player = p.id) as wars,
+             (select count(*) from public.results r where r.player = p.id and r.won) as wins
+      from public.players p
+      left join public.saves s on s.player = p.id
+      left join public.game_owner o on o.player = p.id
+      order by p.created_at limit 200) x));
+end $$;
+create or replace function public.admin_set_signups(open boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_owner() then raise exception 'Owner only' using errcode = '42501'; end if;
+  update public.game_settings set signups = open where one;
+end $$;
+revoke all on function public.gate_new_player(), public.first_player_owns(), public.is_owner(),
+  public.admin_info(), public.admin_set_signups(boolean) from public, anon, authenticated;
+grant execute on function public.is_owner(), public.admin_info(), public.admin_set_signups(boolean) to authenticated;
