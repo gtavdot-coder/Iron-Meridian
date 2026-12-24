@@ -904,7 +904,7 @@ if(typeof Image!=='undefined'){const im=new Image();im.onload=()=>{ART=im;wake()
 const art=(k,alt)=>ART&&ARO[k]!=null?`<i class="ua" style="background-position:${ARO[k]%8/7*100}% ${(ARO[k]>>3)/5*100}%"></i>`:ico(alt||(k.startsWith('m_')?'missile':U[k].ic));
 // pictures are shrunk once per size and kept, which is much faster than shrinking them on every frame
 const SPR=new Map();
-function sprite(k,x,y,w,rot,flip){const W2=Math.round(w*Math.min(2,devicePixelRatio||1)/4)*4,key=k+W2;let q=SPR.get(key);
+function sprite(k,x,y,w,rot,flip){const W2=Math.ceil(w*Math.min(2,devicePixelRatio||1)/32)*32,key=k+W2;let q=SPR.get(key);
  if(!q){if(SPR.size>400)SPR.clear();const i=ARO[k];q=document.createElement('canvas');q.width=W2;q.height=W2*.75;const g=q.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(ART,i%8*256,(i>>3)*192,256,192,0,0,W2,W2*.75);SPR.set(key,q)}
  c.save();c.translate(x,y);if(rot)c.rotate(rot);if(flip)c.scale(-1,1);c.drawImage(q,-w/2,-w*.375,w,w*.75);c.restore()}
 let rgbC=null;function rgbOf(s){rgbC=rgbC||document.createElement('canvas').getContext('2d');rgbC.fillStyle=s;const h=rgbC.fillStyle;if(h[0]==='#')return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return h.match(/\d+/g).slice(0,3).map(Number)}
@@ -937,12 +937,19 @@ function tile(l,x,y,want){const k=l+'_'+x+'_'+y;let t=TL.get(k);if(t){t.u=tlN;if
 function trimTiles(){const cap=Math.min(innerWidth,innerHeight)<700?30:64;if(TL.size>cap)[...TL].filter(e=>e[1].s&&e[1].u<tlN).sort((a,b)=>a[1].u-b[1].u).slice(0,TL.size-cap).forEach(e=>TL.delete(e[0]))}
 // Everything that lies flat on the map is drawn once onto a canvas a little larger than the screen, and reused while you drag.
 let BG=null,BGK='',B={},bgT=0,zLast=0,zT=0;
-function drawBase(w,h,dp,now){const key=[w,h,dp,REG.n,routesOn,!!TEX].join(),z=V.z,e=B.z?z/B.z:9;if(z!==zLast){zLast=z;zT=now}const out=!BG||V.x<B.x-.01||V.y<B.y-.01||V.x+w/z>B.x+B.w+.01||V.y+h/z>B.y+B.h+.01;
- if(key!==BGK||e!==1||out){const slide=BG&&key===BGK&&e!==1&&e>.55&&e<1.8&&!out||BG&&BGK===''&&!out&&e===1;
-  if(slide&&(e!==1?pinch||now-zT<150:now-bgT<120))wake(260);else{bgT=now;BGK=key;paintBase(w,h,dp)}}
- c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;const k=V.z*dp,f=V.z/B.z,x=(B.x-V.x)*k,y=(B.y-V.y)*k;if(f===1)c.drawImage(BG,Math.round(x),Math.round(y));else c.drawImage(BG,x,y,BG.width*f,BG.height*f)}
-function paintBase(w,h,dp){const z=V.z,k=z*dp,m=Math.min(.18,Math.max(0,(Math.sqrt(14e6/(w*h*dp*dp))-1)/2)),fw=Math.ceil(w*dp*(1+2*m)),fh=Math.ceil(h*dp*(1+2*m));if(!BG)BG=document.createElement('canvas');if(BG.width!==fw||BG.height!==fh){BG.width=fw;BG.height=fh}
- B={x:V.x-w/z*m,y:V.y-h/z*m,w:fw/k,h:fh/k,z};const g=BG.getContext('2d',{alpha:false}),X=x=>Math.round((x-B.x)*k),Y=y=>Math.round((y-B.y)*k);
+// While the view is moving the last picture is slid or scaled, over a small picture of the whole world (WC) that fills any gap. It is redrawn when the view rests.
+let WC=null,WCN='',mvK='',mvT=0;
+const moving=now=>pts.size>0&&now-mvT<250||now-mvT<110;
+function worldPic(){const v=V,b=B,g=BG,t=bgT;V={x:0,y:0,z:1400/W};BG=WC;B={};paintBase(1400,Math.round(1400*H/W),1,0);WC=BG;BG=g;B=b;V=v;bgT=t}
+function drawBase(w,h,dp,now){const key=[w,h,dp,REG.n,routesOn,!!TEX].join(),z=V.z,e=B.z?z/B.z:9,mk=V.x+','+V.y+','+z;if(z!==zLast){zLast=z;zT=now}if(mk!==mvK){mvK=mk;mvT=now}
+ const out=!BG||V.x<B.x-.01||V.y<B.y-.01||V.x+w/z>B.x+B.w+.01||V.y+h/z>B.y+B.h+.01,mv=moving(now),need=key!==BGK||e!==1||out,wk=[REG.n,routesOn,!!TEX].join();
+ if(need){const same=BG&&B.s===[w,h,dp].join();if(same&&(mv&&(WC||!out)&&now-bgT<1200||!out&&e===1&&BGK===''&&now-bgT<250))wake(300);else{bgT=now;BGK=key;paintBase(w,h,dp)}}
+ else if(wk!==WCN&&!mv&&TEX&&now-bgT>300){WCN=wk;worldPic()}
+ c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;const k=V.z*dp,f=V.z/B.z,x=(B.x-V.x)*k,y=(B.y-V.y)*k;
+ if(WC&&(x>.5||y>.5||x+BG.width*f<w*dp-.5||y+BG.height*f<h*dp-.5))c.drawImage(WC,-V.x*k,-V.y*k,W*k,H*k);
+ if(f===1)c.drawImage(BG,Math.round(x),Math.round(y));else c.drawImage(BG,x,y,BG.width*f,BG.height*f)}
+function paintBase(w,h,dp,mg=.18){const z=V.z,k=z*dp,m=Math.min(mg,Math.max(0,(Math.sqrt(14e6/(w*h*dp*dp))-1)/2)),fw=Math.ceil(w*dp*(1+2*m)),fh=Math.ceil(h*dp*(1+2*m));if(!BG)BG=document.createElement('canvas');if(BG.width!==fw||BG.height!==fh){BG.width=fw;BG.height=fh}
+ B={x:V.x-w/z*m,y:V.y-h/z*m,w:fw/k,h:fh/k,z,s:[w,h,dp].join()};const g=BG.getContext('2d',{alpha:false}),X=x=>Math.round((x-B.x)*k),Y=y=>Math.round((y-B.y)*k);
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle='#0a2142';g.fillRect(0,0,fw,fh);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';tlN++;
  if(TEX){const q=TEX.width/W,x0=Math.max(0,B.x),y0=Math.max(0,B.y),x1=Math.min(W,B.x+B.w),y1=Math.min(H,B.y+B.h);g.drawImage(TEX,x0*q,y0*q,(x1-x0)*q,(y1-y0)*q,(x0-B.x)*k,(y0-B.y)*k,(x1-x0)*k,(y1-y0)*k)}
  const put=(l,s,want)=>{const nx=Math.ceil(W/s),ny=Math.ceil(H/s),a=[],cx=B.x+B.w/2,cy=B.y+B.h/2;for(let y=Math.max(0,Math.floor(B.y/s));y<=Math.min(ny-1,Math.floor((B.y+B.h)/s));y++)for(let x=Math.max(0,Math.floor(B.x/s));x<=Math.min(nx-1,Math.floor((B.x+B.w)/s));x++)a.push([x,y]);
@@ -974,6 +981,8 @@ function hpOf(a,t){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u)if(!t||k
 function health(a){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u){hp+=U[k].hp*hm*a.u[k];dm+=a.dm[k]||0}return hp?Math.max(0,1-dm/hp):1}
 // where too many groups share one spot, one icon stands for all of them: first group's id -> every group in the stack
 let STK=new Map();
+// how far each group's icon stands from its real place: dx, dy where it should be, cx, cy where it is now, gliding there
+let CELL=null,OFF=new Map(),offT=0;
 function badge(x,y,a,on,s,hd){const col0=col(a.o),k0=lead(a);
  if(ART&&hd!=null){c.globalAlpha=.5;c.fillStyle=col0;c.beginPath();c.arc(x,y,s*.62,0,7);c.fill();c.globalAlpha=1;c.lineWidth=on?3:2;c.strokeStyle=on?'#ffd54a':col0;c.stroke();sprite(k0+'^',x+2,y+4,s*1.9,hd);sprite(k0+'^',x,y,s*1.9,hd)}
  else if(ART){c.fillStyle='rgba(0,0,0,.4)';rr(x-s/2+2,y-s/2+3,s,s,7);c.fill();const g=c.createLinearGradient(0,y-s/2,0,y+s/2);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(.5,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,.4)');c.fillStyle=col0;rr(x-s/2,y-s/2,s,s,7);c.fill();c.fillStyle=g;c.fill();c.lineWidth=on?3:1.6;c.strokeStyle=on?'#ffd54a':'rgba(0,0,0,.8)';c.stroke();sprite(k0,x,y-1,s*1.24,0,a.path.length&&a.path[0][0]<a.x-.5)}
@@ -1025,24 +1034,31 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  // every group gets its own clear spot: its real place if that is free, or else the nearest free one, with a line back
  const icon=(a,x,y,s,on,hd)=>{if(s>12||on)badge(x,y,a,on,s,hd);else{const r=s/2-1,m=amode(a);c.fillStyle=col(a.o);c.beginPath();if(m==='sea'){c.moveTo(x,y-r-1);c.lineTo(x+r+1,y);c.lineTo(x,y+r+1);c.lineTo(x-r-1,y);c.closePath()}else c.arc(x,y,r,0,7);c.fill();c.lineWidth=1.3;c.strokeStyle=a.o===S.pl?'#fff':'rgba(0,0,0,.85)';c.stroke()}tokens.push({id:a.id,x:x-s/2,y:y-s/2,w:s,h:s})};
  const gnd=[],clear=(x,y,s)=>placed.every(p=>{const g=(s+p[2])/2;return Math.abs(p[0]-x)>=g+(far?1.5:7+s*.12)||Math.abs(p[1]-y)>=g+(far?1.5:17)});
- const free=(x,y,s)=>{let bd=1e9,X=x,Y=y;for(let r=1;r<30&&bd>1e8;r++)for(let k=0,n=r*8;k<n;k++){const t=k/n*Math.PI*2+.4,q=r*s*.45,u=x+Math.cos(t)*q,v=y+Math.sin(t)*q,d2=Math.hypot(u-x,v-y)+(v<y?4:0);if(d2<bd&&clear(u,v,s)){bd=d2;X=u;Y=v}}return[X,Y]},put=(a,x,y,s,on,rx,ry)=>{const[X,Y]=clear(x,y,s)?[x,y]:free(x,y,s);
-  placed.push([X,Y,s]);gnd.push([a,X,Y,s,on,rx,ry])};
+ const free=(x,y,s)=>{let bd=1e9,X=x,Y=y;for(let r=1;r<30&&bd>1e8;r++)for(let k=0,n=r*8;k<n;k++){const t=k/n*Math.PI*2+.4,q=r*s*.45,u=x+Math.cos(t)*q,v=y+Math.sin(t)*q,d2=Math.hypot(u-x,v-y)+(v<y?4:0);if(d2<bd&&clear(u,v,s)){bd=d2;X=u;Y=v}}return[X,Y]},glide=(a,dx,dy,s)=>{let o=OFF.get(a.id);if(!o)OFF.set(a.id,o={cx:dx,cy:dy});o.dx=dx;o.dy=dy;o.s=s;seenNow.add(a.id);o.cx+=(dx-o.cx)*gl;o.cy+=(dy-o.cy)*gl;if(Math.abs(dx-o.cx)+Math.abs(dy-o.cy)<.4){o.cx=dx;o.cy=dy}else wake(150);return o},
+  put=(a,x,y,s,on,rx,ry)=>{const o=OFF.get(a.id),q=o?s/o.s:1;let X=x,Y=y;
+  const cl=clear(x,y,s);if(!cl&&!mv||!cl&&!o)[X,Y]=free(x,y,s);
+  // stay where it was unless a clearly closer spot is free now
+  if(o&&(o.dx||o.dy)&&(mv||!cl)){const L=Math.hypot(o.dx,o.dy)*q;if(L<(mv?6*s:Math.hypot(X-x,Y-y)+s*.4)&&clear(x+o.dx*q,y+o.dy*q,s)){X=x+o.dx*q;Y=y+o.dy*q}else if(mv&&!cl)[X,Y]=free(x,y,s)}else if(!cl&&mv&&o)[X,Y]=free(x,y,s);
+  placed.push([X,Y,s]);const g=glide(a,X-x,Y-y,s);gnd.push([a,x+g.cx,y+g.cy,s,on,rx,ry])};
  for(const a of S.armies){if(a.o!==S.pl&&!VIS.has(a.id))continue;const m=amode(a);let ix=a.px+(a.x-a.px)*fr,iy=a.py+(a.y-a.py)*fr;
   // the way a flying group points; on patrol it circles the ring, or circles tightly over an enemy it is attacking
   let hd=null;if(m==='air'&&a.st==='pat'){const f=a.pat&&a.ch,R=f?7:PR(a),t=now/(f?1700:6500)+a.id*2.4,q=a.pat&&!f?a.pat:{x:a.tx,y:a.ty};ix=q.x+Math.cos(t)*R;iy=q.y+Math.sin(t)*R;hd=t+Math.PI/2;orbiting=true}
   else if(m==='air'&&a.st==='out')hd=Math.atan2(a.ty-iy,a.tx-ix);else if(m==='air'&&a.st==='back'){const b=basePos(a);hd=Math.atan2(b[1]-iy,b[0]-ix)}
   else if(m==='land'&&a.path.length&&heliOnly(a))hd=Math.atan2(a.path[0][1]-iy,a.path[0][0]-ix);
   const[x,y]=sc(ix,iy);if(x<-250||y<-250||x>w+250||y>h+250)continue;const on=sa===a,base=m==='air'&&a.st==='base';if(far&&!on&&base)continue;all.push([a,m,x,y,ix,iy,hd,on,base])}
- STK=new Map();const cs=Math.pow(2,Math.ceil(Math.log2((far?14:S0)*1.9/V.z))),lim=all.length>130?1:all.length>60?4:12,cells=new Map();
+ STK=new Map();const cz=Math.pow(2,Math.ceil(Math.log2((far?14:S0)*1.9/V.z))),mv=moving(now);if(!mv||!CELL||V.z>CELL.z*1.5||V.z<CELL.z/1.5)CELL={z:V.z,c:cz,l:all.length>130?1:all.length>60||far?3:Math.min(w,h)<700?5:9};
+ const cs=CELL.c,lim=CELL.l,cells=new Map(),seenNow=new Set();
  for(const e of all){const[a,m,,,ix,iy,,on]=e;if(on)continue;const k=a.o+m+Math.floor(ix/cs)+','+Math.floor(iy/cs);cells.has(k)?cells.get(k).push(e):cells.set(k,[e])}
  const hide=new Set();cells.forEach(L=>{if(L.length>lim){STK.set(L[0][0].id,L.map(e=>e[0]));for(const e of L.slice(1))hide.add(e[0])}});
+ const dtg=Math.min(100,now-offT),gl=1-Math.exp(-dtg/110);offT=now;all.sort((p,q)=>OFF.has(q[0].id)-OFF.has(p[0].id));
  for(const[a,m,x,y,,,hd,on,base]of all){if(hide.has(a))continue;
   const s=far&&!on?a.o===S.pl?12:10:base?S0*.8:S0;if(hd!=null)fly.push([a,x,y,s,hd,on]);else put(a,base&&!far?x+S0*.6:x,base&&!far?y-S0*.6:y,s,on,x,y)}
  for(const[a,X,Y,s,,rx,ry]of gnd)if(s>12&&Math.hypot(X-rx,Y-ry)>s*.7){for(const[lw,k]of[[4,'rgba(0,0,0,.6)'],[1.8,col(a.o)]]){c.strokeStyle=c.fillStyle=k;c.lineWidth=lw;c.beginPath();c.moveTo(X,Y);c.lineTo(rx,ry);c.stroke();c.beginPath();c.arc(rx,ry,1.5+lw/2,0,7);c.fill()}}
  for(const[a,X,Y,s,on]of gnd)icon(a,X,Y,s,on,null);
  // aircraft in the air steer around other icons
- for(const[a,x0,y0,s,hd,on]of fly){let x=x0,y=y0;const big=s>12?s*1.45:s,S1=big+(far?1:3);for(let n=0;n<6;n++){let bad=0;for(const p of placed){const dx=x-p[0],dy=y-p[1],q=Math.hypot(dx,dy),R=(S1+p[2])*.56+2;if(q<R){bad=1;const u=q>.5?dx/q:1,v=q>.5?dy/q:0;x=p[0]+u*R;y=p[1]+v*R}}if(!bad)break}
-  if(!clear(x,y,s))[x,y]=free(x,y,s);placed.push([x,y,big]);icon(a,x,y,s,on,hd)}
+ for(const[a,x0,y0,s,hd,on]of fly){const o=OFF.get(a.id);let x=x0,y=y0;if(o&&(o.dx||o.dy)&&!placed.every(p=>Math.hypot(x0-p[0],y0-p[1])>=((s>12?s*1.45:s)+p[2])*.56+6)){x+=o.dx*.96;y+=o.dy*.96}const big=s>12?s*1.45:s,S1=big+(far?1:3);for(let n=0;n<6;n++){let bad=0;for(const p of placed){const dx=x-p[0],dy=y-p[1],q=Math.hypot(dx,dy),R=(S1+p[2])*.56+2;if(q<R){bad=1;const u=q>.5?dx/q:1,v=q>.5?dy/q:0;x=p[0]+u*R;y=p[1]+v*R}}if(!bad)break}
+  if(!clear(x,y,s))[x,y]=free(x,y,s);placed.push([x,y,big]);const g=glide(a,x-x0,y-y0,s);icon(a,x0+g.cx,y0+g.cy,s,on,hd)}
+ for(const id of OFF.keys())if(!seenNow.has(id))OFF.delete(id);
  if(pend){const e=pend.id&&S.armies.find(q=>q.id===pend.id),tk=e&&tokens.find(q=>q.id===e.id),a=S.armies.find(q=>q.id===pend.a);let[x,y]=e?sc(e.x,e.y):sc(pend.x,pend.y);if(tk){x=tk.x+tk.w/2;y=tk.y+tk.h/2}const hot=e||pend.tm&&/msl|atk/.test(pend.tm.t)?'#ff5a48':'#ffd54a',pu=2*Math.sin(now/200);wake(300);
   c.lineJoin=c.lineCap='round';if(a&&!(pend.tm&&pend.tm.t==='msl')){const L=[sc(a.x,a.y),...(pend.path||[]).map(q=>sc(...q))];if(!pend.path)L.push([x,y]);for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.4,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.setLineDash([8,7]);c.beginPath();L.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.stroke()}c.setLineDash([])}
   if(pend.R){c.beginPath();c.arc(x,y,Math.min(6000,pend.R*V.z),0,7);c.globalAlpha=.16;c.fillStyle=hot;c.fill();c.globalAlpha=1;c.lineWidth=2;c.strokeStyle=hot;c.stroke()}
