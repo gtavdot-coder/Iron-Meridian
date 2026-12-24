@@ -108,7 +108,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 .lst{display:flex;flex-direction:column}
 .li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .li:last-child{border:0}
-.li .g{flex:1}
+.li .g{flex:1}.dn0{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left}.dn0 b{display:block}
 .li.wr{flex-wrap:wrap}.li.wr .g{flex:1 0 60%}.li.wr .pk{margin-left:auto}.pk{display:flex;align-items:center;gap:5px;flex:none}.pk button{width:40px;height:42px;border-radius:9px;border:1px solid var(--line);background:var(--pan3);font-size:20px;font-weight:700}.pk button:disabled{opacity:.35}.pk .al{width:50px;font-size:13px}.pk b{min-width:24px;text-align:center;font-size:17px;color:var(--mut)}.pk b.on{color:var(--acc)}
 .li .g small{display:block;color:var(--mut);font-size:12px}
 .hb{height:4px;background:#0a1218;border-radius:2px;overflow:hidden;margin-top:3px;width:100%}.hb i{display:block;height:100%;background:var(--ok)}
@@ -1203,7 +1203,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
   const bl=own||seen(q.x,q.y)?BK.filter(k=>p.b[k]):[];if(bl.length)h+=`<div class="chips">${bl.map(k=>`<span>${ico(BIC[k])} ${BLD[k].n} <b>${p.b[k]}</b></span>`).join('')}</div>`;
   const near=own||seen(q.x,q.y);if(p.sg>0&&near)h+=`<h4>UNDER SIEGE</h4><div class="tip">${S.nat[p.sb]?.name||''} is taking the city: ${Math.round(100*p.sg/sgThr(i))}%</div><div class="meter"><i style="width:${Math.min(100,100*p.sg/sgThr(i))}%;background:var(--red)"></i></div>`;
   if(!own&&!near)h+='<p class="tip">Too far away to see what is here. Move a unit close to scout it.</p>';
-  if(!own)h+=`<p class="tip">${on.major?(rel(me,p.o)==='war'?'Send an army to this city. When no defenders are left, your troops capture it.':'You are at peace. Declare war from Diplomacy to attack.'):'Minor nation — moving troops in starts an invasion, no declaration needed.'}</p>`;
+  if(!own)h+=`<p class="tip">${on.major?(rel(me,p.o)==='war'?'Send an army to this city. When no defenders are left, your troops capture it.':'You are at peace with '+on.name+'. Declare war to attack.'):'Minor nation — moving troops in starts an invasion, no declaration needed.'}</p>${on.major?'<div class="acts">'+relBtn(p.o)+'</div>':''}`;
   if(own&&p.q.length)h+=queueH(i);
   const here=S.armies.filter(a=>(a.o===me||VIS.has(a.id))&&(provAt(a.x,a.y)===i||(amode(a)==='air'&&a.st==='base'&&a.bp===i&&!a.bc)));
   if(here.length)h+='<h4>FORCES HERE</h4><div class="lst">'+here.map(a=>armyRow(a)).join('')+'</div>';
@@ -1273,11 +1273,20 @@ function mslSheet(){const n=S.nat[S.pl];
  let h=`<p class="tip">Missiles are mobilized in cities with Army Base 3 (ICBMs need a Missile Silo). Fire them from Mobile Missile Launchers, Destroyers, Cruisers, Ballistic Missile Subs or silos.</p><div class="cards">${MK.map(k=>`<div class="card ${n.tech['m_'+k]?'':'lock'}"><span class="ib bn" style="background-color:${MS[k].nuke?'#7a3d0e':'var(--red)'}">${art('m_'+k)}</span><div class="row1"><b>${MS[k].n}</b></div><small>Stock <b style="color:var(--ink);font-size:15px">${n.msl[k]}</b> · range ${MS[k].rg>9000?'global':MS[k].rg} · blast ${MS[k].r}</small></div>`).join('')}</div>`;
  for(const k of MK){const L=launchers(S.pl,k);if(!n.msl[k]||!L.length)continue;h+=`<h4>${MS[k].n.toUpperCase()} LAUNCHERS</h4><div class="lst">`+L.map(s=>`<div class="li"><div class="g">${s.n}</div><button class="btn red" data-a="fire2:${k}:${s.a||''}:${s.p??''}">Aim</button></div>`).join('')+'</div>'}
  return[`<span class="badge" style="background:var(--red)">${ico('missile')}</span><h3>Missiles<span class="sub">Strategic arsenal</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
-function dipSheet(){const me=S.pl,tot=S.prov.length,goal=Math.ceil(tot*.35),mine=S.prov.filter(p=>p.o===me).length,minors=S.nat.filter(n=>!n.major&&n.alive).length;
- let h=`<div class="chips"><span>Victory <b>${mine} / ${goal}</b> provinces</span><span>Minor nations left <b>${minors}</b></span></div><div class="meter"><i style="width:${Math.min(100,100*mine/goal)}%"></i></div><div class="lst">`;
- h+=S.nat.map((n,k)=>[n,k]).filter(([n])=>n.major).sort((a,b)=>S.prov.filter(p=>p.o===b[1]).length-S.prov.filter(p=>p.o===a[1]).length).map(([n,k])=>{const pv=S.prov.filter(p=>p.o===k).length,r=k===me?'':rel(me,k),cd=S.h-(S.po[k]||-99)<24;
-  return`<div class="li"><span class="badge" style="background:${n.col};width:34px;height:34px">${ico('flag')}</span><div class="g"><b>${n.name}${k===me?' (you)':''}</b><small>${n.alive?pv+' provinces · strength '+Math.round(power(k)):'Defeated'}${k!==me&&n.alive?' · '+(r==='war'?'<span class="dn">AT WAR</span>':'<span class="up">peace</span>'):''}</small></div>${k!==me&&n.alive?(r==='war'?`<button class="btn alt" data-a="peace:${k}" ${cd?'disabled':''}>${cd?'Refused':'Offer peace'}</button>`:`<button class="btn red" data-a="war:${k}">Declare war</button>`):''}</div>`}).join('')+'</div>';
- return[`<span class="badge" style="background:var(--pan3)">${ico('flag')}</span><h3>Diplomacy<span class="sub">World powers</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
+let dtab='maj';
+const relBtn=k=>{const me=S.pl,n=S.nat[k];if(k===me||!n.major||!n.alive)return'';if(rel(me,k)!=='war')return`<button class="btn red" data-a="war:${k}">Declare war</button>`;const cd=S.h-(S.po[k]||-99)<24;return`<button class="btn alt" data-a="peace:${k}" ${cd?'disabled':''}>${cd?'Refused':'Offer peace'}</button>`};
+function dipSheet(){const me=S.pl,tot=S.prov.length,goal=Math.ceil(tot*.35),cn=S.nat.map(()=>0),born=new Set(),near=new Set();
+ S.prov.forEach((p,i)=>{cn[p.o]++;born.add(p.core);if(p.o===me)for(const b of MP[i].nb)near.add(S.prov[b].o)});const mine=cn[me];
+ // a few small islands carry the code of a big country but own nothing on this map, so they are left out
+ const all=S.nat.map((n,k)=>[n,k]).filter(([,k])=>born.has(k)),maj=all.filter(([n])=>n.major),min=all.filter(([n])=>!n.major&&n.alive);
+ let h=`<div class="chips"><span>Victory <b>${mine} / ${goal}</b> provinces</span></div><div class="meter"><i style="width:${Math.min(100,100*mine/goal)}%"></i></div><div class="tabs" style="margin-top:10px">${[['maj','World powers',maj.length],['min','Minor nations',min.length]].map(([k,l,c])=>`<button data-a="dt:${k}" class="${dtab===k?'on':''}">${l} (${c})</button>`).join('')}</div>`;
+ const row=([n,k])=>{const w=k!==me&&rel(me,k)==='war',st=!n.alive?'Defeated':cn[k]+(cn[k]===1?' province':' provinces')+(n.major?' · strength '+Math.round(power(k)):'')+(k===me?'':n.major?' · '+(w?'<span class="dn">AT WAR</span>':'<span class="up">peace</span>'):w?' · <span class="dn">invaded by you</span>':'');
+  return`<div class="li"><button class="dn0" data-a="nat:${k}" ${n.alive?'':'disabled'} aria-label="Show ${n.name} on the map"><span class="badge" style="background:${n.col};width:34px;height:34px">${ico('flag')}</span><span class="g"><b>${n.name}${k===me?' (you)':''}</b><small>${st}</small></span></button>${relBtn(k)}</div>`};
+ const sec=(t,l)=>l.length?`<h4>${t}</h4><div class="lst">${l.map(row).join('')}</div>`:'',by=(a,b)=>cn[b[1]]-cn[a[1]]||a[0].name.localeCompare(b[0].name),az=(a,b)=>a[0].name.localeCompare(b[0].name);
+ if(dtab==='maj'){const o=maj.filter(([n,k])=>k!==me&&n.alive),war=([,k])=>rel(me,k)==='war',nx=([,k])=>near.has(k);
+  h+=sec('AT WAR WITH YOU',o.filter(war).sort(by))+sec('YOUR NEIGHBORS',o.filter(e=>!war(e)&&nx(e)).sort(by))+sec('OTHER WORLD POWERS',o.filter(e=>!war(e)&&!nx(e)).sort(by))+sec('YOU',maj.filter(([,k])=>k===me))+sec('DEFEATED',maj.filter(([n])=>!n.alive).sort(az))}
+ else h+='<p class="tip">Moving troops into a minor nation starts an invasion. No declaration needed.</p>'+sec('YOUR NEIGHBORS',min.filter(([,k])=>near.has(k)).sort(az))+sec('ALL OTHERS',min.filter(([,k])=>!near.has(k)).sort(az));
+ return[`<span class="badge" style="background:var(--pan3)">${ico('flag')}</span><h3>Diplomacy<span class="sub">Tap a country to see it on the map</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 function newsSheet(){const by={};S.log.forEach(l=>{const d=Math.floor(l.h/24)+1;(by[d]||=[]).push(l)});
  const h=`<div class="news"><h2>THE WARHEAD HERALD</h2>${Object.keys(by).sort((a,b)=>b-a).map(d=>`<h5>DAY ${d}</h5>${by[d].map(l=>`<p>${l.t}</p>`).join('')}`).join('')||'<p>No news yet.</p>'}</div>`;
  return[`<span class="badge" style="background:var(--pan3)">${ico('news')}</span><h3>Newspaper<span class="sub">World events</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
@@ -1315,6 +1324,8 @@ function wireUI(){
   else if(a==='sa'){const y=S.armies.find(q=>q.id===+v);if(y){sel={t:'a',id:y.id};view='sel';centerOn(y.x,y.y,Math.max(V.z,2.5))}}
   else if(a==='op'){const i=+v;sel={t:'p',i};view='sel';ptab='mob';centerOn(MP[i].x,MP[i].y,Math.max(V.z,2.5))}
   else if(a==='rs'){if(research(me,v))toast('Researching '+TECH[v].n)}
+  else if(a==='dt'){dtab=v;sheet(true);$('sbody').scrollTop=0;return}
+  else if(a==='nat'){const k=+v,c0=S.nat[k].cap0,i=c0!=null&&S.prov[c0].o===k?c0:MP.reduce((b,q,n)=>S.prov[n].o===k&&(b<0||q.pop>MP[b].pop)?n:b,-1);if(i>=0){sel={t:'p',i};view='sel';ptab='ov';centerOn(MP[i].x,MP[i].y,Math.max(V.z,2.5))}}
   else if(a==='war'){setRel(me,+v,'war')}
   else if(a==='peace'){const k=+v;S.po[k]=S.h;if(power(k)<aiPower(me)*1.1||Math.random()<.2){setRel(me,k,'peace');toast(S.nat[k].name+' accepted peace')}else{log(S.nat[k].name+' refused peace.');toast(S.nat[k].name+' refused peace')}}
   else if(a==='fire2'){const src=launchers(me,v).find(s=>(w&&s.a===+w)||(x!==''&&s.p===+x));if(src){view=null;setTap({t:'msl',k:v,a:w?+w:0,p:x!==''?+x:null,x:src.x,y:src.y,txt:'Tap a target for the '+MS[v].n});const X=(src.x-V.x)*V.z,Y=(src.y-V.y)*V.z;if(X<0||Y<0||X>cv.clientWidth||Y>cv.clientHeight)centerOn(src.x,src.y,V.z)}}
