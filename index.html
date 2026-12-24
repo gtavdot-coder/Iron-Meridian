@@ -611,7 +611,7 @@ function updVis(){if(!S||S.pl<0)return;VIS=new Set();const src=[],rm=S.nat[S.pl]
 // ---------- online: accounts, cloud save, leaderboard ----------
 // Iron Meridian's OWN Supabase project (not Crypto Rush's). Run setup.sql there, then paste its
 // Project URL and publishable (anon) key here. Never put the secret / service_role key in this file.
-const SUPA={url:'',key:''};
+const SUPA={url:'https://svnezsixhtqtvdqlvvec.supabase.co',key:'sb_publishable_f4vlGw4KT1HRT5pNkwHDDg_T12feiAE'};
 let sb=null,me=null,cloud=null,lastCloud=0,cloudBusy=false;
 const LS='iron-meridian-ww2',esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}cloudSave()}
@@ -643,7 +643,7 @@ function acctView(v){const X='<div style="display:flex;align-items:center;gap:10
  $('acctc').innerHTML=h;$('acct').classList.remove('hide');if(v==='lb')leaders();
  const f=$('acf');if(f)f.onsubmit=async e=>{e.preventDefault();const E=$('acerr'),b=f.querySelector('.btn');E.textContent='';b.disabled=true;
   try{if(v==='nick'){const n=$('acn').value.trim();if(!/^[A-Za-z0-9_]{2,16}$/.test(n))throw{message:'Use 2 to 16 letters, numbers or _'};const{error}=await sb.from('players').insert({id:me.id,nickname:n});if(error)throw error.code==='P0001'?{message:'New accounts are closed for this game'}:error.code==='23505'?{message:'That nickname is taken'}:error;me.nickname=n;await ownerCheck();$('acct').classList.add('hide');contBtns();refreshCloud()}
-   else{const c={email:$('ace').value.trim(),password:$('acp').value};const{data,error}=v==='up'?await sb.auth.signUp(c):await sb.auth.signInWithPassword(c);if(error)throw error;if(v==='up'&&!data.session)E.textContent='Check your email to confirm, then sign in.'}}
+   else{const c={email:$('ace').value.trim(),password:$('acp').value};const{data,error}=v==='up'?await sb.auth.signUp({...c,options:{emailRedirectTo:location.origin+location.pathname}}):await sb.auth.signInWithPassword(c);if(error)throw error;if(v==='up'&&!data.session)E.textContent='Check your email to confirm, then sign in.'}}
   catch(x){E.textContent=x.message||'Something went wrong. Try again.'}b.disabled=false}}
 async function leaders(){const L=$('lbl');if(!me){L.innerHTML='<p>Sign in to see the leaderboard.</p>';return}const{data,error}=await sb.from('leaderboard').select('nickname,wins,wars,best_days').order('wins',{ascending:false}).order('best_days',{ascending:true,nullsFirst:false}).limit(50);
  L.innerHTML=error?'<p>Could not load the leaderboard.</p>':!data.length?'<p>No finished wars yet.</p>':'<div class="lst">'+data.map((d,i)=>`<div class="li"><b class="os" style="width:28px;color:var(--acc)">${i+1}</b><div class="g"><b>${esc(d.nickname)}</b><small>${+d.wins} of ${+d.wars} wars won${d.best_days?' · fastest win '+(+d.best_days)+' days':''}</small></div></div>`).join('')+'</div>'}
