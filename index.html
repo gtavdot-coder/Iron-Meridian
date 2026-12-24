@@ -57,7 +57,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 #banner button{background:rgba(0,0,0,.25);border:0;border-radius:8px;height:38px;padding:0 12px;color:#fff}
 </style>
 <nav id="lmenu" class="side hide"></nav>
-<nav id="rmenu" class="side hide"><button data-s="0">II</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="3">4×</button><button data-s="4">8×</button><button data-s="fit">World</button><button data-s="full" class="hide" aria-label="Full screen">Full</button><button data-s="adm" class="hide" id="admb">Admin</button></nav>
+<nav id="rmenu" class="side hide"><button data-s="0">II</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="3">4×</button><button data-s="4">8×</button><button data-s="fit">World</button><button data-s="menu">Menu</button><button data-s="full" class="hide" aria-label="Full screen">Full</button><button data-s="adm" class="hide" id="admb">Admin</button></nav>
 <div id="toast"></div>
 <div id="banner" class="hide"><span id="bantx"></span><button id="bancx">Cancel</button></div>
 
@@ -136,6 +136,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 .lab{font:600 12px Inter;color:var(--acc);margin:12px 0 6px;letter-spacing:.06em}
 .big{width:100%;height:52px;border-radius:12px;border:0;background:var(--acc);color:#1b1205;font-family:Oswald;font-size:20px;margin-top:14px}
 .big.alt{background:var(--pan2);color:var(--ink);border:1px solid var(--line);font-size:17px;height:46px;margin-top:8px}
+#menu.hasv :is(.lab,.nats,.seg,#docd){display:none}#menu.hasv #cont{background:var(--acc);color:#1b1205;border:0;height:52px;font-size:20px}
 #docd{font-size:13px;color:var(--mut);margin-top:6px}
 </style>
 <div id="menu" class="ov hide"><div class="mcard">
@@ -148,7 +149,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 <div id="docd"></div>
 <div class="lab">AI DIFFICULTY</div>
 <div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button></div>
-<button class="big" id="go">Start war</button><button class="big alt hide" id="cont"></button><button class="big alt hide" id="ccont"></button>
+<button class="big" id="go">Start war</button><button class="big alt hide" id="cont"></button><button class="big alt hide" id="delb" style="color:#ff9d92">Delete save</button><p id="svnote" class="hide" style="margin:10px 0 0;font-size:13px"></p>
 <button class="big alt hide" id="inst">Install as an app</button>
 <p id="nosave" class="hide" style="margin:10px 0 0;font-size:13px">This browser won't keep saved games for this file. Your war is lost when you close it.</p>
 <div id="acrow" class="hide" style="display:flex;gap:8px;margin-top:12px"><button class="btn alt" id="acb" style="flex:1"></button><button class="btn alt" id="lbb" style="flex:1">Leaderboard</button></div>
@@ -647,25 +648,37 @@ function updVis(){if(!S||S.pl<0)return;buildSight();VIS=new Set();for(const a of
 const SUPA={url:'https://svnezsixhtqtvdqlvvec.supabase.co',key:'sb_publishable_f4vlGw4KT1HRT5pNkwHDDg_T12feiAE'};
 let sb=null,me=null,cloud=null,lastCloud=0,cloudBusy=false;
 const LS='iron-meridian-ww2',esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}cloudSave()}
+function save(){S.sv=Date.now();S.uid=me?me.id:S.uid||'';try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}cloudSave()}
 function localSave(){try{const d=JSON.parse(localStorage.getItem(LS));return d&&d.prov&&d.started&&!d.over?d:null}catch(e){return null}}
 function canStore(){try{localStorage.setItem(LS+'-t','1');localStorage.removeItem(LS+'-t');return true}catch(e){return false}}
 function arm(b,t){if(b._arm)return true;const o=b.textContent;b._arm=1;b.textContent=t;setTimeout(()=>{b._arm=0;if(b.textContent===t)b.textContent=o},4000);return false}
-function contBtns(){const d=localSave(),lbl=(w,n,h)=>`Continue ${w}: ${n}, day ${Math.floor(h/24)+1}`;
- $('cont').classList.toggle('hide',!d);if(d)$('cont').textContent=lbl('saved game',d.nat[d.pl].name,d.h);
- $('ccont').classList.toggle('hide',!cloud);if(cloud)$('ccont').textContent=lbl('account save',cloud.nation,cloud.hours);
+// One save per player. Signed in, that is the account save, and this device only keeps a copy of it.
+// You have to delete the save (or finish the war) before you can start another.
+let cloudOk=false;
+function theSave(){let d=localSave();if(d&&me&&d.uid&&d.uid!==me.id)d=null;const L=d&&{d,nation:d.nat[d.pl].name,h:d.h};
+ if(!me||!cloudOk||!cloud)return L;if(cloud.over)return d&&d.gid===cloud.gid?null:L;
+ const C={nation:cloud.nation,h:cloud.hours};return d&&d.gid===cloud.gid&&(d.sv||0)>=Date.parse(cloud.updated_at)-1000?L:{...C,other:d&&d.gid!==cloud.gid?L:null}}
+function contBtns(){const v=theSave(),day=h=>Math.floor(h/24)+1;
+ $('menu').classList.toggle('hasv',!!v);$('go').classList.toggle('hide',!!v);$('cont').classList.toggle('hide',!v);$('delb').classList.toggle('hide',!v);if(v)$('cont').textContent=`Continue: ${v.nation}, day ${day(v.h)}`;
+ const o=v&&v.other;$('svnote').classList.toggle('hide',!o);if(o)$('svnote').textContent=`This device also has a war as ${o.nation}, day ${day(o.h)}. You only get one save, so continuing your account save replaces it.`;
  $('nosave').classList.toggle('hide',canStore()||!!me);$('acrow').classList.toggle('hide',!sb);$('acb').textContent=me?(me.nickname||'Pick a nickname')+(me.owner?' · Owner':''):'Sign in';$('admb').classList.toggle('hide',!isOwner())}
+async function deleteSave(){const b=$('delb');if(!arm(b,'Delete this war for good? Tap again'))return;b.disabled=true;
+ try{for(let i=0;i<50&&cloudBusy;i++)await new Promise(q=>setTimeout(q,100));if(me&&me.nickname){const{error}=await sb.from('saves').delete().eq('player',me.id);if(error)throw error;cloud=null}
+  try{localStorage.removeItem(LS)}catch(e){}toast('Save deleted. Pick a nation to start over')}catch(e){toast('Could not delete your account save. Try again')}
+ b.disabled=false;b._arm=0;b.textContent='Delete save';contBtns()}
+async function continueSave(){const v=theSave();if(!v)return;if(v.d){load(v.d);return}const b=$('cont');b.disabled=true;const{data,error}=await sb.from('saves').select('data').eq('player',me.id).maybeSingle();b.disabled=false;
+ if(error||!data||!data.data||!data.data.prov){toast('Could not load your account save. Try again');return}load(data.data)}
 async function cloudSave(force){if(!me||!me.nickname||!S||!S.started||cloudBusy||(!force&&Date.now()-lastCloud<60000))return;cloudBusy=true;lastCloud=Date.now();
  try{const row={player:me.id,gid:S.gid,nation:S.nat[S.pl].name,hours:S.h,over:!!S.over,data:S,updated_at:new Date().toISOString()};
   const{error}=await sb.from('saves').upsert(row);if(error)throw error;cloudSave.bad=0}catch(e){if(!cloudSave.bad){cloudSave.bad=1;toast('Could not save to your account. Still saving on this device.')}}
  cloudBusy=false}
-async function refreshCloud(){if(!me||!me.nickname)return;const{data}=await sb.from('saves').select('gid,nation,hours,over').eq('player',me.id).maybeSingle();cloud=data&&!data.over?data:null;contBtns()}
+async function refreshCloud(){if(!me||!me.nickname)return false;const{data,error}=await sb.from('saves').select('gid,nation,hours,over,updated_at').eq('player',me.id).maybeSingle();cloudOk=!error;if(!error)cloud=data||null;contBtns();return cloudOk}
 async function sendResult(win){if(S.adm||!me||!me.nickname)return;try{await sb.from('results').insert({player:me.id,gid:S.gid,nation:S.nat[S.pl].name,difficulty:S.diff,days:Math.floor(S.h/24)+1,provinces:S.prov.filter(p=>p.o===S.pl).length,won:!!win})}catch(e){}}
 async function initOnline(){contBtns();if(!SUPA.url||!SUPA.key)return;
  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
   sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){return}
  contBtns();sb.auth.onAuthStateChange((ev,ses)=>setTimeout(()=>onUser(ses&&ses.user),0))}
-async function onUser(u){if(!u){me=null;cloud=null;contBtns();return}if(me&&me.id===u.id)return;me={id:u.id,nickname:'',owner:false};
+async function onUser(u){if(!u){me=null;cloud=null;cloudOk=false;contBtns();return}if(me&&me.id===u.id)return;cloud=null;cloudOk=false;me={id:u.id,nickname:'',owner:false};
  const{data,error}=await sb.from('players').select('nickname').eq('id',u.id).maybeSingle();if(error){me=null;contBtns();toast('Could not reach your account. Try again later.');return}
  me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud()}else acctView('nick')}
 function acctView(v){const X='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0;flex:1;font-size:24px">',Y='</h3><button class="xb" data-c="x" aria-label="Close">×</button></div>';let h;
@@ -990,15 +1003,14 @@ function wireUI(){
    else if(a==='drop'){view=null;centerOn(cur.x,cur.y,Math.max(minZ(),Math.min(cv.clientWidth,cv.clientHeight)/(DROP*2.2)));setTap({t:'drop',a:cur.id,x:cur.x,y:cur.y,rg:DROP,txt:'Tap a city to drop on ('+cur.u.abn*DROPF+' fuel)'})}
    else if(a==='join'){const pv=S.armies.find(q=>q.id===prevSel),q=pv&&joinPt(pv,cur);if(q&&order(pv,q[0],q[1])){delete pv.pat;const p=provAt(q[0],q[1]);toast('Moving'+(p>=0?' to '+MP[p].n:''));sel={t:'a',id:pv.id};prevSel=0}}}
   sheet(true)});
- $('rmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;if(b.dataset.s==='adm'){view=view==='adm'?null:'adm';if(sel&&sel.t==='p')admT=sel.i;sheet(true)}else if(b.dataset.s==='fit')fit();else if(b.dataset.s==='full'){const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}else{S.spd=+b.dataset.s;acc=0}topbar()});
+ $('rmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;if(b.dataset.s==='menu'){setTap(null);if(!S.over){save();cloudSave(true)}sel=null;view=null;openMenu()}else if(b.dataset.s==='adm'){view=view==='adm'?null:'adm';if(sel&&sel.t==='p')admT=sel.i;sheet(true)}else if(b.dataset.s==='fit')fit();else if(b.dataset.s==='full'){const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}else{S.spd=+b.dataset.s;acc=0}topbar()});
  $('bancx').onclick=()=>{setTap(null)};
  $('nats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickNation(b.dataset.n)});
  $('doc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDoc=b.dataset.d;document.querySelectorAll('#doc button').forEach(x=>x.classList.toggle('on',x===b));$('docd').textContent=DOC[menuDoc]});
  $('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDiff=+b.dataset.d;document.querySelectorAll('#diff button').forEach(x=>x.classList.toggle('on',x===b))});
- $('go').onclick=()=>{const L=localSave();if((L||cloud)&&!arm($('go'),'This replaces your saved game. Tap again'))return;newGame(menuPick,menuDoc,menuDiff);S.started=1;S.spd=1;setCaps();updVis();log(`World war begins. ${S.nat[S.pl].name} mobilizes under a ${{W:'Western',E:'European',R:'Eastern'}[menuDoc]} doctrine.`);
-  startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);toast('Tap your capital to mobilize. Tap a unit, then a city, to move.');save();ui(true)};
- $('cont').onclick=()=>{const d=localSave();if(!d)return;if(cloud&&(cloud.gid!==d.gid||cloud.hours>d.h)&&!arm($('cont'),'This replaces your account save. Tap again'))return;load(d)};
- $('ccont').onclick=async()=>{const b=$('ccont');b.disabled=true;const{data,error}=await sb.from('saves').select('data').eq('player',me.id).maybeSingle();b.disabled=false;if(error||!data||!data.data||!data.data.prov){toast('Could not load your account save');return}load(data.data)};
+ $('go').onclick=async()=>{if(me&&me.nickname&&!cloudOk){$('go').disabled=true;const ok=await refreshCloud();$('go').disabled=false;if(!ok){toast('Could not check your account save. Try again');return}}if(theSave()){contBtns();return}newGame(menuPick,menuDoc,menuDiff);S.started=1;S.spd=1;setCaps();updVis();log(`World war begins. ${S.nat[S.pl].name} mobilizes under a ${{W:'Western',E:'European',R:'Eastern'}[menuDoc]} doctrine.`);
+  startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);toast('Tap your capital to mobilize. Tap a unit, then a city, to move.');save();cloudSave(true);ui(true)};
+ $('cont').onclick=continueSave;$('delb').onclick=deleteSave;
  wireAcct();
 }
 // installed app: works offline, own icon, no browser bars
