@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Iron Meridian: World War</title>
-<meta name="claude:search" content="Iron Meridian: World War is a single-player real-time grand strategy war game on a satellite map of the real world with about 960 provinces. A war lasts one real week and runs in real time, even while the page is closed. You lead one of 25 major nations, build bases, research a tiered tech tree, field 32 land, air and naval unit types shown as icon badges, fight with terrain and attack/defence values, drop paratroopers, and launch cruise, ballistic, chemical and nuclear missiles. It looks and plays like mobile strategy games such as Conflict of Nations or Supremacy WW3.">
+<title>Warhead Nation: World War</title>
+<meta name="claude:search" content="Warhead Nation: World War is a single-player real-time grand strategy war game on a satellite map of the real world with about 960 provinces. A war lasts one real week and runs in real time, even while the page is closed. You lead one of 25 major nations, build bases, research a tiered tech tree, field 32 land, air and naval unit types shown as icon badges, fight with terrain and attack/defence values, drop paratroopers, and launch cruise, ballistic, chemical and nuclear missiles. It looks and plays like mobile strategy games such as Conflict of Nations or Supremacy WW3.">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="wn-icon-192.png">
+<link rel="apple-touch-icon" href="wn-icon-180.png">
 <meta name="theme-color" content="#0b141b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Iron Meridian">
+<meta name="apple-mobile-web-app-title" content="Warhead Nation">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -134,6 +134,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 .mcard{pointer-events:auto;width:min(480px,100%);max-height:calc(100dvh - 32px - var(--st) - var(--sb));overflow:auto;background:var(--pan);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:14px;padding:18px}
 .mcard h1{font-size:40px;line-height:1;margin:0 0 4px;color:#fff}
 .mcard h1 span{color:var(--acc)}
+.mcard h1.logo{margin:-6px 0 8px;text-align:center}.logo img{display:block;width:min(340px,100%);height:auto;max-height:34dvh;object-fit:contain;margin:0 auto}
 .mcard p{margin:0 0 10px;color:var(--mut)}
 .nats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;max-height:30dvh;overflow:auto}
 .nats button{display:flex;align-items:center;gap:8px;background:var(--pan2);border:2px solid transparent;border-radius:9px;min-height:46px;padding:4px 8px;text-align:left}
@@ -151,7 +152,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 #docd{font-size:13px;color:var(--mut);margin-top:6px}
 </style>
 <div id="menu" class="ov hide"><div class="mcard">
-<h1>Iron <span>Meridian</span></h1>
+<h1 class="logo"><img src="logo.svg" alt="Warhead Nation" width="1600" height="1000"></h1>
 <p>Take command of a world power. A war lasts one real week and keeps going while you're away. Win by holding 35% of the world, or the most provinces when the week ends.</p>
 <div class="lab">SELECT YOUR NATION</div>
 <div class="nats" id="nats"></div>
@@ -683,10 +684,11 @@ function canSpot(o,b){const st=stealthy(b);for(const[x,y,q,det]of SRCM[o])if(dis
 function updVis(){if(!S||S.pl<0)return;buildSight();VIS=new Set();for(const a of S.armies)if(a.o===S.pl||AD().rev||canSpot(S.pl,a))VIS.add(a.id)}
 
 // ---------- online: accounts, cloud save, leaderboard ----------
-// Iron Meridian's OWN Supabase project (not Crypto Rush's). Run setup.sql there, then paste its
+// Warhead Nation's OWN Supabase project (not Crypto Rush's). Run setup.sql there, then paste its
 // Project URL and publishable (anon) key here. Never put the secret / service_role key in this file.
 const SUPA={url:'https://svnezsixhtqtvdqlvvec.supabase.co',key:'sb_publishable_f4vlGw4KT1HRT5pNkwHDDg_T12feiAE'};
 let sb=null,me=null,cloud=null,lastCloud=0,cloudBusy=false;
+// The save key keeps the game's old name so wars saved before the rename still load.
 const LS='iron-meridian-ww2',esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function save(){S.sv=Date.now();S.uid=me?me.id:S.uid||'';try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}cloudSave()}
 function localSave(){try{const d=JSON.parse(localStorage.getItem(LS));return d&&d.prov&&d.started&&!d.over?d:null}catch(e){return null}}
@@ -782,7 +784,7 @@ function wireAcct(){$('acb').onclick=()=>acctView(me?me.nickname?'me':'nick':'in
 
 function end(win,timeUp){quiet=false;$('catch')&&$('catch').classList.add('hide');S.over=win?1:2;save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
  $('endc').innerHTML=`<h1>${win?'Victory':'Defeat'}</h1><p>${S.nat[S.pl].name} ${timeUp?(win?'held the most provinces when the week ended':'finished number '+rankOf(S.pl)+' in the world when the week ended'):(win?'dominates the world':'has been defeated')+' after '+Math.max(1,Math.floor(S.h/24))+' days'}. You held ${mine} of ${S.prov.length} provinces.</p><div class="btns"><button class="big" id="again">New game</button></div>`;
- $('end').classList.remove('hide');$('again').onclick=()=>{$('end').classList.add('hide');try{localStorage.removeItem('iron-meridian-ww2')}catch(e){}openMenu()}}
+ $('end').classList.remove('hide');$('again').onclick=()=>{$('end').classList.add('hide');try{localStorage.removeItem(LS)}catch(e){}openMenu()}}
 
 // ---------- rendering ----------
 const cv=$('cv'),c=cv.getContext('2d');let TEX=null,OVC=null,NCOL=null;
@@ -995,7 +997,7 @@ function dipSheet(){const me=S.pl,tot=S.prov.length,goal=Math.ceil(tot*.35),mine
   return`<div class="li"><span class="badge" style="background:${n.col};width:34px;height:34px">${ico('flag')}</span><div class="g"><b>${n.name}${k===me?' (you)':''}</b><small>${n.alive?pv+' provinces · strength '+Math.round(power(k)):'Defeated'}${k!==me&&n.alive?' · '+(r==='war'?'<span class="dn">AT WAR</span>':'<span class="up">peace</span>'):''}</small></div>${k!==me&&n.alive?(r==='war'?`<button class="btn alt" data-a="peace:${k}" ${cd?'disabled':''}>${cd?'Refused':'Offer peace'}</button>`:`<button class="btn red" data-a="war:${k}">Declare war</button>`):''}</div>`}).join('')+'</div>';
  return[`<span class="badge" style="background:var(--pan3)">${ico('flag')}</span><h3>Diplomacy<span class="sub">World powers</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 function newsSheet(){const by={};S.log.forEach(l=>{const d=Math.floor(l.h/24)+1;(by[d]||=[]).push(l)});
- const h=`<div class="news"><h2>THE MERIDIAN HERALD</h2>${Object.keys(by).sort((a,b)=>b-a).map(d=>`<h5>DAY ${d}</h5>${by[d].map(l=>`<p>${l.t}</p>`).join('')}`).join('')||'<p>No news yet.</p>'}</div>`;
+ const h=`<div class="news"><h2>THE WARHEAD HERALD</h2>${Object.keys(by).sort((a,b)=>b-a).map(d=>`<h5>DAY ${d}</h5>${by[d].map(l=>`<p>${l.t}</p>`).join('')}`).join('')||'<p>No news yet.</p>'}</div>`;
  return[`<span class="badge" style="background:var(--pan3)">${ico('news')}</span><h3>Newspaper<span class="sub">World events</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 let prevH='',prevB='';
 function sheet(force){if(!S||!S.started)return;const sh=$('sheet');

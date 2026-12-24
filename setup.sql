@@ -1,4 +1,4 @@
--- Iron Meridian: database setup.
+-- Warhead Nation: database setup.
 -- Run this in a NEW Supabase project made just for this game, not in Crypto Rush's project.
 -- Supabase > SQL Editor > New query > paste everything > Run. It is safe to run twice.
 
