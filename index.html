@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Meridian: World War</title>
-<meta name="claude:search" content="Iron Meridian: World War is a single-player real-time grand strategy war game on a satellite map of the real world with about 960 provinces. You lead one of 25 major nations, build bases, research a tiered tech tree, field 32 land, air and naval unit types shown as icon badges, fight with terrain and attack/defence values, drop paratroopers, and launch cruise, ballistic, chemical and nuclear missiles. It looks and plays like mobile strategy games such as Conflict of Nations or Supremacy WW3.">
+<meta name="claude:search" content="Iron Meridian: World War is a single-player real-time grand strategy war game on a satellite map of the real world with about 960 provinces. A war lasts one real week and runs in real time, even while the page is closed. You lead one of 25 major nations, build bases, research a tiered tech tree, field 32 land, air and naval unit types shown as icon badges, fight with terrain and attack/defence values, drop paratroopers, and launch cruise, ballistic, chemical and nuclear missiles. It looks and plays like mobile strategy games such as Conflict of Nations or Supremacy WW3.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -18,7 +18,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;cursor:pointer}
+html{-webkit-text-size-adjust:100%}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+@supports not (height:1dvh){#sheet{max-height:58vh}#sheet.tall{max-height:78vh}.mcard{max-height:calc(100vh - 32px)}}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 h1,h2,h3,.os{font-family:Oswald,Impact,sans-serif;font-weight:600;letter-spacing:.02em}
 svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2em}
@@ -57,8 +58,9 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 #banner button{background:rgba(0,0,0,.25);border:0;border-radius:8px;height:38px;padding:0 12px;color:#fff}
 </style>
 <nav id="lmenu" class="side hide"></nav>
-<nav id="rmenu" class="side hide"><button data-s="0">II</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="3">4×</button><button data-s="4">8×</button><button data-s="fit">World</button><button data-s="menu">Menu</button><button data-s="full" class="hide" aria-label="Full screen">Full</button><button data-s="adm" class="hide" id="admb">Admin</button></nav>
+<nav id="rmenu" class="side hide"><button data-s="fit">World</button><button data-s="menu">Menu</button><button data-s="full" class="hide" aria-label="Full screen">Full</button><button data-s="adm" class="hide" id="admb">Admin</button></nav>
 <div id="toast"></div>
+<div id="catch" class="hide" role="status" style="position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(6,12,16,.8);font-family:Oswald,sans-serif;font-size:20px"></div>
 <div id="banner" class="hide"><span id="bantx"></span><button id="bancx">Cancel</button></div>
 
 <style>
@@ -114,6 +116,15 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 .news h2{font-family:Oswald;margin:0 0 4px;font-size:26px;border-bottom:3px double #1d1a14}
 .news h5{font:700 12px Inter;margin:12px 0 4px;color:#6a5f45;letter-spacing:.06em}
 .news p{margin:3px 0;font-size:14px}
+/* PC and tablets on their side: the panel docks on the right so the map stays in view */
+@media(min-width:1000px) and (min-height:501px){#sheet,#sheet.tall{left:auto;right:calc(66px + var(--sr));top:calc(62px + var(--st));bottom:16px;width:440px;max-height:none;height:fit-content;max-height:calc(100dvh - 78px - var(--st));border:1px solid var(--line);border-top:2px solid var(--acc);border-radius:14px}
+ #lmenu button{width:64px;min-height:56px;font-size:12px}#rmenu button{width:52px;min-height:38px}.chip{font-size:14px;padding:5px 10px}.chip small{font-size:11px}#res{justify-content:center}#clock{font-size:17px}
+ button:hover:not(:disabled){filter:brightness(1.15)}#sbody,#res,.tabs,.tiers,.mcard,.nats{scrollbar-width:thin;scrollbar-color:var(--line) transparent}}
+/* phone held sideways: smaller menus, panel on the right */
+@media(max-height:500px) and (min-width:480px){#lmenu{left:calc(6px + var(--sl));right:auto;top:calc(50px + var(--st));bottom:auto;flex-direction:row;flex-wrap:wrap;width:102px;padding:0;gap:4px;background:none;border:0;z-index:2}#lmenu button{flex:none;width:49px;min-height:44px}
+ #rmenu{top:calc(50px + var(--st));gap:4px}#rmenu button{min-height:40px}#toast{top:calc(50px + var(--st))}
+ #sheet,#sheet.tall{left:auto;right:calc(56px + var(--sr));top:calc(48px + var(--st));bottom:var(--sb);width:min(400px,54vw);max-height:none;border-radius:14px 14px 0 0}#banner{bottom:calc(10px + var(--sb))!important;width:auto}
+ .ov{align-items:center;background:rgba(6,12,16,.6)}.mcard{width:min(620px,100%)}.nats{max-height:34dvh}}
 </style>
 <section id="sheet" class="hide"><div id="shd"></div><div id="sbody"></div></section>
 
@@ -141,7 +152,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 </style>
 <div id="menu" class="ov hide"><div class="mcard">
 <h1>Iron <span>Meridian</span></h1>
-<p>World War — take command of a world power. Conquer, research, mobilise and strike until you hold 35% of the world.</p>
+<p>Take command of a world power. A war lasts one real week and keeps going while you're away. Win by holding 35% of the world, or the most provinces when the week ends.</p>
 <div class="lab">SELECT YOUR NATION</div>
 <div class="nats" id="nats"></div>
 <div class="lab">DOCTRINE</div>
@@ -151,6 +162,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 <div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button></div>
 <button class="big" id="go">Start war</button><button class="big alt hide" id="cont"></button><button class="big alt hide" id="delb" style="color:#ff9d92">Delete save</button><p id="svnote" class="hide" style="margin:10px 0 0;font-size:13px"></p>
 <button class="big alt hide" id="inst">Install as an app</button>
+<p id="iosn" class="hide" style="margin:10px 0 0;font-size:13px">To install on iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
 <p id="nosave" class="hide" style="margin:10px 0 0;font-size:13px">This browser won't keep saved games for this file. Your war is lost when you close it.</p>
 <div id="acrow" class="hide" style="display:flex;gap:8px;margin-top:12px"><button class="btn alt" id="acb" style="flex:1"></button><button class="btn alt" id="lbb" style="flex:1">Leaderboard</button></div>
 </div></div>
@@ -208,7 +220,9 @@ const UK=Object.keys(U);
 const DF={minf:{s:6,a:3,h:2},natg:{s:7,a:4,h:1.5},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:6,a:6,h:2},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:9,h:1},td:{s:3,a:10},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{j:1},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},stb:{j:4},corv:{n:7,u:5,h:4,j:4},frig:{n:6,u:10,h:8,j:8},asub:{n:6,u:12},dest:{n:12,u:7,h:10,j:10},cru:{n:14,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8}};
 const IC_U={minf:'inf',natg:'inf',spec:'inf',abn:'para',recon:'recon',mech:'afv',afv:'afv',mbt:'tank',td:'tank',arty:'arty',mlrs:'mlrs',maa:'aa',sam:'sam',tds:'sam',mml:'mml',ahel:'heli',ashel:'heli',uav:'uav',asf:'jet',sf:'jet',nsf:'jet',awacs:'awacs',bmb:'bomber',stf:'jet',stb:'bomber',corv:'ship',frig:'ship',dest:'ship',cru:'ship',carr:'carrier',asub:'sub',bsub:'sub'};
 UK.forEach(k=>{U[k].df=DF[k]||{};U[k].ic=IC_U[k]});
-const TDAY=[0,1,3,7,12];
+const JOB=.5; // hours that every build, unit and research takes
+const WEEK=168; // hours in a war: one real week
+const TDAY=[0,1,2,3,4];
 const TERR=['Plains','Forest','Desert','Mountains','Arctic','Urban'];
 const TERRD=['Open ground: vehicles +10% attack.','Forest: infantry takes 25% less damage, vehicles −20% attack, movement −20%.','Desert: vehicles +10% attack, movement −10%.','Mountains: infantry takes 30% less damage, vehicles −25% attack, movement −40%.','Arctic: movement −30%.','City: infantry takes 30% less damage, vehicles −20% attack.'];
 const VEHT=[1.1,.8,1.1,.75,.9,.8],INFT=[1,.75,1,.7,.9,.7],ARMT=[1,.9,1,.85,1,.9],SPT=[1,.8,.9,.6,.7,.9];
@@ -263,7 +277,7 @@ const BLD={
  army:{n:'Army Base',max:3,c:[C(150,{comp:40}),C(400,{comp:100,elec:20}),C(800,{comp:200,elec:60,rare:20})],t:[12,24,36],d:'Unlocks land units, helicopters (lv 2) and missiles (lv 3)'},
  air:{n:'Air Base',max:3,c:[C(250,{comp:60,fuel:40}),C(500,{comp:120,elec:40}),C(900,{comp:200,elec:80,rare:30})],t:[16,28,40],d:'Builds and hosts aircraft'},
  naval:{n:'Naval Base',max:2,c:[C(250,{comp:80}),C(550,{comp:160,elec:40})],t:[16,30],d:'Coastal only. Builds ships',coast:1},
- ind:{n:'Arms Industry',max:3,c:[C(200,{comp:50}),C(400,{comp:100}),C(700,{comp:180,elec:30})],t:[16,24,36],d:'+25% output and build speed per level'},
+ ind:{n:'Arms Industry',max:3,c:[C(200,{comp:50}),C(400,{comp:100}),C(700,{comp:180,elec:30})],t:[16,24,36],d:'+25% resource output per level'},
  bunk:{n:'Bunkers',max:3,c:[C(120,{comp:30}),C(250,{comp:60}),C(450,{comp:110})],t:[10,16,24],d:'Defenders take 15% less damage per level'},
  recr:{n:'Recruiting Office',max:2,c:[C(150,{sup:40}),C(350,{sup:80})],t:[12,20],d:'+1.2 manpower per hour per level'},
  radar:{n:'Radar Station',max:1,c:[C(200,{elec:40})],t:[16],d:'Sees further around this city and spots stealth units nearby'},
@@ -278,9 +292,11 @@ Object.assign(TECH,{
  g_land:{n:'Land Warfare',cat:'Doctrine',tier:2,d:'+20% land and helicopter damage'},g_air:{n:'Air Doctrine',cat:'Doctrine',tier:2,d:'+20% aircraft damage'},
  g_navy:{n:'Blue-Water Navy',cat:'Doctrine',tier:2,d:'+20% naval damage'},g_armor:{n:'Composite Armor',cat:'Doctrine',tier:2,d:'+20% health for all units'},
  g_radar:{n:'Electronic Warfare',cat:'Doctrine',tier:2,d:'+40% sight range'},g_mob:{n:'Logistics',cat:'Doctrine',tier:2,d:'+20% movement speed'}});
-for(const k in TECH){const t=TECH[k];t.c=C(150+180*(t.tier-1)*t.tier/1.5|0,{comp:30*t.tier,elec:20*t.tier*(t.tier>1),rare:t.tier>2?25*t.tier:0});for(const r in t.c)if(!t.c[r])delete t.c[r];t.t=14*t.tier+(t.tier>3?20:0)}
+for(const k in TECH){const t=TECH[k];t.c=C(150+180*(t.tier-1)*t.tier/1.5|0,{comp:30*t.tier,elec:20*t.tier*(t.tier>1),rare:t.tier>2?25*t.tier:0});for(const r in t.c)if(!t.c[r])delete t.c[r];t.t=JOB}
 const TK=Object.keys(TECH);
-const HMS=[0,1000,500,250,125];
+// every unit, missile, building and research project takes 30 real minutes
+for(const k in U)U[k].t=JOB;for(const k in MS)MS[k].t=JOB;for(const k in BLD)BLD[k].t=BLD[k].t.map(()=>JOB);
+const tl=h=>{const m=Math.max(1,Math.ceil(h*60-.01));return m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min'};
 const OILC=new Set('SA IR IQ KW AE QA RU VE NG LY DZ KZ NO CA US MX AO OM AZ'.split(' ')),ELC=new Set('JP KR TW CN US DE SG IL'.split(' ')),RARC=new Set('CN CD ZA AU CL BR RU PE ZM'.split(' '));
 
 // ---------- map ----------
@@ -312,7 +328,7 @@ const nidx=(x,y)=>Math.max(0,Math.min(NGH-1,Math.floor(y/ncs())))*NGW+Math.max(0
 const dist=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by);
 
 // ---------- state ----------
-let S=null,NAT=null,sel=null,tab='sel',V={x:0,y:0,z:1},tokens=[],last=0,acc=0,lastUi=0,prevBody='',prevTop='',tapMode=null,dirty=true,lastOwnDraw=0,fx=[],VIS=new Set();
+let S=null,NAT=null,sel=null,tab='sel',V={x:0,y:0,z:1},tokens=[],last=0,lastUi=0,prevBody='',prevTop='',tapMode=null,dirty=true,lastOwnDraw=0,fx=[],VIS=new Set();
 let menuPick='US',menuDoc='W',menuDiff=1;
 const N=()=>S.nat;
 function mkNations(){
@@ -325,7 +341,7 @@ function newGame(pick,doc,diff){
   const w=OILC.has(a2)?[.25,.15,.45,.05,.1]:ELC.has(a2)?[.3,.25,.1,.25,.1]:RARC.has(a2)?[.3,.2,.1,.05,.35]:[.38,.27,.15,.08,.12];
   let x=h;res=['sup','comp','fuel','elec','rare'][w.findIndex(v=>(x-=v)<0)]||'sup';
   return{o:p.c,core:p.c,res,b:{},q:[],bq:null,sg:0,sb:-1,dev:0,mo:75}});
- S={gid:Math.random().toString(36).slice(2)+Date.now().toString(36),v:2,h:0,spd:1,pl:-1,diff,nat,prov,armies:[],ms:[],nid:1,rel:{},log:[],over:0,started:0,po:{}};
+ S={gid:Math.random().toString(36).slice(2)+Date.now().toString(36),v:3,h:0,m:0,pl:-1,diff,nat,prov,armies:[],ms:[],nid:1,rel:{},log:[],over:0,started:0,po:{}};
  const pi=nat.findIndex(n=>n.a2===pick);S.pl=pi;nat[pi].doc=doc;
  // setup nations
  nat.forEach((n,k)=>{const mine=MP.filter(p=>p.c===k);if(!mine.length){n.alive=0;return}
@@ -367,7 +383,7 @@ const afford=(n,c)=>Object.keys(c).every(k=>n[k]>=c[k]);
 const pay=(n,c)=>Object.keys(c).forEach(k=>n[k]-=c[k]);
 const costS=c=>Object.keys(c).map(k=>(k==='money'?'$':'')+c[k]+(k==='money'?'':' '+RL[k].toLowerCase().slice(0,4))).join(' · ');
 function log(t){S.log.unshift({h:S.h,t});if(S.log.length>80)S.log.pop()}
-function toast(t){if(typeof document==='undefined'||!document.createElement)return;const d=document.createElement('div');d.textContent=t;const T=$('toast');if(!T||!T.prepend)return;T.prepend(d);setTimeout(()=>d.remove(),4500);while(T.children.length>3)T.lastChild.remove()}
+function toast(t){if(quiet)return;if(typeof document==='undefined'||!document.createElement)return;const d=document.createElement('div');d.textContent=t;const T=$('toast');if(!T||!T.prepend)return;T.prepend(d);setTimeout(()=>d.remove(),4500);while(T.children.length>3)T.lastChild.remove()}
 const clock=h=>`Day ${Math.floor(h/24)+1} · ${String(h%24).padStart(2,'0')}:00`;
 const capOf=k=>S.prov.findIndex((p,i)=>p.o===k&&p.cap);
 function setCaps(){S.prov.forEach((p,i)=>p.cap=0);S.nat.forEach((n,k)=>{if(!n.alive)return;let c=n.cap0!=null&&S.prov[n.cap0].o===k?n.cap0:-1;if(c<0){let bp=-1;S.prov.forEach((p,i)=>{if(p.o===k&&(c<0||MP[i].pop>bp)){c=i;bp=MP[i].pop}})}if(c>=0)S.prov[c].cap=1})}
@@ -466,7 +482,9 @@ function patrolTick(){for(const a of S.armies){const p=a.pat;if(!p||a.dr||amode(
   if(!a.path.length){if(dist(a.x,a.y,p.leg?p.bx:p.ax,p.leg?p.by:p.ay)<3)p.leg=p.leg?0:1;const e=patGo(a,p.leg?p.bx:p.ax,p.leg?p.by:p.ay);if(e)endPatrol(a,e)}}}
 
 // ---------- simulation ----------
-function capture(i,o){const p=S.prov[i],old=p.o,n=S.nat;if(old===S.pl&&AD().god){p.sg=0;return}p.o=o;p.sg=0;p.sb=-1;p.q=[];p.bq=null;if(p.b.bunk)p.b.bunk--;dirty=true;
+// owner's switch: nobody can take land the owner holds
+const landLock=i=>!!AD().lock&&S.prov[i].o===S.pl;
+function capture(i,o){const p=S.prov[i],old=p.o,n=S.nat;if(landLock(i)){p.sg=0;p.sb=-1;return}p.o=o;p.sg=0;p.sb=-1;p.q=[];p.bq=null;if(p.b.bunk)p.b.bunk--;dirty=true;
  if(o===S.pl)log('Captured '+MP[i].n+'.');else if(old===S.pl){log('Lost '+MP[i].n+' to '+n[o].name+'.');toast('Lost '+MP[i].n+'!')}
  if(!S.prov.some(q=>q.o===old)){n[old].alive=0;n[old].rs=[];S.armies=S.armies.filter(a=>a.o!==old);if(n[old].major){log(n[old].name+' has been defeated.');toast(n[old].name+' has fallen')}}
  setCaps()}
@@ -477,8 +495,8 @@ function hurt(a,cls,d){if(a.o===S.pl&&AD().god)return;// distribute damage d ove
 const airborne=a=>amode(a)==='air'&&a.st&&a.st!=='base';
 function stealthy(a){for(const k in a.u)if(a.u[k]&&!U[k].st)return false;return true}
 function classesOf(a){if(a.dr)return new Set(['j']);const s=new Set();const emb=amode(a)==='land'&&!heliOnly(a)&&!NL[nidx(a.x,a.y)];for(const k in a.u)if(a.u[k]){const c=U[k].c;s.add(emb&&c!=='heli'?'n':DK[c])}return s}
-function tick(){
- S.h++;if(AD().inst){const n=S.nat[S.pl];n.rs.forEach(q=>q.l=1);S.prov.forEach(p=>{if(p.o!==S.pl)return;if(p.q[0])p.q[0].l=0;if(p.bq)p.bq.l=1})}const NN=S.nat;POW=[];;
+function hourly(){
+ S.h++;const NN=S.nat;POW=[];;
  // economy
  const inc=NN.map(()=>({money:0,sup:0,comp:0,fuel:0,elec:0,rare:0,man:0}));
  S.prov.forEach((p,i)=>{const n=NN[p.o];if(!n.major)return;const P=MP[i],t=n.tech;
@@ -489,29 +507,42 @@ function tick(){
   const wars={};for(const k in S.rel)if(S.rel[k]==='war'){const[x,y]=k.split(',');wars[x]=(wars[x]||0)+1;wars[y]=(wars[y]||0)+1}
   S.prov.forEach((p,i)=>{const t=(p.core===p.o?85:45)-(thr[i]?30:0)-Math.min(15,(wars[p.o]||0)*2)+(p.cap?10:0)+(p.b.bunk?3:0)-(p.dev>0?30:0)-(NN[p.o].starve?20:0);p.mo=(p.mo??70)+(t-(p.mo??70))*.04})}
  NN.forEach((n,k)=>{if(!n.major||!n.alive)return;const I=inc[k];n.inc=I;RES.forEach(r=>n[r]=Math.max(0,n[r]+I[r]));const w=n.starve;n.starve=n.sup<=0&&I.sup<0;if(k===S.pl&&n.starve&&!w){log('Your forces have run out of supplies.');toast('Out of supplies! Units deal 35% less damage and morale is falling')}});
- // research
- NN.forEach((n,k)=>{if(!n.major)return;n.rs=n.rs.filter(r=>{if(--r.l>0)return true;n.tech[r.k]=1;if(k===S.pl){log('Research complete: '+TECH[r.k].n+'.');toast('Research complete: '+TECH[r.k].n)}return false})});
- // production
- S.prov.forEach((p,i)=>{if(p.q.length){const q=p.q[0];q.l-=1+(p.b.ind||0)*.25;if(q.l<=0){p.q.shift();if(q.m){NN[p.o].msl[q.k]++;if(p.o===S.pl)toast(MS[q.k].n+' added to stockpile')}else spawn(p.o,i,q.k)}}
-  if(p.bq&&--p.bq.l<=0){p.b[p.bq.k]=(p.b[p.bq.k]||0)+1;if(p.o===S.pl)toast(BLD[p.bq.k].n+' '+p.b[p.bq.k]+' finished in '+MP[i].n);p.bq=null}});
- // movement
- patrolTick();
+ // sieges
+ const byP=new Map();for(const a of S.armies){if(amode(a)!=='land'||a.path.length||a.dr||heliOnly(a))continue;const p=provAt(a.x,a.y);if(p<0)continue;if(dist(a.x,a.y,MP[p].x,MP[p].y)>9)continue;(byP.get(p)||byP.set(p,[]).get(p)).push(a)}
+ S.prov.forEach((p,i)=>{if(!p.sg&&!byP.has(i))return;const list=byP.get(i)||[];const att=list.filter(a=>hostile(a.o,p.o));
+  const def=att.length&&S.armies.some(a=>a.o!==att[0].o&&hostile(a.o,att[0].o)&&dist(a.x,a.y,MP[i].x,MP[i].y)<=10&&amode(a)==='land'&&!a.dr);
+  if(att.length&&!def&&!landLock(i)){const o=att[0].o;if(p.sb!==o){p.sg=0;p.sb=o}const pw=att.filter(a=>a.o===o).reduce((s,a)=>s+cnt(a),0);p.sg+=Math.min(12,pw)*.8+.5;
+   hurt(att[0],'s',(2+(p.b.bunk||0)*3)*.5);if(p.sg>=sgThr(i))capture(i,o)}
+  else{p.sg=Math.max(0,p.sg-1.5);if(!p.sg)p.sb=-1}});
+ S.armies=S.armies.filter(a=>cnt(a)>0);
+ NN.forEach((n,k)=>{if(k!==S.pl&&n.major&&n.alive&&(S.h+k)%2===0&&!AD().frz)ai(k)});
+ updVis();
+ const tot=S.prov.length,mine=S.prov.filter(p=>p.o===S.pl).length,goal=Math.ceil(tot*.35);
+ if(!mine)end(false);else if(mine>=goal||NN.every((n,k)=>k===S.pl||!n.major||!n.alive))end(true);
+ else if(S.h>=S.endH)end(rankOf(S.pl)===1,1);
+}
+function moveStep(dt){const DV=DROPV*dt;
+ // movement, dt is a part of an hour
  S.armies.forEach(a=>{a.px=a.x;a.py=a.y;const m=amode(a);
-  if(a.dr){const{x,y}=a.dr,d=dist(a.x,a.y,x,y);if(d>DROPV){a.x+=(x-a.x)/d*DROPV;a.y+=(y-a.y)/d*DROPV;return}
+  if(a.dr){const{x,y}=a.dr,d=dist(a.x,a.y,x,y);if(d>DV){a.x+=(x-a.x)/d*DV;a.y+=(y-a.y)/d*DV;return}
    a.x=x;a.y=y;delete a.dr;const p=provAt(x,y);if(p>=0&&blocked(a.o,S.prov[p].o)){const h=nearestOwn(a.o,x,y);if(h>=0){a.x=a.px=MP[h].x;a.y=a.py=MP[h].y}}
    else if(p>=0){invade(a.o,S.prov[p].o);if(a.o===S.pl)toast('Airborne troops landed at '+MP[p].n);else if(S.prov[p].o===S.pl)toast('Enemy paratroopers landed at '+MP[p].n+'!')}return}
   if(m==='air'){if(!validBase(a)){if(!rebase(a,a.o)){a.dead=1;if(a.o===S.pl)toast('Aircraft lost: no base in range');return}}
-   const s=spd(a);if(a.st==='base'){[a.x,a.y]=basePos(a);
-    if(a.pat&&!(a.rf>0&&a.rf--)&&S.nat[a.o].fuel>0){if(dist(a.x,a.y,a.pat.x,a.pat.y)>opRange(a))endPatrol(a,'out of range of the new base');else{a.st='out';a.tx=a.pat.x;a.ty=a.pat.y}}}
+   const s=spd(a)*dt;if(a.st==='base'){[a.x,a.y]=basePos(a);
+    if(a.rf>0)a.rf-=dt;if(a.pat&&!(a.rf>0)&&S.nat[a.o].fuel>0){if(dist(a.x,a.y,a.pat.x,a.pat.y)>opRange(a))endPatrol(a,'out of range of the new base');else{a.st='out';a.tx=a.pat.x;a.ty=a.pat.y}}}
    else if(a.st==='out'){const d=dist(a.x,a.y,a.tx,a.ty);if(d<=s){a.x=a.tx;a.y=a.ty;a.st='pat';a.pt=a.pat?PSTAY:6}else{a.x+=(a.tx-a.x)/d*s;a.y+=(a.ty-a.y)/d*s}}
    else if(a.st==='pat'){if(a.pat){const q=a.pat,f=patFoe(a,b=>dist(b.x,b.y,q.x,q.y)<=PAIR);a.ch=f?1:0;const X=f?f.x:q.x,Y=f?f.y:q.y,d=dist(a.x,a.y,X,Y),k=d>s?s/d:1;a.x+=(X-a.x)*k;a.y+=(Y-a.y)*k;a.tx=a.x;a.ty=a.y}
-    if(--a.pt<=0)a.st='back'}
+    if((a.pt-=dt)<=0)a.st='back'}
    else if(a.st==='back'){const[bx,by]=basePos(a),d=dist(a.x,a.y,bx,by);if(d<=s){a.x=bx;a.y=by;a.st='base';a.rf=a.pat?PFUEL:0}else{a.x+=(bx-a.x)/d*s;a.y+=(by-a.y)/d*s}}
    return}
-  if(!a.path.length)return;let s=spd(a);if(m==='land'&&!heliOnly(a)&&!NL[nidx(a.x,a.y)])s=Math.min(s,5);
+  if(!a.path.length)return;let s=spd(a);if(m==='land'&&!heliOnly(a)&&!NL[nidx(a.x,a.y)])s=Math.min(s,5);s*=dt;
   while(s>0&&a.path.length){const[tx,ty]=a.path[0],d=dist(a.x,a.y,tx,ty);if(d<=s){a.x=tx;a.y=ty;a.path.shift();s-=d}else{a.x+=(tx-a.x)/d*s;a.y+=(ty-a.y)/d*s;s=0}}
   if(m==='land'){const p=provAt(a.x,a.y);if(p>=0&&blocked(a.o,S.prov[p].o)){a.x=a.px;a.y=a.py;a.path=[]}else if(p>=0)invade(a.o,S.prov[p].o)}});
  S.armies=S.armies.filter(a=>!a.dead);
+ // missiles in flight
+ S.ms=S.ms.filter(m=>{m.p+=dt/m.dur;if(m.p<1)return true;impact(m);return false});
+}
+function fightStep(dt){
  // combat (spatial buckets)
  buildSight();const L=S.armies,hits=new Map(),BS=100,BK2=new Map(),INF=new Map();
  for(const a of L){const m=amode(a),ab=m==='air'&&a.st!=='base',emb=m==='land'&&!a.dr&&!heliOnly(a)&&!NL[nidx(a.x,a.y)];let rc=0;
@@ -529,29 +560,37 @@ function tick(){
   const cl=INF.get(best).cl,p=provAt(best.x,best.y),bk=p>=0&&S.prov[p].o===best.o?(S.prov[p].b.bunk||0):0;
   const dfn=ma!=='air'&&!a.path.length,ta=terrAt(a.x,a.y),tb=terrAt(best.x,best.y);
   for(const c of cl){let dmg=0;for(const k in a.u){const u=U[k],T=dfn?u.df:u.d;const reach=ma==='air'?25:(u.rg||10)+(u.c==='ship'?5:0);if(bd>reach||!T[c])continue;let mm=dmgMul(a.o,u);if(u.c==='veh'&&ma==='land')mm*=tmod(VEHT,ta);dmg+=a.u[k]*T[c]*mm}
-   if(!dmg)continue;dmg*=.3*(.85+Math.random()*.3)*(1-.15*bk)*(c==='s'?tmod(INFT,tb):c==='a'?tmod(ARMT,tb):1);
+   if(!dmg)continue;dmg*=dt*.3*(.85+Math.random()*.3)*(1-.15*bk)*(c==='s'?tmod(INFT,tb):c==='a'?tmod(ARMT,tb):1);
    const hm=best.u.natg&&p>=0&&S.prov[p].core===best.o&&S.prov[p].o===best.o?1/1.5:1;const H2=hits.get(best)||hits.set(best,[]).get(best);H2.push([c,dmg*hm])}
-  a.bt=S.h;if(a.path.length&&ma!=='air'&&bd<=12&&INF.get(best).m!=='air')a.path=[]}
- hits.forEach((arr,b)=>{b.bt=S.h;for(const[c,d]of arr)hurt(b,c,d)});
- // missiles in flight
- S.ms=S.ms.filter(m=>{m.p+=1/m.dur;if(m.p<1)return true;impact(m);return false});
+  a.bt=nowH();if(a.path.length&&ma!=='air'&&bd<=12&&INF.get(best).m!=='air')a.path=[]}
+ hits.forEach((arr,b)=>{b.bt=nowH();for(const[c,d]of arr)hurt(b,c,d)});
  const dead=S.armies.filter(a=>!cnt(a));dead.forEach(a=>{if(a.o===S.pl){const p=provAt(a.x,a.y);log('A unit group was destroyed'+(p>=0?' near '+MP[p].n:'')+'.')}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
  if(sel&&sel.t==='a'&&!S.armies.some(a=>a.id===sel.id))sel=null;
- // sieges
- const byP=new Map();for(const a of S.armies){if(amode(a)!=='land'||a.path.length||a.dr||heliOnly(a))continue;const p=provAt(a.x,a.y);if(p<0)continue;if(dist(a.x,a.y,MP[p].x,MP[p].y)>9)continue;(byP.get(p)||byP.set(p,[]).get(p)).push(a)}
- S.prov.forEach((p,i)=>{if(!p.sg&&!byP.has(i))return;const list=byP.get(i)||[];const att=list.filter(a=>hostile(a.o,p.o));
-  const def=att.length&&S.armies.some(a=>a.o!==att[0].o&&hostile(a.o,att[0].o)&&dist(a.x,a.y,MP[i].x,MP[i].y)<=10&&amode(a)==='land'&&!a.dr);
-  if(att.length&&!def){const o=att[0].o;if(p.sb!==o){p.sg=0;p.sb=o}const pw=att.filter(a=>a.o===o).reduce((s,a)=>s+cnt(a),0);p.sg+=Math.min(12,pw)*.8+.5;
-   hurt(att[0],'s',(2+(p.b.bunk||0)*3)*.5);if(p.sg>=sgThr(i))capture(i,o)}
-  else{p.sg=Math.max(0,p.sg-1.5);if(!p.sg)p.sb=-1}});
- S.armies=S.armies.filter(a=>cnt(a)>0);
- NN.forEach((n,k)=>{if(k!==S.pl&&n.major&&n.alive&&(S.h+k)%5===0&&!AD().frz)ai(k)});
- updVis();
- const tot=S.prov.length,mine=S.prov.filter(p=>p.o===S.pl).length,goal=Math.ceil(tot*.35);
- if(!mine)end(false);else if(mine>=goal||NN.every((n,k)=>k===S.pl||!n.major||!n.alive))end(true);
- if(S.h%24===0)save();
-}
+ updVis()}
+const nowH=()=>S.h+(S.m||0)/60,inFight=a=>a.bt>=nowH()-.35;
+const rankOf=k=>{const c=S.nat.map(()=>0);S.prov.forEach(p=>c[p.o]++);return 1+c.filter(n=>n>c[k]).length};
+// owner's instant build switch
+function jobs(dt){const NN=S.nat;
+ NN.forEach((n,k)=>{if(!n.major||!n.rs.length)return;n.rs=n.rs.filter(r=>{if((r.l-=dt)>1e-6)return true;n.tech[r.k]=1;if(k===S.pl){log('Research complete: '+TECH[r.k].n+'.');toast('Research complete: '+TECH[r.k].n)}return false})});
+ S.prov.forEach((p,i)=>{if(p.q.length){const q=p.q[0];if((q.l-=dt)<=1e-6){p.q.shift();if(q.m){NN[p.o].msl[q.k]++;if(p.o===S.pl)toast(MS[q.k].n+' added to stockpile')}else spawn(p.o,i,q.k)}}
+  if(p.bq&&(p.bq.l-=dt)<=1e-6){p.b[p.bq.k]=(p.b[p.bq.k]||0)+1;if(p.o===S.pl)toast(BLD[p.bq.k].n+' '+p.b[p.bq.k]+' finished in '+MP[i].n);p.bq=null}})}
+function instNow(){if(!AD().inst)return;const n=S.nat[S.pl];n.rs.forEach(q=>n.tech[q.k]=1);n.rs=[];S.prov.forEach((p,i)=>{if(p.o!==S.pl)return;p.q.forEach(q=>q.m?n.msl[q.k]++:spawn(S.pl,i,q.k));p.q=[];if(p.bq){p.b[p.bq.k]=(p.b[p.bq.k]||0)+1;p.bq=null}})}
+// one real minute of the war
+function minute(){S.m=(S.m||0)+1;moveStep(1/60);jobs(1/60);instNow();if(S.m%10===0){patrolTick();fightStep(1/6)}if(S.m>=60){S.m=0;hourly()}}
+function tick(){for(let i=0;i<60&&!S.over;i++)minute()}
+// ---------- the real clock ----------
+// A war runs on real time and keeps going while the game is closed. Opening it plays through the time you missed.
+let quiet=false,away=0,lastSave=0;
+const minsDone=()=>S.h*60+(S.m||0),minsDue=()=>(Date.now()-S.t0)/60000;
+function startClock(){const fix=q=>{if(q){q.l=Math.min(q.l,JOB);q.t=JOB}};S.prov.forEach(p=>{p.q.forEach(fix);fix(p.bq)});S.nat.forEach(n=>n.rs.forEach(fix));if(!S.t0)S.t0=Date.now()-minsDone()*60000;if(!S.endH)S.endH=S.h+WEEK;if(S.t0>Date.now()+60000)S.t0=Date.now()-minsDone()*60000;away=Math.max(0,minsDue()-minsDone());lastSave=Date.now()}
+function runClock(){const due=Math.floor(minsDue()),t=performance.now();let left=due-minsDone();const big=left>3;if(big&&!quiet){quiet=true;away=Math.max(away,left)}
+ while(left-->0&&!S.over){minute();if(performance.now()-t>40)break}
+ left=due-minsDone();const L=$('catch');if(quiet&&left>0&&!S.over){L.classList.remove('hide');L.textContent='Catching up on the war… '+(left>=60?Math.ceil(left/60)+' h':left+' min')+' to go'}
+ else if(quiet){quiet=false;L.classList.add('hide');dirty=true;if(!S.over){save();if(away>=60){view='news';sel=null;toast('The war went on for '+awayT(away)+' while you were away')}}away=0;ui(true)}
+ if(!S.over&&!quiet&&Date.now()-lastSave>60000){lastSave=Date.now();save()}}
+const awayT=m=>m>=1440?Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h':Math.floor(m/60)+' h';
+const leftT=()=>{const m=Math.max(0,Math.ceil(S.endH*60-minsDue()));return m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h left':m>=60?Math.floor(m/60)+'h '+m%60+'m left':m+' min left'};
 function impact(m){const M=MS[m.k],n=S.nat;
  // interception
  for(const a of S.armies){if(a.o===m.o||!hostile(a.o,m.o))continue;for(const k in a.u){const ic=U[k].ic;if(!ic||!ic[m.k])continue;const rg=U[k].rg||40;if(dist(a.x,a.y,m.x1,m.y1)>rg)continue;
@@ -574,21 +613,22 @@ function ai(k){const n=S.nat[k],P=S.prov;buildSight();let BEL=null;const bel=()=
  const mine=[];P.forEach((p,i)=>{if(p.o===k)mine.push(i)});if(!mine.length)return;
  const atWar=S.nat.some((m,j)=>m.major&&m.alive&&j!==k&&rel(k,j)==='war');
  // research
- while(n.rs.length<2){const o=TK.filter(t=>techOK(n,t)&&afford(n,TECH[t].c));if(!o.length)break;o.sort((a,b)=>TECH[a].tier-TECH[b].tier+Math.random()*1.5-.75);if(!research(k,o[0]))break}
+ while(n.rs.length<2){const o=TK.filter(t=>techOK(n,t)&&afford(n,TECH[t].c));if(!o.length)break;const w={};o.forEach(t=>w[t]=TECH[t].tier+Math.random()*2.2);o.sort((a,b)=>w[b]-w[a]);if(!research(k,o[0]))break}
  // buildings
- if(Math.random()<.5){const cp=capOf(k);const wants=[[cp,'army'],[cp,'air'],[cp,'ind'],[cp,'bunk']];
+ const saving=n.rs.length<2&&dayNow()>1&&!mine.some(i=>P[i].sg>0)&&Math.random()<.6;
+ if(!saving&&Math.random()<.5){const cp=capOf(k);const wants=[[cp,'army'],[cp,'air'],[cp,'ind'],[cp,'bunk']];
   mine.forEach(i=>{if(P[i].core===k&&MP[i].pop>300)wants.push([i,'ind'],[i,'army']);if(MP[i].coast&&MP[i].pop>500)wants.push([i,'naval'])});
   if(n.tech.m_icbm)wants.push([cp,'silo']);wants.push([mine[Math.floor(Math.random()*mine.length)],'radar']);
   for(const[i,b]of wants.sort(()=>Math.random()-.5).slice(0,4)){if(i>=0&&buildOK(k,i,b)&&n.money>BLD[b].c[P[i].b[b]||0].money+150){build(k,i,b);break}}}
  // production
- for(const i of mine){const p=P[i];if(p.q.length>=2||n.money<120||n.starve)continue;
+ for(const i of mine){const p=P[i];if(saving||p.q.length>=2||n.money<120||n.starve)continue;
   let o=UK.filter(t=>recruitOK(k,i,t)&&afford(n,ucost(k,t)));
   if(!atWar)o=o.filter(t=>U[t].c!=='sub'||Math.random()<.3);
   if(atWar&&Math.random()<.25){const mo=MK.filter(t=>recruitOK(k,i,t,1)&&afford(n,ucost(k,t,1))&&(!MS[t].nuke||S.diff===2||Math.random()<.2));if(mo.length){recruit(k,i,mo[Math.floor(Math.random()*mo.length)],1);continue}}
   if(!o.length)continue;o.sort((a,b)=>U[b].cost.money-U[a].cost.money);recruit(k,i,atWar&&o.includes('abn')&&Math.random()<.15?'abn':o[Math.floor(Math.random()*Math.min(4,o.length))])}
  // diplomacy
- const grace=[150,100,48][S.diff];
- if(S.h>30&&Math.random()<.12){const nb=new Set();mine.forEach(i=>MP[i].nb.forEach(b=>{const o=P[b].o;if(o!==k&&S.nat[o].major)nb.add(o)}));
+ const grace=[72,48,24][S.diff];
+ if(S.h>12&&Math.random()<.08){const nb=new Set();mine.forEach(i=>MP[i].nb.forEach(b=>{const o=P[b].o;if(o!==k&&S.nat[o].major)nb.add(o)}));
   const wars=S.nat.filter((m,j)=>m.major&&j!==k&&m.alive&&rel(k,j)==='war').length;
   for(const j of nb)if(rel(k,j)==='peace'&&wars<2&&(j!==S.pl||S.h>grace)&&S.h-((S.rs||{})[relKey(k,j)]||0)>48&&power(k)>power(j)*.95){setRel(k,j,'war');break}
   for(let j=0;j<S.nat.length;j++)if(j!==S.pl&&j!==k&&S.nat[j].major&&rel(k,j)==='war'&&S.h-((S.rs||{})[relKey(k,j)]||0)>96&&power(k)<power(j)*.6&&Math.random()<.4){setRel(k,j,'peace');break}}
@@ -600,12 +640,12 @@ function ai(k){const n=S.nat[k],P=S.prov;buildSight();let BEL=null;const bel=()=
  const threat=mine.filter(i=>P[i].sg>0);
  let orders=0;const cp=capOf(k);
  for(const a of S.armies){if(a.o!==k||a.dr||orders>=4)continue;const m=amode(a);
-  if(m==='land'&&atWar&&a.u.abn>=2&&dropBase(a)>=0&&Math.random()<.35){const gar=bel();let best=-1,bs=1e9;P.forEach((p,i)=>{if(!hostile(k,p.o))return;const d=dist(a.x,a.y,MP[i].x,MP[i].y);if(d>DROP||gar[i]>a.u.abn*.7)return;const sc=gar[i]+d/60-(p.cap?3:0);if(sc<bs){bs=sc;best=i}});
+  if(m==='land'&&atWar&&a.u.abn>=2&&dropBase(a)>=0&&Math.random()<.35){const gar=bel();let best=-1,bs=1e9;P.forEach((p,i)=>{if(!hostile(k,p.o)||landLock(i))return;const d=dist(a.x,a.y,MP[i].x,MP[i].y);if(d>DROP||gar[i]>a.u.abn*.7)return;const sc=gar[i]+d/60-(p.cap?3:0);if(sc<bs){bs=sc;best=i}});
    if(best>=0&&paradrop(a,MP[best].x,MP[best].y).g){orders++;continue}}
   if(m==='land'&&!a.path.length){if(threat.length){const t=threat.map(i=>[i,dist(MP[i].x,MP[i].y,a.x,a.y)]).sort((x,y)=>x[1]-y[1])[0];if(t[1]<200&&t[1]>5){if(order(a,MP[t[0]].x,MP[t[0]].y,1))orders++;continue}}
    if(cnt(a)<4)continue;if(cp>=0&&dist(a.x,a.y,MP[cp].x,MP[cp].y)<5&&cnt(a)<8&&!atWar)continue;
    const me=cnt(a);let best=-1,bs=1e9;const gar=bel();
-   P.forEach((p,i)=>{if(p.o===k||!attackable(k,p.o))return;const d=Math.abs(MP[i].x-a.x)+Math.abs(MP[i].y-a.y);if(d>340)return;
+   P.forEach((p,i)=>{if(p.o===k||!attackable(k,p.o)||landLock(i))return;const d=Math.abs(MP[i].x-a.x)+Math.abs(MP[i].y-a.y);if(d>340)return;
     const de=gar[i];if(de>me*1.2)return;
     const sc=d/20+de*1.5+(S.nat[p.o].major?3:0)-(p.cap?4:0);if(sc<bs){bs=sc;best=i}});
    if(best>=0){if(order(a,MP[best].x,MP[best].y,1))orders++}}
@@ -654,10 +694,11 @@ function canStore(){try{localStorage.setItem(LS+'-t','1');localStorage.removeIte
 function arm(b,t){if(b._arm)return true;const o=b.textContent;b._arm=1;b.textContent=t;setTimeout(()=>{b._arm=0;if(b.textContent===t)b.textContent=o},4000);return false}
 // One save per player. Signed in, that is the account save, and this device only keeps a copy of it.
 // You have to delete the save (or finish the war) before you can start another.
-let cloudOk=false;
-function theSave(){let d=localSave();if(d&&me&&d.uid&&d.uid!==me.id)d=null;const L=d&&{d,nation:d.nat[d.pl].name,h:d.h};
+let cloudOk=false,lastUp=0;
+const realH=(h,at)=>Math.min(Math.max(h,WEEK-1),h+(at?(Date.now()-at)/3600000:0));
+function theSave(){let d=localSave();if(d&&me&&d.uid&&d.uid!==me.id)d=null;const L=d&&{d,nation:d.nat[d.pl].name,h:realH(d.h,d.sv)};
  if(!me||!cloudOk||!cloud)return L;if(cloud.over)return d&&d.gid===cloud.gid?null:L;
- const C={nation:cloud.nation,h:cloud.hours};return d&&d.gid===cloud.gid&&(d.sv||0)>=Date.parse(cloud.updated_at)-1000?L:{...C,other:d&&d.gid!==cloud.gid?L:null}}
+ const C={nation:cloud.nation,h:realH(cloud.hours,Date.parse(cloud.updated_at))};return d&&d.gid===cloud.gid&&(d.sv||0)>=Date.parse(cloud.updated_at)-1000?L:{...C,other:d&&d.gid!==cloud.gid?L:null}}
 function contBtns(){const v=theSave(),day=h=>Math.floor(h/24)+1;
  $('menu').classList.toggle('hasv',!!v);$('go').classList.toggle('hide',!!v);$('cont').classList.toggle('hide',!v);$('delb').classList.toggle('hide',!v);if(v)$('cont').textContent=`Continue: ${v.nation}, day ${day(v.h)}`;
  const o=v&&v.other;$('svnote').classList.toggle('hide',!o);if(o)$('svnote').textContent=`This device also has a war as ${o.nation}, day ${day(o.h)}. You only get one save, so continuing your account save replaces it.`;
@@ -668,12 +709,14 @@ async function deleteSave(){const b=$('delb');if(!arm(b,'Delete this war for goo
  b.disabled=false;b._arm=0;b.textContent='Delete save';contBtns()}
 async function continueSave(){const v=theSave();if(!v)return;if(v.d){load(v.d);return}const b=$('cont');b.disabled=true;const{data,error}=await sb.from('saves').select('data').eq('player',me.id).maybeSingle();b.disabled=false;
  if(error||!data||!data.data||!data.data.prov){toast('Could not load your account save. Try again');return}load(data.data)}
-async function cloudSave(force){if(!me||!me.nickname||!S||!S.started||cloudBusy||(!force&&Date.now()-lastCloud<60000))return;cloudBusy=true;lastCloud=Date.now();
- try{const row={player:me.id,gid:S.gid,nation:S.nat[S.pl].name,hours:S.h,over:!!S.over,data:S,updated_at:new Date().toISOString()};
-  const{error}=await sb.from('saves').upsert(row);if(error)throw error;cloudSave.bad=0}catch(e){if(!cloudSave.bad){cloudSave.bad=1;toast('Could not save to your account. Still saving on this device.')}}
+async function cloudSave(force){if(!me||!me.nickname||!S||!S.started||quiet||cloudBusy||(!force&&Date.now()-lastCloud<55000))return;cloudBusy=true;lastCloud=Date.now();const G=S;
+ try{const at=new Date(),row={player:me.id,gid:G.gid,nation:G.nat[G.pl].name,hours:G.h,over:!!G.over,data:G,updated_at:at.toISOString()};
+  const q=await sb.from('saves').select('updated_at').eq('player',me.id).maybeSingle();if(q.error)throw q.error;
+  if(q.data&&Date.parse(q.data.updated_at)>lastUp+1){cloudBusy=false;if(S===G&&S.started){try{localStorage.removeItem(LS)}catch(e){}sel=null;view=null;setTap(null);openMenu();toast('This war was continued on another device. Tap Continue to pick it up here')}return}
+  const{error}=await sb.from('saves').upsert(row);if(error)throw error;lastUp=at.getTime();cloudSave.bad=0}catch(e){if(!cloudSave.bad){cloudSave.bad=1;toast('Could not save to your account. Still saving on this device.')}}
  cloudBusy=false}
 async function refreshCloud(){if(!me||!me.nickname)return false;const{data,error}=await sb.from('saves').select('gid,nation,hours,over,updated_at').eq('player',me.id).maybeSingle();cloudOk=!error;if(!error)cloud=data||null;contBtns();return cloudOk}
-async function sendResult(win){if(S.adm||!me||!me.nickname)return;try{await sb.from('results').insert({player:me.id,gid:S.gid,nation:S.nat[S.pl].name,difficulty:S.diff,days:Math.floor(S.h/24)+1,provinces:S.prov.filter(p=>p.o===S.pl).length,won:!!win})}catch(e){}}
+async function sendResult(win){if(S.adm||!me||!me.nickname)return;try{await sb.from('results').insert({player:me.id,gid:S.gid,nation:S.nat[S.pl].name,difficulty:S.diff,days:Math.min(7,Math.floor(S.h/24)+1),provinces:S.prov.filter(p=>p.o===S.pl).length,won:!!win})}catch(e){}}
 async function initOnline(){contBtns();if(!SUPA.url||!SUPA.key)return;
  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
   sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){return}
@@ -699,13 +742,13 @@ let admT=-1,admTab='res',admN=1,admCat='Land',admInfo=null;
 const isOwner=()=>!!(me&&me.owner),AD=()=>S&&S.ad||{};
 async function ownerCheck(){const u=me;try{const{data,error}=await sb.rpc('is_owner');if(u)u.owner=!error&&data===true}catch(e){}}
 async function loadAdmin(){admInfo=null;try{const{data,error}=await sb.rpc('admin_info');admInfo=error?{err:1}:data}catch(e){admInfo={err:1}}if(view==='adm')sheet(true)}
-const SW=[['god','No damage','Your units take no damage and your cities can\'t be taken'],['inst','Instant build','Your units, buildings and research finish in an hour'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders']];
+const SW=[['lock','Protect my land','No AI nation can take any land you own, including land you conquer'],['god','No damage','Your units take no damage'],['inst','Instant build','Your units, buildings and research finish right away'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders']];
 function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Close">×</button>',H=t=>`<span class="badge" style="background:var(--acc);color:#1b1205">${ico('shield')}</span><h3>Admin<span class="sub">${t}</span></h3>${X}`;
  if(!isOwner())return[H('Owner only'),'<p class="tip">Only the owner can use this.</p>'];
  const n=S.nat[S.pl],B=(l,c,k='alt',d='')=>`<button class="btn ${k}" data-a="ad:${c}" ${d}>${l}</button>`;if(admT<0||!S.prov[admT])admT=capOf(S.pl);const T=S.prov[admT],P=MP[admT],own=T&&T.o===S.pl;
  let h=`<div class="tabs">${[['res','Cheats'],['city','City'],['nat','Nations'],['ply','Players']].map(([k,l])=>`<button data-a="ad:tab:${k}" class="${admTab===k?'on':''}">${l}</button>`).join('')}</div>`;
  if(admTab==='res'){
-  h+='<div class="lst">'+SW.map(([k,l,d])=>`<div class="li"><div class="g">${l}<small>${d}</small></div><button class="btn ${AD()[k]?'':'alt'}" data-a="ad:sw:${k}" aria-pressed="${!!AD()[k]}" style="min-width:60px">${AD()[k]?'On':'Off'}</button></div>`).join('')+'</div><h4>GIVE RESOURCES</h4><div class="acts" style="margin:0">'+B('+10k of everything','give:all','')+RES.map(q=>B(ico(q,'color:'+RCOL[q])+' +1k '+RL[q],'give:'+q)).join('')+'</div><h4>UNLOCK</h4><div class="acts" style="margin:0">'+B('All research','tech')+B('+5 of every missile','msl')+'</div><h4>TIME</h4><div class="acts" style="margin:0">'+B('Skip 1 day','skip:1')+B('Skip 3 days','skip:3')+'</div><p class="tip" style="margin-top:12px">A war where you use admin tools won\'t count on the leaderboard.</p>'}
+  h+='<div class="lst">'+SW.map(([k,l,d])=>`<div class="li"><div class="g">${l}<small>${d}</small></div><button class="btn ${AD()[k]?'':'alt'}" data-a="ad:sw:${k}" aria-pressed="${!!AD()[k]}" style="min-width:60px">${AD()[k]?'On':'Off'}</button></div>`).join('')+'</div><h4>GIVE RESOURCES</h4><div class="acts" style="margin:0">'+B('+10k of everything','give:all','')+RES.map(q=>B(ico(q,'color:'+RCOL[q])+' +1k '+RL[q],'give:'+q)).join('')+'</div><h4>UNLOCK</h4><div class="acts" style="margin:0">'+B('All research','tech')+B('+5 of every missile','msl')+'</div><p class="tip" style="margin-top:12px">A war where you use admin tools won\'t count on the leaderboard.</p>'}
  else if(admTab==='city'){
   h+=`<div class="li" style="border:0;padding-top:0"><span class="badge" style="background:${col(T.o)};width:34px;height:34px">${ico('city')}</span><div class="g"><b>${P.n}</b><small>${S.nat[T.o].name}${own?' (you)':''}</small></div>${B('Pick on map','pick')}</div><div class="acts" style="margin:0">${B('Take city','take','',own?'disabled':'')}${B('Max buildings','max','alt',own?'':'disabled')}${B('Repair and calm','fix','alt',own?'':'disabled')}</div><h4>ADD UNITS HERE</h4>`;
   if(!own)h+='<p class="tip">Take the city first to add units.</p>';else{
@@ -722,11 +765,10 @@ function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT
  if(c==='pick'){view=null;setTap({t:'adm',txt:'Tap any city'});return}
  if(c==='sign'){const on=!(admInfo&&admInfo.signups);sb.rpc('admin_set_signups',{open:on}).then(({error})=>{toast(error?'Could not change that':on?'New accounts are open':'New accounts are closed');loadAdmin()});return}
  if(S.over)return;S.adm=1;
- if(c==='sw'){S.ad={...AD(),[w]:AD()[w]?0:1};updVis()}
+ if(c==='sw'){S.ad={...AD(),[w]:AD()[w]?0:1};instNow();updVis()}
  else if(c==='give'){(w==='all'?RES:[w]).forEach(q=>n[q]+=w==='all'?10000:1000);toast('Resources added')}
  else if(c==='tech'){TK.forEach(k=>n.tech[k]=1);n.rs=[];toast('All research unlocked')}
  else if(c==='msl'){MK.forEach(k=>n.msl[k]+=5);toast('Missiles added')}
- else if(c==='skip'){for(let i=0;i<24*w&&!S.over;i++)tick();acc=0;toast(clock(S.h))}
  else if(c==='take'&&!own){const o=T.o;capture(admT,S.pl);invade(S.pl,o);toast(MP[admT].n+' is yours')}
  else if(c==='max'&&own){BK.forEach(k=>{if(!BLD[k].coast||MP[admT].coast)T.b[k]=BLD[k].max});T.bq=null;toast('Buildings maxed in '+MP[admT].n)}
  else if(c==='fix'&&own){T.dev=0;T.mo=100;T.sg=0;dirty=true;toast(MP[admT].n+' repaired')}
@@ -738,8 +780,8 @@ function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT
 function wireAcct(){$('acb').onclick=()=>acctView(me?me.nickname?'me':'nick':'in');$('lbb').onclick=()=>acctView('lb');
  $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out'){sb.auth.signOut();$('acct').classList.add('hide')}else acctView(c)})}
 
-function end(win){S.over=win?1:2;save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
- $('endc').innerHTML=`<h1>${win?'Victory':'Defeat'}</h1><p>${S.nat[S.pl].name} ${win?'dominates the world':'has been defeated'} after ${Math.floor(S.h/24)} days. You held ${mine} of ${S.prov.length} provinces.</p><div class="btns"><button class="big" id="again">New game</button></div>`;
+function end(win,timeUp){quiet=false;$('catch')&&$('catch').classList.add('hide');S.over=win?1:2;save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
+ $('endc').innerHTML=`<h1>${win?'Victory':'Defeat'}</h1><p>${S.nat[S.pl].name} ${timeUp?(win?'held the most provinces when the week ended':'finished number '+rankOf(S.pl)+' in the world when the week ended'):(win?'dominates the world':'has been defeated')+' after '+Math.max(1,Math.floor(S.h/24))+' days'}. You held ${mine} of ${S.prov.length} provinces.</p><div class="btns"><button class="big" id="again">New game</button></div>`;
  $('end').classList.remove('hide');$('again').onclick=()=>{$('end').classList.add('hide');try{localStorage.removeItem('iron-meridian-ww2')}catch(e){}openMenu()}}
 
 // ---------- rendering ----------
@@ -772,9 +814,10 @@ function badge(x,y,a,on,s){const col0=col(a.o);
  const n=cnt(a);if(n>1){c.font='700 10px Inter,sans-serif';const t=String(n),tw=Math.max(14,c.measureText(t).width+7);c.fillStyle='#0c151c';rr(x+s/2-tw+5,y+s/2-7,tw,13,6);c.fill();c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;c.stroke();c.fillStyle='#fff';c.fillText(t,x+s/2-tw/2+5,y+s/2-.3)}
  const h=health(a);c.fillStyle='#0a1218';c.fillRect(x-s/2,y-s/2-6,s,3.5);c.fillStyle=h>.6?'#6fd08c':h>.3?'#f2a33a':'#e5493a';c.fillRect(x-s/2,y-s/2-6,s*h,3.5);
  if(a.pat&&a.o===S.pl){c.fillStyle='#0c151c';c.beginPath();c.arc(x-s/2+1,y+s/2-1,7,0,7);c.fill();c.strokeStyle='#78dcff';c.lineWidth=1.2;c.stroke();c.fillStyle='#78dcff';c.font='700 9px Inter,sans-serif';c.fillText('P',x-s/2+1,y+s/2-.5)}
- if(a.bt>=S.h-1){c.strokeStyle='rgba(229,73,58,.9)';c.lineWidth=2;c.beginPath();c.arc(x,y,s*.85+2*Math.sin(performance.now()/150),0,7);c.stroke()}
+ if(inFight(a)){c.strokeStyle='rgba(229,73,58,.9)';c.lineWidth=2;c.beginPath();c.arc(x,y,s*.85+2*Math.sin(performance.now()/150),0,7);c.stroke()}
  if(amode(a)==='land'&&!a.dr&&!heliOnly(a)&&!NL[nidx(a.x,a.y)])glyph('ship',x-s/2,y+s/2,12,'#bfe3ff')}
-function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=devicePixelRatio||1;if(!w||!h||!S)return;
+let busyTill=0;const wake=ms=>{busyTill=Math.max(busyTill,performance.now()+(ms||1500))};let lastDraw=0;
+function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePixelRatio||1);if(!w||!h||!S)return;
  if(cv.width!==Math.round(w*dp)||cv.height!==Math.round(h*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
  const now=performance.now();if(!OVC||(dirty&&now-lastOwnDraw>500)){renderOverlay();dirty=false;lastOwnDraw=now}
  clampV();c.setTransform(dp,0,0,dp,0,0);c.fillStyle='#071722';c.fillRect(0,0,w,h);
@@ -782,7 +825,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=devicePixelRatio||1;
  if(TEX)c.drawImage(TEX,0,0,W,H);c.drawImage(OVC,0,0,W,H);
  if(V.z>=1.8){c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=.6/V.z*1.5;c.stroke(borderPath)}
  c.setTransform(dp,0,0,dp,0,0);
- const sc=(x,y)=>[(x-V.x)*V.z,(y-V.y)*V.z],fr=S.spd&&S.started&&!S.over?Math.min(1,acc/HMS[S.spd]):0;
+ const sc=(x,y)=>[(x-V.x)*V.z,(y-V.y)*V.z],fr=S.started&&!S.over&&S.t0?Math.max(0,Math.min(1,minsDue()-minsDone())):0;
  c.textAlign='center';c.textBaseline='middle';
  if(V.z<1.7&&S.lab){for(const l of S.lab){const n=S.nat[l.o];if(!n.major&&(V.z<.9))continue;const[x,y]=sc(l.x,l.y);if(x<-200||x>w+200||y<-50||y>h+50)continue;
   const fs=Math.max(n.major?11:9,Math.min(28,Math.sqrt(l.cells)*V.z*.5));c.font=`700 ${fs}px Oswald,sans-serif`;c.lineWidth=3.5;c.strokeStyle='rgba(0,0,0,.65)';const t=n.name.toUpperCase();c.strokeText(t,x,y);c.fillStyle=n.major?'#fff':'rgba(230,235,238,.75)';c.fillText(t,x,y)}}
@@ -808,14 +851,14 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=devicePixelRatio||1;
   let s=S0;if(m==='air'&&a.st==='base'){x+=S0*.6;y-=S0*.6;s=S0*.75}
   for(const p of placed)if(Math.abs(p[0]-x)<s&&Math.abs(p[1]-y)<s){x+=s*.75;y+=s*.35}
   placed.push([x,y]);badge(x,y,a,on,s);tokens.push({id:a.id,x:x-s/2,y:y-s/2,w:s,h:s})}
- for(const m of S.ms){if(m.o!==S.pl&&!seen(m.x1,m.y1))continue;const t=Math.min(1,m.p+fr/m.dur),x=m.x0+(m.x1-m.x0)*t,y=m.y0+(m.y1-m.y0)*t-Math.sin(Math.PI*t)*Math.min(140,dist(m.x0,m.y0,m.x1,m.y1)*.25);const[X,Y]=sc(x,y);
+ for(const m of S.ms){if(m.o!==S.pl&&!seen(m.x1,m.y1))continue;const t=Math.min(1,m.p+fr/60/m.dur),x=m.x0+(m.x1-m.x0)*t,y=m.y0+(m.y1-m.y0)*t-Math.sin(Math.PI*t)*Math.min(140,dist(m.x0,m.y0,m.x1,m.y1)*.25);const[X,Y]=sc(x,y);
   glyph('missile',X,Y,14,MS[m.k].nuke?'#fff3c0':'#ffb347');const[a,b]=sc(m.x1,m.y1);c.strokeStyle='rgba(229,73,58,.6)';c.lineWidth=1;c.setLineDash([4,4]);c.beginPath();c.arc(a,b,MS[m.k].r*V.z,0,7);c.stroke();c.setLineDash([])}
  fx=fx.filter(f=>now-f.t<(f.nuke?4500:1600));for(const f of fx){const age=(now-f.t)/(f.nuke?4500:1600),[x,y]=sc(f.x,f.y),r=Math.max(8,f.r*V.z)*(.3+age);
   c.globalAlpha=1-age;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.35,f.c);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(f.nuke){c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(x,y,r*1.6,0,7);c.stroke()}c.globalAlpha=1}}
 function minZ(){return Math.min(cv.clientWidth/W,cv.clientHeight/H)}
 function clampV(){const w=cv.clientWidth,h=cv.clientHeight;V.z=Math.max(minZ(),Math.min(10,V.z));const vw=w/V.z,vh=h/V.z;
  V.x=vw>=W?(W-vw)/2:Math.max(-vw*.2,Math.min(W-vw*.8,V.x));V.y=vh>=H?(H-vh)/2:Math.max(-vh*.25,Math.min(H-vh*.75,V.y))}
-function centerOn(x,y,z){V.z=z;V.x=x-cv.clientWidth/2/z;V.y=y-cv.clientHeight*.42/z;clampV()}
+function centerOn(x,y,z){wake(400);V.z=z;V.x=x-cv.clientWidth/2/z;V.y=y-cv.clientHeight*.42/z;clampV()}
 function fit(){V.z=minZ();V.x=0;V.y=0;clampV()}
 
 // ---------- input ----------
@@ -891,9 +934,9 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
   const here=S.armies.filter(a=>(a.o===me||VIS.has(a.id))&&(provAt(a.x,a.y)===i||(amode(a)==='air'&&a.st==='base'&&a.bp===i&&!a.bc)));
   if(here.length)h+='<h4>FORCES HERE</h4><div class="lst">'+here.map(a=>armyRow(a)).join('')+'</div>';
  }else if(tab==='bld'){
-  if(p.bq)h+=`<div class="card act"><div class="row1"><span class="ib">${ico(BIC[p.bq.k])}</span><b>Building ${BLD[p.bq.k].n} ${(p.b[p.bq.k]||0)+1}</b></div><div class="meter"><i style="width:${100-100*p.bq.l/p.bq.t}%"></i></div><small>${Math.ceil(p.bq.l)} h left</small></div><div style="height:8px"></div>`;
+  if(p.bq)h+=`<div class="card act"><div class="row1"><span class="ib">${ico(BIC[p.bq.k])}</span><b>Building ${BLD[p.bq.k].n} ${(p.b[p.bq.k]||0)+1}</b></div><div class="meter"><i style="width:${100-100*p.bq.l/p.bq.t}%"></i></div><small>${tl(p.bq.l)} left</small></div><div style="height:8px"></div>`;
   h+='<div class="cards">'+BK.filter(k=>!(BLD[k].coast&&!q.coast)).map(k=>{const B=BLD[k],lv=p.b[k]||0,mx=lv>=B.max,locked=B.tech&&!n.tech[B.tech];
-   return`<div class="card ${mx?'done':''} ${locked?'lock':''}"><div class="row1"><span class="ib">${ico(BIC[k])}</span><div><b>${B.n}</b><div class="pips">${Array.from({length:B.max},(_,j)=>`<i class="${j<lv?'on':''}"></i>`).join('')}</div></div></div><small>${B.d}</small>${mx?'<small class="up">Fully built</small>':locked?`<small>Needs ${TECH[B.tech].n}</small>`:`<small>${costH(B.c[lv],n)} · ${B.t[lv]} h</small><button class="btn" data-a="b:${k}" ${!p.bq&&afford(n,B.c[lv])?'':'disabled'}>${lv?'Upgrade':'Build'}</button>`}</div>`}).join('')+'</div>';
+   return`<div class="card ${mx?'done':''} ${locked?'lock':''}"><div class="row1"><span class="ib">${ico(BIC[k])}</span><div><b>${B.n}</b><div class="pips">${Array.from({length:B.max},(_,j)=>`<i class="${j<lv?'on':''}"></i>`).join('')}</div></div></div><small>${B.d}</small>${mx?'<small class="up">Fully built</small>':locked?`<small>Needs ${TECH[B.tech].n}</small>`:`<small>${costH(B.c[lv],n)} · ${tl(B.t[lv])}</small><button class="btn" data-a="b:${k}" ${!p.bq&&afford(n,B.c[lv])?'':'disabled'}>${lv?'Upgrade':'Build'}</button>`}</div>`}).join('')+'</div>';
  }else{
   if(p.q.length)h+=queueH(i);
   h+=`<div class="tabs">${['Land','Helicopters','Air','Naval','Missiles'].map(cc=>`<button data-a="pc:${cc}" class="${pcat===cc?'on':''}">${cc}</button>`).join('')}</div>`;
@@ -902,19 +945,19 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
    const why=u.tech&&!n.tech[tk]?'Research '+u.n+' first':(!isM&&(u.c==='ship'||u.c==='sub')&&!q.coast)?'Needs a coastal city':'Needs '+BLD[u.b[0]].n+' '+u.b[1];
    const icn=isM?`<span class="ib" style="background:${col(me)}">${ico('missile')}</span>`:ub(k,me);
    const info=isM?`<small>Range ${u.rg>9000?'global':u.rg} · blast ${u.r}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${u.sp}${u.rg?' · range '+u.rg:''}${u.op?' · radius '+u.op:''}${u.para?' · paradrop '+DROP:''}${u.st?' · stealth':''}</small>`;
-   return`<div class="card ${ok?'':'lock'}"><div class="row1">${icn}<b>${u.n}</b></div>${info}${ok?`<small>${costH(cst,n)} · ${u.t} h</small><button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6?'':'disabled'}>Mobilize</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>';
+   return`<div class="card ${ok?'':'lock'}"><div class="row1">${icn}<b>${u.n}</b></div>${info}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small><button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6?'':'disabled'}>Mobilize</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>';
  }
  return[head,h]}
-function queueH(i){const p=S.prov[i];return'<h4>PRODUCTION QUEUE</h4><div class="lst">'+p.q.map((x,j)=>{const u=(x.m?MS:U)[x.k];return`<div class="li"><span class="ib" style="background:${col(p.o)};width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:#fff">${ico(x.m?'missile':u.ic)}</span><div class="g">${u.n}<small>${j?'Waiting':Math.ceil(x.l/(1+(p.b.ind||0)*.25))+' h left'}</small>${j?'':`<div class="meter"><i style="width:${100-100*Math.max(0,x.l)/x.t}%"></i></div>`}</div></div>`}).join('')+'</div>'}
+function queueH(i){const p=S.prov[i];return'<h4>PRODUCTION QUEUE</h4><div class="lst">'+p.q.map((x,j)=>{const u=(x.m?MS:U)[x.k];return`<div class="li"><span class="ib" style="background:${col(p.o)};width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:#fff">${ico(x.m?'missile':u.ic)}</span><div class="g">${u.n}<small>${j?'Waiting':tl(x.l)+' left'}</small>${j?'':`<div class="meter"><i style="width:${100-100*Math.max(0,x.l)/x.t}%"></i></div>`}</div></div>`}).join('')+'</div>'}
 function armyRow(a){const m=amode(a),p=provAt(a.x,a.y);
  return`<div class="li"><span class="badge" style="background:${col(a.o)};width:34px;height:34px">${ico(U[lead(a)].ic)}</span><div class="g">${a.o===S.pl?'':S.nat[a.o].name+' · '}${m==='air'?'Air wing':m==='sea'?'Fleet':'Army'} · ${cnt(a)} units<small>${statusOf(a)}</small><div class="hb"><i style="width:${health(a)*100}%"></i></div></div>${a.o===S.pl?`<button class="btn alt" data-a="sa:${a.id}">Select</button>`:''}</div>`}
-function statusOf(a){const m=amode(a);if(a.pat&&m==='air')return a.st==='base'?(S.nat[a.o].fuel<=0?'Patrol waiting for fuel':'Refuelling, then back on patrol'):a.st==='out'?'Flying to patrol':a.st==='back'?'Going back to refuel':a.ch?'On patrol · attacking':'On patrol · refuels in '+a.pt+' h';
- if(a.pat&&!a.dr)return a.pw?'Patrol waiting for fuel':(a.ch?'On patrol · attacking':'On patrol')+(a.bt>=S.h-1?' · in combat':'');
- if(m==='air')return{base:'At base: '+(a.bc?'carrier':MP[a.bp]?.n),out:'Flying to mission',pat:'Patrolling · '+a.pt+' h left',back:'Returning to base'}[a.st]||'';
+function statusOf(a){const m=amode(a);if(a.pat&&m==='air')return a.st==='base'?(S.nat[a.o].fuel<=0?'Patrol waiting for fuel':'Refuelling, then back on patrol'):a.st==='out'?'Flying to patrol':a.st==='back'?'Going back to refuel':a.ch?'On patrol · attacking':'On patrol · refuels in '+Math.ceil(a.pt)+' h';
+ if(a.pat&&!a.dr)return a.pw?'Patrol waiting for fuel':(a.ch?'On patrol · attacking':'On patrol')+(inFight(a)?' · in combat':'');
+ if(m==='air')return{base:'At base: '+(a.bc?'carrier':MP[a.bp]?.n),out:'Flying to mission',pat:'Patrolling · '+Math.ceil(a.pt)+' h left',back:'Returning to base'}[a.st]||'';
  if(a.dr){const p=provAt(a.dr.x,a.dr.y);return'Paradropping on '+(p>=0?MP[p].n:'target')+' · ~'+Math.max(1,Math.ceil(dist(a.x,a.y,a.dr.x,a.dr.y)/DROPV))+' h'}
  let st;if(a.path.length){const[tx,ty]=a.path[a.path.length-1];let d=dist(a.x,a.y,a.path[0][0],a.path[0][1]);for(let i=1;i<a.path.length;i++)d+=dist(...a.path[i-1],...a.path[i]);const p=provAt(tx,ty);st=`Moving${p>=0?' to '+MP[p].n:''} · ~${Math.max(1,Math.ceil(d/spd(a)))} h`}
  else{const p=provAt(a.x,a.y);st=(p>=0?'Holding at '+MP[p].n:'Holding at sea')+(m==='land'&&!heliOnly(a)&&!NL[nidx(a.x,a.y)]?' · embarked':'')}
- if(a.bt>=S.h-1)st+=' · in combat';return st}
+ if(inFight(a))st+=' · in combat';return st}
 function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);
  const head=`<span class="badge" style="background:${col(a.o)}">${ico(U[lead(a)].ic)}</span><h3>${own?'Your ':S.nat[a.o].name+' '}${m==='air'?'air wing':m==='sea'?'fleet':'army'}<span class="sub">${statusOf(a)}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`;
  let at={s:0,a:0,air:0,sea:0},df={s:0,a:0,air:0,sea:0};for(const k in a.u){const u=U[k],n=a.u[k];at.s+=(u.d.s||0)*n;at.a+=(u.d.a||0)*n;at.air+=Math.max(u.d.h||0,u.d.j||0)*n;at.sea+=Math.max(u.d.n||0,u.d.u||0)*n;df.s+=(u.df.s||0)*n;df.a+=(u.df.a||0)*n;df.air+=Math.max(u.df.h||0,u.df.j||0)*n;df.sea+=Math.max(u.df.n||0,u.df.u||0)*n}
@@ -929,12 +972,12 @@ function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);
   if(ml.size){const n=S.nat[S.pl];h+='<h4>LAUNCH MISSILE</h4><div class="cards">'+[...ml].map(k=>`<div class="card"><div class="row1"><span class="ib" style="background:var(--red)">${ico('missile')}</span><b>${MS[k].n}</b></div><small>${n.msl[k]} in stock · range ${MS[k].rg}</small><button class="btn red" data-a="fire:${k}" ${n.msl[k]>0?'':'disabled'}>Aim</button></div>`).join('')+'</div>'}}
  return[head,h]}
 function resSheet(){const n=S.nat[S.pl],day=dayNow();
- let h=`<div class="lst">${[0,1].map(j=>{const r=n.rs[j];return r?`<div class="li"><span class="badge" style="background:var(--pan3)">${ico(TECH[r.k].cat==='Doctrine'?'flask':r.k.startsWith('m_')?'missile':U[r.k.slice(2)]?.ic||'flask')}</span><div class="g">${TECH[r.k].n}<small>${r.l} h left</small><div class="meter"><i style="width:${100-100*r.l/r.t}%"></i></div></div></div>`:`<div class="li"><span class="badge" style="background:var(--pan2);color:var(--mut)">${ico('flask')}</span><div class="g">Research slot free<small>Pick a project below</small></div></div>`}).join('')}</div>`;
+ let h=`<div class="lst">${[0,1].map(j=>{const r=n.rs[j];return r?`<div class="li"><span class="badge" style="background:var(--pan3)">${ico(TECH[r.k].cat==='Doctrine'?'flask':r.k.startsWith('m_')?'missile':U[r.k.slice(2)]?.ic||'flask')}</span><div class="g">${TECH[r.k].n}<small>${tl(r.l)} left</small><div class="meter"><i style="width:${100-100*r.l/r.t}%"></i></div></div></div>`:`<div class="li"><span class="badge" style="background:var(--pan2);color:var(--mut)">${ico('flask')}</span><div class="g">Research slot free<small>Pick a project below</small></div></div>`}).join('')}</div>`;
  h+=`<div class="tabs" style="margin-top:10px">${['Land','Helicopters','Air','Naval','Missiles','Doctrine'].map(cc=>`<button data-a="rc:${cc}" class="${rcat===cc?'on':''}">${cc}</button>`).join('')}</div><div class="tiers">`;
  for(let t=1;t<=4;t++){const ks=TK.filter(k=>TECH[k].cat===rcat&&TECH[k].tier===t);if(!ks.length)continue;
   h+=`<div class="tier"><header>Tier ${['','I','II','III','IV'][t]}<small>${day>=TDAY[t]?'available':'unlocks day '+TDAY[t]}</small></header>`+ks.map(k=>{const T=TECH[k],done=n.tech[k],on=n.rs.some(r=>r.k===k),lock=(T.req&&!n.tech[T.req])||day<TDAY[t];
    const uk=k.slice(2),icn=k.startsWith('u_')?U[uk].ic:k.startsWith('m_')?'missile':'flask';
-   return`<div class="card ${done?'done':on?'act':lock?'lock':''}"><div class="row1"><span class="ib" style="background:${done?'#2f6b45':col(S.pl)}">${ico(icn)}</span><b>${T.n}</b></div>${k.startsWith('u_')?stTable(U[uk]):''}<small>${T.d}${T.req&&!n.tech[T.req]?' · needs '+TECH[T.req].n:''}</small>${done?'<small class="up">Researched</small>':on?'<small>In progress</small>':`<small>${costH(T.c,n)} · ${T.t} h</small><button class="btn" data-a="rs:${k}" ${!lock&&n.rs.length<2&&afford(n,T.c)?'':'disabled'}>Research</button>`}</div>`}).join('')+'</div>'}
+   return`<div class="card ${done?'done':on?'act':lock?'lock':''}"><div class="row1"><span class="ib" style="background:${done?'#2f6b45':col(S.pl)}">${ico(icn)}</span><b>${T.n}</b></div>${k.startsWith('u_')?stTable(U[uk]):''}<small>${T.d}${T.req&&!n.tech[T.req]?' · needs '+TECH[T.req].n:''}</small>${done?'<small class="up">Researched</small>':on?'<small>In progress</small>':`<small>${costH(T.c,n)} · ${tl(T.t)}</small><button class="btn" data-a="rs:${k}" ${!lock&&n.rs.length<2&&afford(n,T.c)?'':'disabled'}>Research</button>`}</div>`}).join('')+'</div>'}
  return[`<span class="badge" style="background:var(--pan3)">${ico('flask')}</span><h3>Research<span class="sub">Day ${day} · 2 slots · new tiers unlock over time</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h+'</div>']}
 function prodSheet(){const me=S.pl;const L=S.prov.map((p,i)=>[p,i]).filter(([p])=>p.o===me).sort((a,b)=>(b[0].cap-a[0].cap)||(BK.reduce((s,k)=>s+(b[0].b[k]||0),0)-BK.reduce((s,k)=>s+(a[0].b[k]||0),0))||MP[b[1]].pop-MP[a[1]].pop);
  const h='<p class="tip">Your cities. Cities with an army, air or naval base can mobilize units.</p><div class="lst">'+L.slice(0,80).map(([p,i])=>`<div class="li"><span class="badge" style="background:${col(me)};width:34px;height:34px">${ico(p.cap?'star':'city')}</span><div class="g">${MP[i].n}<small>${BK.filter(k=>p.b[k]).map(k=>BLD[k].n.split(' ')[0]+' '+p.b[k]).join(' · ')||'No buildings'}${p.q.length?' · building '+(p.q[0].m?MS:U)[p.q[0].k].n:''}${p.bq?' · constructing':''}</small></div><button class="btn alt" data-a="op:${i}">Open</button></div>`).join('')+'</div>';
@@ -968,7 +1011,7 @@ function menuOn(){document.querySelectorAll('#lmenu button').forEach(b=>b.classL
 function topbar(){if(!S||!S.started)return;const n=S.nat[S.pl];$('flag').style.background=n.col;
  const t=RES.map(r=>{const i=n.inc?.[r]||0;return`<span class="chip"${n[r]<=0&&i<0?' style="border-color:var(--red);background:#4a1c18"':''}>${ico(r,`color:${RCOL[r]};width:18px;height:18px`)}<div>${fmt(n[r])}<small class="${i<0?'dn':'up'}">${i<0?'−':'+'}${Math.abs(i)<10?Math.abs(i).toFixed(1):Math.round(Math.abs(i))}</small></div></span>`}).join('');
  if(t!==prevTop){$('res').innerHTML=t;prevTop=t}
- $('clock').innerHTML=`DAY ${dayNow()}<small>${String(S.h%24).padStart(2,'0')}:00</small>`;
+ $('clock').innerHTML=`DAY ${Math.min(dayNow(),Math.ceil(S.endH/24))}<small>${leftT()}</small>`;
  document.querySelectorAll('#rmenu button').forEach(b=>b.classList.toggle('on',b.dataset.s===String(S.spd)))}
 function ui(force){topbar();sheet(force)}
 
@@ -1002,20 +1045,31 @@ function wireUI(){
    else if(a==='stop'){cur.path=[];delete cur.pat}
    else if(a==='drop'){view=null;centerOn(cur.x,cur.y,Math.max(minZ(),Math.min(cv.clientWidth,cv.clientHeight)/(DROP*2.2)));setTap({t:'drop',a:cur.id,x:cur.x,y:cur.y,rg:DROP,txt:'Tap a city to drop on ('+cur.u.abn*DROPF+' fuel)'})}
    else if(a==='join'){const pv=S.armies.find(q=>q.id===prevSel),q=pv&&joinPt(pv,cur);if(q&&order(pv,q[0],q[1])){delete pv.pat;const p=provAt(q[0],q[1]);toast('Moving'+(p>=0?' to '+MP[p].n:''));sel={t:'a',id:pv.id};prevSel=0}}}
-  sheet(true)});
- $('rmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;if(b.dataset.s==='menu'){setTap(null);if(!S.over){save();cloudSave(true)}sel=null;view=null;openMenu()}else if(b.dataset.s==='adm'){view=view==='adm'?null:'adm';if(sel&&sel.t==='p')admT=sel.i;sheet(true)}else if(b.dataset.s==='fit')fit();else if(b.dataset.s==='full'){const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}else{S.spd=+b.dataset.s;acc=0}topbar()});
+  instNow();sheet(true)});
+ $('rmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;if(b.dataset.s==='menu'){setTap(null);if(!S.over){save();cloudSave(true)}sel=null;view=null;openMenu()}else if(b.dataset.s==='adm'){view=view==='adm'?null:'adm';if(sel&&sel.t==='p')admT=sel.i;sheet(true)}else if(b.dataset.s==='fit')fit();else if(b.dataset.s==='full'){const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}topbar()});
  $('bancx').onclick=()=>{setTap(null)};
  $('nats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickNation(b.dataset.n)});
  $('doc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDoc=b.dataset.d;document.querySelectorAll('#doc button').forEach(x=>x.classList.toggle('on',x===b));$('docd').textContent=DOC[menuDoc]});
  $('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDiff=+b.dataset.d;document.querySelectorAll('#diff button').forEach(x=>x.classList.toggle('on',x===b))});
- $('go').onclick=async()=>{if(me&&me.nickname&&!cloudOk){$('go').disabled=true;const ok=await refreshCloud();$('go').disabled=false;if(!ok){toast('Could not check your account save. Try again');return}}if(theSave()){contBtns();return}newGame(menuPick,menuDoc,menuDiff);S.started=1;S.spd=1;setCaps();updVis();log(`World war begins. ${S.nat[S.pl].name} mobilizes under a ${{W:'Western',E:'European',R:'Eastern'}[menuDoc]} doctrine.`);
-  startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);toast('Tap your capital to mobilize. Tap a unit, then a city, to move.');save();cloudSave(true);ui(true)};
+ $('go').onclick=async()=>{if(me&&me.nickname&&!cloudOk){$('go').disabled=true;const ok=await refreshCloud();$('go').disabled=false;if(!ok){toast('Could not check your account save. Try again');return}}if(theSave()){contBtns();return}newGame(menuPick,menuDoc,menuDiff);S.started=1;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();log(`World war begins. ${S.nat[S.pl].name} mobilizes under a ${{W:'Western',E:'European',R:'Eastern'}[menuDoc]} doctrine.`);
+  startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);toast('This war lasts one real week and keeps going while you are away. Tap your capital to mobilize.');save();cloudSave(true);ui(true)};
  $('cont').onclick=continueSave;$('delb').onclick=deleteSave;
  wireAcct();
 }
 // installed app: works offline, own icon, no browser bars
 const APP=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone;
-function wireApp(){if(document.fullscreenEnabled&&!APP)document.querySelector('[data-s=full]').classList.remove('hide');
+for(const e of['pointerdown','pointermove','wheel','keydown'])addEventListener(e,()=>wake(),{passive:true});
+for(const e of['resize','orientationchange'])addEventListener(e,()=>{lastDraw=0;wake(600)});
+for(const e of['gesturestart','gesturechange'])document.addEventListener(e,x=>x.preventDefault());
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+// keyboard: arrows or WASD move, + and - zoom, Esc closes, P patrols
+addEventListener('keydown',e=>{if(!S||!S.started||S.over||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;const k=e.key.toLowerCase(),d=90/V.z;
+ const mv={arrowleft:[-d,0],a:[-d,0],arrowright:[d,0],d:[d,0],arrowup:[0,-d],w:[0,-d],arrowdown:[0,d],s:[0,d]}[k];if(mv){V.x+=mv[0];V.y+=mv[1];clampV();e.preventDefault();return}
+ if(k==='+'||k==='='||k==='-'){const cx=V.x+cv.clientWidth/2/V.z,cy=V.y+cv.clientHeight/2/V.z;V.z=Math.max(minZ(),Math.min(10,V.z*(k==='-'?1/1.25:1.25)));V.x=cx-cv.clientWidth/2/V.z;V.y=cy-cv.clientHeight/2/V.z;clampV()}
+ else if(k==='escape'){if(tapMode)setTap(null);else{sel=null;view=null;sheet(true)}}
+ else if(k==='p'){const b=document.querySelector('#sbody [data-a=pat]');if(b)b.click()}});
+function wireApp(){
+ if(!APP&&/iP(hone|ad|od)/.test(navigator.userAgent)&&/^https?:$/.test(location.protocol)){$('iosn').classList.remove('hide')}if(document.fullscreenEnabled&&!APP)document.querySelector('[data-s=full]').classList.remove('hide');
  let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').classList.remove('hide')});addEventListener('appinstalled',()=>$('inst').classList.add('hide'));
  $('inst').onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('inst').classList.add('hide')};
  if(/^https?:$/.test(location.protocol)&&navigator.serviceWorker&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{})}
@@ -1029,10 +1083,10 @@ function openMenu(){newGame(menuPick,menuDoc,menuDiff);setCaps();NCOL=null;dirty
  contBtns();if(me)refreshCloud()}
 function pickNation(a2){menuPick=a2;document.querySelectorAll('#nats button').forEach(b=>b.classList.toggle('on',b.dataset.n===a2));
  const k=S.nat.findIndex(n=>n.a2===a2);const cp=S.prov.findIndex(p=>p.o===k&&p.cap);if(cp>=0)requestAnimationFrame(()=>{const mob=innerWidth<700;centerOn(MP[cp].x,MP[cp].y+(mob?120/1.4:0),1.4)})}
-function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
-function loop(t){const dt=Math.min(250,t-(last||t));last=t;
- if(S&&S.started&&!S.over&&S.spd){acc+=dt;let k=0;while(acc>=HMS[S.spd]&&k<4){acc-=HMS[S.spd];tick();k++}if(k===4)acc=0}
- if(S)draw();if(t-lastUi>400){ui();lastUi=t}requestAnimationFrame(loop)}
+function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;delete S.spd;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
+function loop(t){last=t;
+ if(S&&S.started&&!S.over)runClock();
+ if(S&&(t<busyTill||fx.length||t-lastDraw>66)){lastDraw=t;draw()}if(t-lastUi>400){ui();lastUi=t}requestAnimationFrame(loop)}
 async function boot(hd){
  try{initMap(JSON.parse($('mapd').textContent))}catch(e){$('load').textContent='The map could not be read. Download the game file again.';return}
  wireUI();TEX=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=$('texd').textContent.trim()});$('load').remove();initOnline();
