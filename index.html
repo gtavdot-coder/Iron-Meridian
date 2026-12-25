@@ -1092,11 +1092,13 @@ const REARM=1/SPEED,LOAD=4,flies=a=>amode(a)==='air'||heliOnly(a);
 function goHome(a){a.st='back';delete a.left;const[bx,by]=basePos(a),d=dist(a.x,a.y,bx,by),k=d?Math.min(1,PR(a)/d):0;a.x+=(bx-a.x)*k;a.y+=(by-a.y)*k;a.px=a.x;a.py=a.y}
 const atBase=a=>{a.st='base';a.rf=a.em?ADo(a.o).inst?0:REARM:a.pat?PFUEL:0};
 function struck(a,b){a.em=1;delete a.ho;const air=amode(a)==='air',L=!air&&a.path.length&&!a.pat&&!a.tg?a.path[a.path.length-1]:null;
- if(a.pat)a.ch=0;else a.bk=a.tg===b.id?{x:a.x,y:a.y,id:b.id}:L?{x:L[0],y:L[1]}:{x:a.x,y:a.y};
+ if(a.pat)a.ch=0;else a.bk=a.tg===b.id?{x:a.x,y:a.y,id:b.id,lx:b.x,ly:b.y}:L?{x:L[0],y:L[1]}:{x:a.x,y:a.y};
  delete a.tg;delete a.go;if(air)goHome(a);else{a.path=[];delete a.rf}}
 // weapons are loaded again: back out
-function backOut(a){const k=a.bk,air=amode(a)==='air';delete a.em;delete a.rf;delete a.bk;if(!k||a.pat)return;const b=k.id&&byId(k.id),in_=q=>!air||dist(...basePos(a),q.x,q.y)<=opRange(a),t=b&&cnt(b)&&hostile(a.o,b.o)&&canSpot(a.o,b)&&in_(b)?b:null,q=t||k;
- if(t)a.tg=t.id;if(air){if(!in_(q)){if(who(a.o))toast('Your '+gname(a)+' cannot reach the last target from this base',a.o);return}a.st='out';a.tx=q.x;a.ty=q.y;a.pt=0}
+function backOut(a){const k=a.bk,air=amode(a)==='air';delete a.em;delete a.rf;delete a.bk;if(!k||a.pat)return;const b=k.id&&byId(k.id),in_=q=>!air||dist(...basePos(a),q.x,q.y)<=opRange(a),t=b&&cnt(b)&&hostile(a.o,b.o)&&canSpot(a.o,b)&&in_(b)?b:null,
+  // helicopters whose target is out of sight look for it where they last hit it
+  hunt=!t&&!air&&b&&cnt(b)&&hostile(a.o,b.o)&&k.lx!=null,q=t||(hunt?{x:k.lx,y:k.ly}:k);
+ if(t||hunt)a.tg=b.id;if(air){if(!in_(q)){if(who(a.o))toast('Your '+gname(a)+' cannot reach the last target from this base',a.o);return}a.st='out';a.tx=q.x;a.ty=q.y;a.pt=0}
  else if(dist(a.x,a.y,q.x,q.y)>1){const p=routeFor(a,q.x,q.y,20000);if(p)a.path=p}}
 // where a helicopter group rearms: the carrier it belongs to, or else the city it left from. When that one is lost or further off than planes ever fly, the closest own city
 const HELIR=75;
