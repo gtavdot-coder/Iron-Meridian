@@ -2,7 +2,7 @@ import * as T from 'three';import {RoomEnvironment} from 'three/examples/jsm/env
 const W=960,H=720;const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setClearColor(0,0);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.25;document.body.append(r.domElement);
 const env=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;
 const VIEW={air:[.75,1.5,1],ground:[1,.62,1.25],sea:[1.3,.78,.98]};
-const AIR=new Set('uav asf sf nsf awacs bmb stf stb npa ojet c17 f22 f35'.split(' ')),SEA=new Set('corv frig dest cru carr asub bsub onav'.split(' '));
+const AIR=new Set('uav asf sf nsf awacs bmb stf stb npa ojet c17 f22 f35'.split(' ')),SEA=new Set('corv frig dest cru carr asub bsub onav tshp'.split(' '));
 window.keys=Object.keys(U);
 window.TOP='ahel ashel uav asf sf nsf awacs bmb stf stb gun npa ohel ojet c17 f22 f35'.split(' ');
 window.shot=(k,top)=>{const s=new T.Scene();s.environment=env;s.environmentIntensity=.55;const u=U[k]();const g=new T.Group();g.add(u);if(AIR.has(k)&&!top)g.rotation.x=.12;if(k.startsWith('m_'))g.rotation.z=.5;s.add(g);g.updateMatrixWorld(true);

@@ -14,3 +14,10 @@ Then run `offshore.py`: it takes lanes that touch land off it. Raise LANEV in `i
 When the pictures change, raise `MAPV` in `index.html` and the same number in `sw.js`, so players get the new ones.
 
 Sources: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (CC BY 4.0), land cover and Sentinel-2 yearly composite; Terrain Tiles on AWS (USGS, NOAA and others); Natural Earth.
+
+## Roads and water
+
+Roads keep off lakes and the sea, and `fords` in the map data lists where each road crosses a river: road number, then distances along it.
+After `tools/make_roads.py`, copy `reroute.cpp` and `dryroads1.py` to `dryroads3.py` outside the repository with Natural Earth's 10m land, minor islands, lakes and
+rivers GeoJSON files, build `g++ -O3 -std=c++17 reroute.cpp -o re`, and run `dryroads1.py`, `dryroads2.py` and `dryroads3.py 6 write` (6 is the smallest river rank used).
+Change the paths at the top of the files to match your folders. Raise ROADV in `index.html` after any road change, so troops in running wars take the new roads.
