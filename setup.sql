@@ -292,11 +292,21 @@ create or replace function public.net_friends(x uuid, y uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.friends where ok and ((a = x and b = y) or (a = y and b = x)))
 $$;
--- the lobby or war a player is in now
+-- a player can be in up to 3 lobbies and running wars at once. This is the newest one
 create or replace function public.net_war(u uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
   select w.id from public.war_players p join public.wars w on w.id = p.war
   where p.player = u and not p.gone and w.status <> 'over' order by w.created_at desc limit 1
+$$;
+create or replace function public.net_count(u uuid) returns bigint
+language sql stable security definer set search_path = '' as $$
+  select count(*) from public.war_players p join public.wars w on w.id = p.war where p.player = u and not p.gone and w.status <> 'over'
+$$;
+-- the game a call is about: g when the player is in it, or the newest one when the page did not say which
+create or replace function public.net_in(u uuid, g uuid) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select case when g is null then public.net_war(u) else (select w.id from public.war_players p join public.wars w on w.id = p.war
+    where w.id = g and p.player = u and not p.gone and w.status <> 'over') end
 $$;
 
 -- everything the friends screen and the badge need, in one go
@@ -324,7 +334,12 @@ declare u uuid := public.net_me(); r json; begin
       from public.war_invites i join public.wars w on w.id = i.war join public.players p on p.id = i.by
       where i.player = u and w.status = 'lobby'),
     'war', (select json_build_object('id', w.id, 'status', w.status, 'a2', q.a2) from public.wars w join public.war_players q on q.war = w.id and q.player = u
-      where not q.gone and (w.status <> 'over' or w.ended_at > now() - interval '7 days') order by w.status = 'over', w.created_at desc limit 1)
+      where not q.gone and (w.status <> 'over' or w.ended_at > now() - interval '7 days') order by w.status = 'over', w.created_at desc limit 1),
+    'wars', (select coalesce(json_agg(json_build_object('id', x.id, 'status', x.status, 'code', x.code, 'a2', x.a2, 'left', extract(epoch from x.start_at - now()), 'host', x.host = u,
+        'names', (select coalesce(json_agg(p.nickname order by z.joined), '[]') from public.war_players z join public.players p on p.id = z.player where z.war = x.id and z.player <> u and not z.gone))
+        order by x.status = 'over', x.created_at), '[]') from (
+      select w.*, q.a2 from public.wars w join public.war_players q on q.war = w.id and q.player = u
+      where not q.gone and (w.status <> 'over' or w.ended_at > now() - interval '7 days') order by w.status = 'over', w.created_at desc limit 6) x)
   ) into r;
   return r;
 end $$;
@@ -388,9 +403,11 @@ declare u uuid := public.net_me(); t text := btrim(message); begin
 end $$;
 
 -- ---------- lobbies: up to 10 players, one country each ----------
-create or replace function public.lobby_get() returns json
+-- game: which of the player's games, see net_in
+drop function if exists public.lobby_get(), public.lobby_make(), public.lobby_join(text), public.lobby_pick(text, text), public.lobby_timer(numeric), public.lobby_level(int), public.lobby_kick(uuid), public.lobby_invite(uuid);
+create or replace function public.lobby_get(game uuid default null) returns json
 language plpgsql security definer set search_path = '' as $$
-declare u uuid := public.net_me(); w uuid := public.net_war(u); r json; begin
+declare u uuid := public.net_me(); w uuid := public.net_in(u, game); r json; begin
   if w is null then return null; end if;
   update public.war_players set seen = now() where war = w and player = u;
   update public.social set seen = now() where player = u;
@@ -403,56 +420,56 @@ declare u uuid := public.net_me(); w uuid := public.net_war(u); r json; begin
   into r from public.wars g where g.id = w;
   return r;
 end $$;
-create or replace function public.lobby_make() returns void
+create or replace function public.lobby_make() returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := public.net_me(); w uuid; begin
   perform pg_advisory_xact_lock(hashtext('war' || u::text));
-  if public.net_war(u) is not null then raise exception 'You are already in an online game' using errcode = 'P0001'; end if;
+  if public.net_count(u) >= 3 then raise exception 'You are in 3 online games already. Leave one first' using errcode = 'P0001'; end if;
   if (select count(*) from public.wars where host = u and created_at > now() - interval '1 hour') >= 20 then raise exception 'Too many new games. Try again later' using errcode = 'P0001'; end if;
   insert into public.wars (code, host) values (public.net_code(6), u) returning id into w;
-  insert into public.war_players (war, player) values (w, u);
+  insert into public.war_players (war, player) values (w, u); return w;
 end $$;
-create or replace function public.lobby_join(game_code text) returns void
+create or replace function public.lobby_join(game_code text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := public.net_me(); g public.wars; begin
   perform pg_advisory_xact_lock(hashtext('war' || u::text));
   select * into g from public.wars where code = upper(regexp_replace(game_code, '[^A-Za-z0-9]', '', 'g')) for update;
   if g.id is null or g.status = 'over' then raise exception 'No game has that code' using errcode = 'P0001'; end if;
-  if public.net_war(u) = g.id then return; end if;
-  if public.net_war(u) is not null then raise exception 'You are already in an online game. Leave it first' using errcode = 'P0001'; end if;
+  if public.net_in(u, g.id) is not null then return g.id; end if;
+  if public.net_count(u) >= 3 then raise exception 'You are in 3 online games already. Leave one first' using errcode = 'P0001'; end if;
   if g.status <> 'lobby' then raise exception 'That war has already started' using errcode = 'P0001'; end if;
   if exists (select 1 from public.blocks where a = g.host and b = u) then raise exception 'No game has that code' using errcode = 'P0001'; end if;
   if (select count(*) from public.war_players where war = g.id) >= 10 then raise exception 'That game is full (10 players)' using errcode = 'P0001'; end if;
   insert into public.war_players (war, player) values (g.id, u);
-  delete from public.war_invites where war = g.id and player = u;
+  delete from public.war_invites where war = g.id and player = u; return g.id;
 end $$;
-create or replace function public.lobby_pick(nation text, doctrine text) returns void
+create or replace function public.lobby_pick(nation text, doctrine text, game uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := public.net_me(); begin
   update public.war_players p set a2 = nation, doc = doctrine from public.wars w
-    where w.id = p.war and w.status = 'lobby' and p.player = u and not p.gone;
+    where w.id = p.war and w.status = 'lobby' and p.player = u and not p.gone and w.id = public.net_in(u, game);
 exception when unique_violation then raise exception 'Another player just took that country' using errcode = 'P0001';
 end $$;
 -- the host's buttons. minutes: 0 starts now, null stops the countdown
-create or replace function public.lobby_timer(minutes numeric) returns void
+create or replace function public.lobby_timer(minutes numeric, game uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := public.net_me(); begin
   if minutes < 0 or minutes > 1440 then raise exception 'Pick up to 24 hours' using errcode = 'P0001'; end if;
-  update public.wars set start_at = now() + minutes * interval '1 minute' where host = u and status = 'lobby' and id = public.net_war(u);
+  update public.wars set start_at = now() + minutes * interval '1 minute' where host = u and status = 'lobby' and id = public.net_in(u, game);
 end $$;
-create or replace function public.lobby_level(level int) returns void
+create or replace function public.lobby_level(level int, game uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := public.net_me(); begin
-  update public.wars set diff = level where host = u and status = 'lobby' and id = public.net_war(u);
+  update public.wars set diff = level where host = u and status = 'lobby' and id = public.net_in(u, game);
 end $$;
-create or replace function public.lobby_kick(who uuid) returns void
+create or replace function public.lobby_kick(who uuid, game uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := public.net_me(); begin
-  delete from public.war_players p using public.wars w where w.id = p.war and w.host = u and w.status = 'lobby' and p.player = who and who <> u;
+  delete from public.war_players p using public.wars w where w.id = p.war and w.host = u and w.status = 'lobby' and p.player = who and who <> u and w.id = public.net_in(u, game);
 end $$;
-create or replace function public.lobby_invite(friend uuid) returns uuid
+create or replace function public.lobby_invite(friend uuid, game uuid default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare u uuid := public.net_me(); w uuid := public.net_war(u); begin
+declare u uuid := public.net_me(); w uuid := public.net_in(u, game); begin
   if not public.net_friends(u, friend) then raise exception 'You can only invite friends' using errcode = 'P0001'; end if;
   if not exists (select 1 from public.wars where id = w and status = 'lobby') then raise exception 'Create a game first' using errcode = 'P0001'; end if;
   if exists (select 1 from public.war_players where war = w and player = friend) then return w; end if;
@@ -499,8 +516,7 @@ declare g uuid; begin
   if exists (select 1 from public.game_owner where player = who) then raise exception 'That is you' using errcode = 'P0001'; end if;
   if hours = 0 then delete from public.bans where player = who; return; end if;
   insert into public.bans (player, until) values (who, now() + hours * interval '1 hour') on conflict (player) do update set until = excluded.until, at = now();
-  g := public.net_war(who);
-  if exists (select 1 from public.wars where id = g and status = 'lobby') then perform public.net_out(who, g); end if;
+  for g in select w.id from public.wars w join public.war_players p on p.war = w.id where p.player = who and w.status = 'lobby' loop perform public.net_out(who, g); end loop;
 end $$;
 
 -- ---------- for the "war" Edge Function only ----------
