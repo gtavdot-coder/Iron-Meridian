@@ -460,6 +460,9 @@ function mkNations(){
  return COUNTRY.map((c,i)=>{const m=MAJ[c.a2];const h=hash(i*7+3);
   return{name:m?m[0]:c.n,a2:c.a2,col:m?m[1]:`hsl(${Math.round(h*360)},${12+Math.round(hash(i)*14)}%,${44+Math.round(hash(i*3)*16)}%)`,major:!!m,alive:1,
    money:1500,sup:800,comp:500,fuel:500,elec:300,rare:200,man:300,tech:{},rs:[],msl:{cm:0,bm:0,chem:0,nbm:0,icbm:0},inc:{},doc:['W','E','R'][Math.floor(h*3)]}})}
+// Half of a nation's cities, the capital and the biggest ones, start the war with troops in them. GARR: what the cities of a major power get, in turn
+const GARR=[{minf:2,natg:1},{minf:2,recon:1},{minf:2,natg:1},{minf:1,natg:1,maa:1}];
+const halfOf=(mine,cap)=>[cap,...mine.filter(p=>p!==cap).sort((a,b)=>b.pop-a.pop)].slice(0,Math.ceil(mine.length/2));
 function newGame(pick,doc,diff){
  const nat=mkNations();
  const prov=MP.map((p,i)=>{const res=siteOf(i);
@@ -476,7 +479,8 @@ function newGame(pick,doc,diff){
    const ag=add(k,cap.x,cap.y,{asf:2});ag.st='base';ag.bp=cap.i;{const dr=add(k,cap.x,cap.y,{uav:1});dr.st='base';dr.bp=cap.i}
    if(port)add(k,port.port[0],port.port[1],{corv:2,frig:1});
    n.tech={u_mech:1,u_maa:1,u_frig:1,u_uav:1,u_asf:1,...({W:{u_sf:1},E:{u_afv:1},R:{u_arty:1}}[n.doc]||{})};
-  }else{const g=Math.max(2,Math.round(2+Math.sqrt(cap.pop/150)));add(k,cap.x,cap.y,{natg:g,minf:Math.floor(mine.length/4)});n.money=0}});
+   {const has=new Set(S.armies.filter(a=>a.o===k).map(a=>provAt(a.x,a.y)));let i=0;for(const p of halfOf(mine,cap)){if(!has.has(p.i))add(k,p.x,p.y,GARR[i++%GARR.length]);if(p.port&&p!==port&&i%3===0)add(k,p.port[0],p.port[1],{corv:1})}}
+  }else{const g=Math.max(2,Math.round(2+Math.sqrt(cap.pop/150)));add(k,cap.x,cap.y,{natg:g,minf:Math.floor(mine.length/4)});for(const p of halfOf(mine,cap).slice(1))add(k,p.x,p.y,{natg:2});n.money=0}});
  S.armies.forEach(a=>{a.px=a.x;a.py=a.y});rebuildWar();giveHomes();
  dirty=true;
 }
