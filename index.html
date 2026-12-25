@@ -34,7 +34,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 #flag{width:26px;height:26px;border-radius:6px;flex:none;border:2px solid #0008;display:grid;place-items:center;color:#fff}
 #res{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
 #res::-webkit-scrollbar{display:none}
-.chip{flex:none;display:flex;align-items:center;gap:4px;background:#1a2833;border:1px solid #2b3d4c;border-radius:7px;padding:3px 7px;font-size:13px;font-weight:700;line-height:1.1}
+.chip{cursor:pointer;flex:none;display:flex;align-items:center;gap:4px;background:#1a2833;border:1px solid #2b3d4c;border-radius:7px;padding:3px 7px;font-size:13px;font-weight:700;line-height:1.1}
 .chip div{display:flex;flex-direction:column}
 .chip small{font-size:10px;font-weight:600}
 .up{color:var(--ok)}.dn{color:var(--red)}
@@ -345,7 +345,54 @@ const TK=Object.keys(TECH);
 // every unit, missile, building and research project takes 30 real minutes
 for(const k in U)U[k].t=JOB;for(const k in MS)MS[k].t=JOB;for(const k in BLD)BLD[k].t=BLD[k].t.map(()=>JOB);
 const tl=h=>{const m=Math.max(1,Math.ceil(h*60-.01));return m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min'};
-const OILC=new Set('SA IR IQ KW AE QA RU VE NG LY DZ KZ NO CA US MX AO OM AZ'.split(' ')),ELC=new Set('JP KR TW CN US DE SG IL'.split(' ')),RARC=new Set('CN CD ZA AU CL BR RU PE ZM'.split(' '));
+// ---------- economy ----------
+// What a city makes follows the real place: oil and gas, mines, electronics, heavy industry; everywhere else is farmland that makes supplies.
+// The nations of the war have their cities listed. The rest go by what their country is known for, their size and their land.
+const SITES={
+US:{fuel:'Houston|Oklahoma City|New Orleans|Anchorage|Fairbanks|Lubbock|Bismarck|Laredo',elec:'San Jose|Seattle|Boston|Phoenix|Los Angeles|Boise',rare:'Salt Lake City|Santa Fe|Anaconda|Rapid City|Juneau|Spokane|Saint George|Bethel',comp:'Chicago|Columbus|Charlotte|Buffalo|Bay City|Jacksonville|Montgomery|Owensboro|Washington, D.C.|Marquette|Denver|Memphis'},
+CA:{fuel:"Calgary|Fort McMurray|St. John's|Fort Nelson|Peace River|Inuvik|Norman Wells",elec:'Ottawa|Vancouver',rare:'Yellowknife|Timmins|Labrador City|Thompson|Whitehorse|Dawson City|Rankin Inlet|Salluit|Saskatoon',comp:'London|Winnipeg|Saguenay|Halifax'},
+MX:{fuel:'Tampico|Tuxtla|Mérida|Heroica Matamoros',elec:'Guadalajara|Tijuana',rare:'Hermosillo|Chihuahua|San Luis Potosí|Torreón',comp:'Mexico City|Monterrey|Juárez'},
+BR:{fuel:'Salvador|Linhares|Santarém',elec:'Manaus|Belo Horizonte',rare:'Belém|Imperatriz|Porto Velho|Boa Vista|Vilhena',comp:'São Paulo|Joinville|Porto Alegre|Recife|Londrina'},
+AR:{fuel:'Neuquén|Comodoro Rivadavia|Río Gallegos',elec:'Córdoba|San Carlos de Bariloche',rare:'Mendoza|San Ramón de la Nueva Orán',comp:'Buenos Aires|Bahía Blanca'},
+GB:{fuel:'Glasgow|Norwich',elec:'London|Bristol',rare:'Plymouth',comp:'Birmingham|Sunderland|Belfast'},
+FR:{fuel:'Marseille',elec:'Paris|Toulouse',rare:'France Isles',comp:'Lyon|Lille|Nantes'},
+DE:{fuel:'Hamburg',elec:'Berlin|Munich|Frankfurt am Main',rare:'Leipzig',comp:'Stuttgart|Köln|Bielefeld|Saarbrücken'},
+IT:{fuel:'Palermo',elec:'Milan',rare:'Bari',comp:'Bologna|Naples'},
+PL:{fuel:'Gdańsk',elec:'Warsaw',rare:'Wrocław',comp:'Kraków|Szczecin'},
+UA:{fuel:'Lviv',elec:'Kyiv',rare:'Kropyvnytskyi',comp:'Kharkiv|Dnipro|Donetsk'},
+RU:{fuel:"Surgut|Tobol’sk|Novyy Urengoy|Astrakhan|Nyagan|Pechora|Samara|Nar'yan-Mar|Yuzhno-Sakhalinsk|Omsk|Kargasok|Tiksi",elec:'Moscow|Saint Petersburg|Novosibirsk|Kaliningrad',rare:'Norilsk|Mirny|Aykhal|Yakutsk|Krasnoyarsk|Murmansk|Kostomuksha|Magadan|Bilibino|Neryungri|Severo-Yeniseyskiy|Ust-Nera|Omsukchan|Kropotkin|Orsk',comp:'Yekaterinburg|Izhevsk|Irkutsk|Khabarovsk|Vladivostok|Arkhangel’sk|Vorkuta|Severobaykal’sk'},
+TR:{fuel:'Adana|Diyarbakır',elec:'Ankara',rare:'Eskişehir|Erzurum',comp:'Istanbul|İzmir|Kayseri'},
+EG:{fuel:'Arish|El-Tor|Mersa Matruh',elec:'Cairo',rare:'Abu Simbel|Siwa Oasis',comp:'Luxor'},
+NG:{fuel:'Port Harcourt|Lagos|Abakaliki',elec:'Abuja',rare:'Jimeta|Bauchi',comp:'Kano|Ilorin'},
+ZA:{fuel:'Durban',elec:'Cape Town',rare:'Nelspruit|Louis Trichardt|Mmabatho|Upington',comp:'Pretoria|Port Elizabeth'},
+SA:{fuel:'Dammam|Jeddah|Hafar Al-Batin|Afif|Arar',elec:'Riyadh',rare:'Qurayyat',comp:"Tabuk"},
+IR:{fuel:'Ahvaz|Shiraz|Bandar Abbas|Pasragad Branch',elec:'Tehran',rare:'Kerman|Bīrjand',comp:'Isfahan|Tabriz'},
+IN:{fuel:'Mumbai|Guwahati|Rājahmundry|Jodhpur',elec:'Bengaluru|Hyderabad|New Delhi',rare:'Bhubaneshwar|Korba|Nellore|Nowrangapur',comp:'Kolkata|Ahmedabad|Kanpur|Nagpur|Aurangabad'},
+PK:{fuel:'Multan|Dera Ismail Khan|Quetta',elec:'Islamabad',rare:'Dalbandin|Khuzdar',comp:'Karachi|Lahore'},
+CN:{fuel:'Karamay|Ürümqi|Hami|Aksu|Harbin|Bayan Nur',elec:'Shanghai|Beijing|Guangzhou|Xiamen|Chongqing|Xi’an',rare:'Hohhot|Jinchang|Altay|Lhasa|Hotan|Nanning|Kunming|Xilin Hot|Jiayuguan',comp:'Wuhan|Shenyang|Dalian|Taiyuan|Tai’an|Lanzhou|Hengyang|Hegang|Wenzhou'},
+JP:{fuel:'Niigata',elec:'Tokyo|Osaka|Nagano|Kanazawa',rare:'Kagoshima',comp:'Nagoya|Hiroshima|Fukuoka|Shizuoka|Okayama|Iwaki'},
+KR:{fuel:'Jeju City',elec:'Seoul|Daejeon',comp:'Busan'},
+ID:{fuel:'Palembang|City of Balikpapan|Indonesia Isles',elec:'Batam',rare:'Makassar|Ambon|Manado|Pontianak',comp:'Jakarta|Surabaya|Medan'},
+AU:{fuel:'Darwin|Cable Beach|Carnarvon|Longreach',elec:'Canberra|Melbourne',rare:'Perth|Mount Isa|Newman|Boulder|Roxby Downs|Nhulunbuy|Cobar',comp:'Adelaide|Brisbane|Townsville'}};
+const SITE=new Map();for(const a in SITES)for(const q in SITES[a])SITES[a][q].split('|').forEach(n=>SITE.set(a+n,q));
+const OILC=new Set('IQ KW AE QA VE LY DZ KZ NO AO OM AZ TM BN GA GQ CG SS TT BH EC TD YE'.split(' ')),RARC=new Set('CD CL PE ZM BO NA BW MN GN ZW MR NE TZ RW KG MM NC GL'.split(' ')),ELC=new Set('TW SG IL MY FI SE NL IE CH EE VN TH'.split(' '));
+function siteOf(i){const P=MP[i],a=COUNTRY[P.c].a2,q=SITE.get(a+P.n),h=hash(i*13+5);if(q)return q;if(SITES[a])return'sup';
+ if(OILC.has(a)&&h<(P.cap?.8:.65))return'fuel';if(RARC.has(a)&&!P.cap&&h<.55)return'rare';if(ELC.has(a)&&(P.cap||h<.3))return'elec';
+ if(P.pop>900)return'comp';if(P.terr===3&&h<.4)return'rare';return'sup'}
+// how much tax a head brings: rich, middle and poor countries
+const RICH=new Set('US CA GB FR DE IT JP KR AU NO SE FI DK NL BE CH AT IE ES IL SG TW AE QA KW NZ IS LU'.split(' ')),POOR=new Set('NG PK IN BD ET CD SD SS TD NE ML BF SO YE AF MM NP HT UG TZ MZ MG MW ZM ZW KE SN GN SL LR CF BI RW ER KP KH LA PG'.split(' '));
+const wealth=i=>{const a=COUNTRY[MP[i].c].a2;return RICH.has(a)?1.5:POOR.has(a)?.6:1};
+// people run factories, pay tax and join up, so those grow with the city. Oil fields, mines and farmland do not need a big city
+const size=i=>Math.min(5,.4+.05*Math.sqrt(Math.max(0,MP[i].pop)));
+// farmland: supplies made in plains, forest, desert, mountains, the Arctic and around big cities
+const FARM=[3.6,2.6,1.4,1.6,.6,2.4];
+// what a city makes in an hour at normal speed
+function cityOut(i){const p=S.prov[i],n=S.nat[p.o],t=n.tech,o={money:0,sup:0,comp:0,fuel:0,elec:0,rare:0,man:0};if(!n.major)return o;
+ let m=ownRate(p)*(p.dev>0?.15:1)*(.3+.007*(p.mo??70));if(p.o!==S.pl)m*=[.75,1,1.3][S.diff];const z=size(i);
+ o.money=(1.9*z*wealth(i)+(p.cap?18:0))*m;o.man=.45*z*m+(p.b.recr||0)*1.2;
+ m*=(1+(p.b.ind||0)*.25)*(1+(t.g_eco1?.2:0)+(t.g_eco2?.2:0));
+ o.sup=.3*m;o.comp=.2*z*m;o[p.res]+=(p.res==='comp'?1.7*z:p.res==='elec'?1.3*z*(n.doc==='W'?1.2:1):p.res==='rare'?2.4:p.res==='fuel'?3.4:FARM[MP[i].terr])*m;return o}
+
 
 // ---------- map ----------
 let D=null,MP=[],GW,GH,CS,W,H,PG,NGW,NGH,NL,NP,COUNTRY=[];
@@ -386,11 +433,9 @@ function mkNations(){
    money:1500,sup:800,comp:500,fuel:500,elec:300,rare:200,man:300,tech:{},rs:[],msl:{cm:0,bm:0,chem:0,nbm:0,icbm:0},inc:{},doc:['W','E','R'][Math.floor(h*3)]}})}
 function newGame(pick,doc,diff){
  const nat=mkNations();
- const prov=MP.map((p,i)=>{const a2=COUNTRY[p.c].a2,h=hash(i*13+5);let res;
-  const w=OILC.has(a2)?[.25,.15,.45,.05,.1]:ELC.has(a2)?[.3,.25,.1,.25,.1]:RARC.has(a2)?[.3,.2,.1,.05,.35]:[.38,.27,.15,.08,.12];
-  let x=h;res=['sup','comp','fuel','elec','rare'][w.findIndex(v=>(x-=v)<0)]||'sup';
+ const prov=MP.map((p,i)=>{const res=siteOf(i);
   return{o:p.c,core:p.c,res,b:{},q:[],bq:null,sg:0,sb:-1,dev:0,mo:75}});
- S={gid:Math.random().toString(36).slice(2)+Date.now().toString(36),v:3,h:0,m:0,pl:-1,diff,nat,prov,armies:[],ms:[],nid:1,rel:{},log:[],over:0,started:0,po:{},rdv:1,rds:1,air:1,cap2:1,sp:SPEED};
+ S={gid:Math.random().toString(36).slice(2)+Date.now().toString(36),v:3,h:0,m:0,pl:-1,diff,nat,prov,armies:[],ms:[],nid:1,rel:{},log:[],over:0,started:0,po:{},rdv:1,rds:1,air:1,cap2:1,eco:1,sp:SPEED};
  const pi=nat.findIndex(n=>n.a2===pick);S.pl=pi;nat[pi].doc=doc;
  // setup nations
  nat.forEach((n,k)=>{const mine=MP.filter(p=>p.c===k);if(!mine.length){n.alive=0;return}
@@ -759,29 +804,34 @@ function captureTick(){for(const a of S.armies){if(a.tk==null||a.brd||a.dr)conti
  // enemies in reach are fought from where they stand; the others are gone after first
  if(t){if(bd>reachOn(a,t)*.94||bd>12){a.tg=t.id;chase(a)}continue}
  if(dist(a.x,a.y,P.x,P.y)>2){if(overSea(a,P.x,P.y))continue;const p=routeFor(a,P.x,P.y,60000);if(p&&p.length)a.path=p;else{delete a.tk;if(a.o===S.pl)toast('No way to reach '+P.n)}}}}
+// what a unit costs to keep for an hour at normal speed, for this nation
+const keepOf=(o,k,r)=>(UPK[k][r]||0)*(S.nat[o].doc==='E'?.8:1);
 // what a city makes for its owner: all of it at home, half once annexed, a quarter while it is only occupied
 const ownRate=p=>p.core===p.o?1:p.an===p.o?.5:.25;
 const annexCost=i=>Math.round((200+Math.min(600,MP[i].pop*.25)+(S.prov[i].cap?200:0))/10)*10;
 function annex(o,i){const p=S.prov[i],n=S.nat[o];if(p.o!==o||p.core===o||p.an===o||p.ax||n.money<annexCost(i))return false;n.money-=annexCost(i);p.ax=JOB;return true}
-// the market: resources for cash. Selling brings 60% of the price
-const PRICE={sup:3,comp:4,fuel:4,elec:6,rare:10},SELL=.6;
-function trade(o,r,q){const n=S.nat[o];if(q>0){if(n.money<q*PRICE[r])return false;n.money-=q*PRICE[r];n[r]+=q}else{if(n[r]<-q)return false;n[r]+=q;n.money-=q*PRICE[r]*SELL}return true}
-// units use up a little of what they are made of
-const UPK={};UK.forEach(k=>{const c=U[k].cost;UPK[k]={sup:.08+(c.sup||0)*.003,comp:(c.comp||0)*.0015,fuel:(c.fuel||0)*.003,elec:(c.elec||0)*.0015,man:(c.man||0)*.001}});
+// the market: resources for cash. Buying pushes a price up and selling pushes it down, for every nation; it drifts back over about a day.
+// Selling brings 60% of the price
+const PRICE={sup:3,comp:4,fuel:4,elec:6,rare:9},SELL=.6,MKQ=4000;
+const mkX=r=>S.mk&&S.mk[r]||1,price=r=>PRICE[r]*mkX(r);
+// what q of r costs (or brings, q below 0) now: the price moves while you trade, so big deals are worse
+const deal=(r,q)=>{const x=mkX(r),y=Math.max(.4,Math.min(3,x*Math.exp(q/MKQ)));return Math.round(Math.abs(q)*PRICE[r]*(x+y)/2*(q<0?SELL:1))};
+function trade(o,r,q){const n=S.nat[o],c=deal(r,q);if(q>0?n.money<c:n[r]<-q)return false;n.money+=q>0?-c:c;n[r]+=q;(S.mk=S.mk||{})[r]=Math.max(.4,Math.min(3,mkX(r)*Math.exp(q/MKQ)));return true}
+// units are paid, and use up a little of what they are made of
+const UPK={};UK.forEach(k=>{const c=U[k].cost;UPK[k]={money:c.money*.003,sup:.08+(c.sup||0)*.003,comp:(c.comp||0)*.0015,fuel:(c.fuel||0)*.003,elec:(c.elec||0)*.0015,man:(c.man||0)*.001}});
 // health each unit of a group gets back in a day where it is now
-function healOf(a){if(a.path.length||a.dr||inFight(a)||nowH()-(a.bt??-9)<1)return 0;const m=amode(a);if(m==='sea')return MP.some((q,i)=>q.port&&S.prov[i].o===a.o&&dist(a.x,a.y,q.port[0],q.port[1])<=20)?2*SPEED:0;if(m==='air'&&a.st!=='base')return 0;if(m==='air'&&a.bc)return 0;const i=provAt(a.x,a.y);return i>=0&&S.prov[i].o===a.o&&dist(a.x,a.y,MP[i].x,MP[i].y)<=9?(1+(S.prov[i].b.hosp||0))*SPEED:0}
+function healOf(a){if(S.nat[a.o].broke||a.path.length||a.dr||inFight(a)||nowH()-(a.bt??-9)<1)return 0;const m=amode(a);if(m==='sea')return MP.some((q,i)=>q.port&&S.prov[i].o===a.o&&dist(a.x,a.y,q.port[0],q.port[1])<=20)?2*SPEED:0;if(m==='air'&&a.st!=='base')return 0;if(m==='air'&&a.bc)return 0;const i=provAt(a.x,a.y);return i>=0&&S.prov[i].o===a.o&&dist(a.x,a.y,MP[i].x,MP[i].y)<=9?(1+(S.prov[i].b.hosp||0))*SPEED:0}
 function hourly(){
  S.h++;const NN=S.nat;POW=[];;
  // economy
+ if(S.mk)for(const r in S.mk)S.mk[r]+=(1-S.mk[r])*.04*SPEED;
  const inc=NN.map(()=>({money:0,sup:0,comp:0,fuel:0,elec:0,rare:0,man:0}));
- S.prov.forEach((p,i)=>{const n=NN[p.o];if(!n.major)return;const P=MP[i],t=n.tech;
-  let m=ownRate(p)*(1+(p.b.ind||0)*.25)*(1+(t.g_eco1?.2:0)+(t.g_eco2?.2:0))*(p.dev>0?.15:1)*(.3+.007*(p.mo??70));if(p.o!==S.pl)m*=[.75,1,1.3][S.diff];
-  const I=inc[p.o];I.money+=1.35*(1+Math.min(5,P.pop/400))*m+(p.cap?20:0);I[p.res]+=3*m*(p.res==='elec'&&n.doc==='W'?1.2:1);I.sup+=.3*m;I.comp+=.35*m;I.man+=(.3+Math.min(2,P.pop/1500))*m+(p.b.recr||0)*1.2;if(p.dev>0)p.dev=Math.max(0,p.dev-SPEED)});
+ S.prov.forEach((p,i)=>{if(!NN[p.o].major)return;const I=inc[p.o],o=cityOut(i);for(const r in o)I[r]+=o[r];if(p.dev>0)p.dev=Math.max(0,p.dev-SPEED)});
  S.armies.forEach(f=>{const n=NN[f.o];if(!n.major)return;const I=inc[f.o],e=n.doc==='E'?.8:1;for(const a of f.cg?[f,...f.cg]:[f])for(const k in a.u)for(const r in UPK[k])I[r]-=a.u[k]*UPK[k][r]*e});
  {const thr=new Uint8Array(S.prov.length);for(const a of S.armies){if(amode(a)!=='land'||a.dr)continue;const p=provAt(a.x,a.y);if(p>=0&&hostile(a.o,S.prov[p].o))thr[p]=1}
   const wars={};for(const k in S.rel)if(S.rel[k]==='war'){const[x,y]=k.split(',');wars[x]=(wars[x]||0)+1;wars[y]=(wars[y]||0)+1}
-  S.prov.forEach((p,i)=>{const t=(p.core===p.o?85:45)-(thr[i]?30:0)-Math.min(15,(wars[p.o]||0)*2)+(p.cap?10:0)+(p.b.bunk?3:0)-(p.dev>0?30:0)-(NN[p.o].starve?20:0);p.mo=(p.mo??70)+(t-(p.mo??70))*.04*SPEED})}
- NN.forEach((n,k)=>{if(!n.major||!n.alive)return;const I=inc[k];n.inc=I;RES.forEach(r=>{I[r]*=SPEED;n[r]=Math.max(0,n[r]+I[r])});const w=n.starve;n.starve=n.sup<=0&&I.sup<0;if(k===S.pl&&n.starve&&!w){log('Your forces have run out of supplies.');toast('Out of supplies! Units deal 35% less damage and morale is falling')}});
+  S.prov.forEach((p,i)=>{const t=(p.core===p.o?85:45)-(thr[i]?30:0)-Math.min(15,(wars[p.o]||0)*2)+(p.cap?10:0)+(p.b.bunk?3:0)-(p.dev>0?30:0)-(NN[p.o].starve?20:0)-(NN[p.o].broke?15:0);p.mo=(p.mo??70)+(t-(p.mo??70))*.04*SPEED})}
+ NN.forEach((n,k)=>{if(!n.major||!n.alive)return;const I=inc[k];n.inc=I;RES.forEach(r=>{I[r]*=SPEED;n[r]=Math.max(0,n[r]+I[r])});{const b=n.broke;n.broke=n.money<=0&&I.money<0?1:0;if(k===S.pl&&n.broke&&!b){log('Your troops are not being paid.');toast('Out of cash! Your troops are not being paid, so morale falls and units stop healing')}}const w=n.starve;n.starve=n.sup<=0&&I.sup<0;if(k===S.pl&&n.starve&&!w){log('Your forces have run out of supplies.');toast('Out of supplies! Units deal 35% less damage and morale is falling')}});
  for(const a of S.armies){const h=healOf(a);if(h)for(const k in a.dm){a.dm[k]-=h*(a.u[k]||0)/24;if(a.dm[k]<=0)delete a.dm[k]}}
  S.armies=S.armies.filter(a=>cnt(a)>0);
  NN.forEach((n,k)=>{if(k!==S.pl&&n.major&&n.alive&&(S.h+k)%(S.diff===2?1:2)===0&&!AD().frz)ai(k)});
@@ -980,7 +1030,7 @@ function ai(k){const n=S.nat[k],P=S.prov;buildSight();let BEL=null;const bel=()=
  while(n.rs.length<2){const o=TK.filter(t=>techOK(n,t)&&afford(n,TECH[t].c));if(!o.length)break;const w={};o.forEach(t=>w[t]=TECH[t].tier+(TECH[t].up?-.8:0)+(TECH[t].cat==='Land'?.7:0)+(/^u_(frig|dest|carr)$/.test(t)&&seaside?t==='u_carr'?3:1.5:0)+Math.random()*2.2);o.sort((a,b)=>w[b]-w[a]);if(!research(k,o[0]))break}
  // buildings
  // the market: sells what it has far too much of, and buys what it is about to run out of
- for(const r in PRICE){if(n[r]>1500&&n.money<1500)trade(k,r,-300);else if(n[r]<60&&n.money>500)trade(k,r,60)}
+ for(const r in PRICE){const i=n.inc[r]||0;if(n[r]>700&&i>0&&mkX(r)>.6)trade(k,r,-200);else if((n[r]<120||i<0&&n[r]<-i*12)&&n.money>400&&mkX(r)<2)trade(k,r,100)}
  if(n.money>1400){const i=mine.filter(i=>P[i].core!==k&&P[i].an!==k&&!P[i].ax&&!P[i].sg).sort((a,b)=>MP[b].pop-MP[a].pop)[0];if(i!=null)annex(k,i)}
  const saving=n.rs.length<2&&dayNow()>1&&!mine.some(i=>P[i].sg>0)&&n.money<500&&Math.random()<.5;
  if(!saving&&Math.random()<.7){const cp=capOf(k);const wants=[[cp,'army'],[cp,'air'],[cp,'ind'],[cp,'bunk']];
@@ -993,7 +1043,7 @@ function ai(k){const n=S.nat[k],P=S.prov;buildSight();let BEL=null;const bel=()=
   if(ships<(isle?2:1)){const i=mine.find(i=>P[i].q.length<3&&recruitOK(k,i,'carr'));if(i!=null)recruit(k,i,'carr')}}
  // production
  const made=cityUnits(k),tot={};for(const i in made)for(const t in made[i])tot[t]=(tot[t]||0)+made[i][t];
- for(const i of mine){const p=P[i];if(saving||p.q.length>=2||n.money<120||n.starve)continue;
+ for(const i of mine){const p=P[i];if(saving||p.q.length>=2||n.money<120||n.starve||(n.inc.money||0)<0&&n.money<900)continue;
   const have=made[i]||{};let o=UK.filter(t=>(have[t]||0)<MAXU&&recruitOK(k,i,t)&&afford(n,ucost(k,t)));
   if(!atWar)o=o.filter(t=>U[t].c!=='sub'||Math.random()<.3);
   // the National Guard only holds ground, so it is a small share of what is built
@@ -1603,15 +1653,17 @@ const costH=(c,n)=>Object.keys(c).map(k=>`<span style="white-space:nowrap;${n&&n
 const ub=(k,o,big)=>`<span class="ib${big?' bn':''}" style="background-color:${col(o)}">${art(k)}</span>`;
 function stTable(u){const g=(T,ks)=>Math.max(0,...ks.map(k=>T[k]||0));const row=(l,T)=>`<b>${l}</b><span>${g(T,['s'])}</span><span>${g(T,['a'])}</span><span>${g(T,['h','j'])}</span><span>${g(T,['n','u'])}</span>`;
  return`<div class="st"><span></span><span>Inf</span><span>Arm</span><span>Air</span><span>Sea</span>${row('Atk',u.d)}${row('Def',u.df)}</div>`}
-function provOut(i){const p=S.prov[i],P=MP[i],n=S.nat[p.o];if(!n.major)return 0;return ownRate(p)*(1+(p.b.ind||0)*.25)*(.3+.007*(p.mo??70))*3*SPEED}
+const perH=v=>(Math.abs(v)<10?Math.abs(v).toFixed(1):fmt(Math.round(Math.abs(v))));
+const SITEN={fuel:'Oil and gas',rare:'Mining',elec:'Electronics industry',comp:'Heavy industry',sup:'Farmland'};
+const makes=i=>{const o=cityOut(i);return RES.filter(r=>o[r]*SPEED>=.05).sort((a,b)=>(b===S.prov[i].res)-(a===S.prov[i].res)).map(r=>`<span>${ico(r,'color:'+RCOL[r])} ${RL[r]} <b>+${perH(o[r]*SPEED)}/h</b></span>`).join('')};
 function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me,on=S.nat[p.o];
  const head=`<span class="badge" style="background:${col(p.o)}">${ico(p.cap?'star':'city')}</span><h3>${q.n}<span class="sub">${on.name}${own?' (you)':on.major?(rel(me,p.o)==='war'?' · at war':' · peace'):' · minor nation'} · ${TERR[q.terr]}${p.core===p.o?'':' · occupied'}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`;
  let h='';
  if(own)h+=`<div class="tabs">${[['ov','Overview'],['bld','Buildings'],['mob','Mobilize']].map(([k,l])=>`<button data-a="pt:${k}" class="${ptab===k?'on':''}">${l}</button>`).join('')}</div>`;
  const tab=own?ptab:'ov';
  if(tab==='ov'){
-  h+=`<div class="chips"><span>${ico(p.res,`color:${RCOL[p.res]}`)} ${RL[p.res]}${own?` <b>+${provOut(i).toFixed(1)}/h</b>`:''}</span><span>${ico('man','color:'+RCOL.man)} Pop <b>${q.pop>=1000?(q.pop/1000).toFixed(1)+'M':Math.max(1,q.pop)+'k'}</b></span><span>Morale <b>${Math.round(p.mo??70)}%</b></span>${p.dev>0?`<span class="dn">Devastated ${p.dev} h</span>`:''}</div>`;
-  h+=`<div class="meter"><i style="width:${Math.round(p.mo??70)}%;background:${(p.mo??70)>60?'var(--ok)':(p.mo??70)>35?'var(--acc)':'var(--red)'}"></i></div><p class="tip">${TERRD[q.terr]}</p>`;
+  h+=`<div class="chips"><span>${ico(p.res,`color:${RCOL[p.res]}`)} ${SITEN[p.res]}</span><span>${ico('man','color:'+RCOL.man)} Pop <b>${q.pop>=1000?(q.pop/1000).toFixed(1)+'M':Math.max(1,q.pop)+'k'}</b></span><span>Morale <b>${Math.round(p.mo??70)}%</b></span>${p.dev>0?`<span class="dn">Devastated ${p.dev} h</span>`:''}</div>`;
+  h+=`<div class="meter"><i style="width:${Math.round(p.mo??70)}%;background:${(p.mo??70)>60?'var(--ok)':(p.mo??70)>35?'var(--acc)':'var(--red)'}"></i></div>${own?`<h4>THIS CITY MAKES</h4><div class="chips">${makes(i)}</div>`:''}<p class="tip">${TERRD[q.terr]}</p>`;
   if(own&&p.core!==me)h+=p.an===me?'<p class="tip">Annexed: makes 50% of its resources.</p>':p.ax?`<p class="tip">Being annexed · ${tl(p.ax)} left</p>`:`<p class="tip">Occupied: makes 25% of its resources. Annexed cities make 50%.</p><div class="acts"><button class="btn" data-a="annex:${i}" ${n.money>=annexCost(i)?'':'disabled'}>Annex for ${annexCost(i)} cash</button></div>`;
   const bl=own||seen(q.x,q.y)?BK.filter(k=>p.b[k]):[];if(bl.length)h+=`<div class="chips">${bl.map(k=>`<span>${ico(BIC[k])} ${BLD[k].n} <b>${p.b[k]}</b></span>`).join('')}</div>`;
   const near=own||seen(q.x,q.y);if(p.sg>0&&near)h+=`<h4>UNDER SIEGE</h4><div class="tip">${S.nat[p.sb]?.name||''} is taking the city: ${Math.min(99,Math.floor(100*p.sg/CAPT))}%${fallsIn(i)?` · <b>${tl(fallsIn(i))} left</b>`:' · stopped, enemy troops are in the way or the attackers left'}</div><div class="meter"><i style="width:${Math.min(100,100*p.sg/CAPT)}%;background:var(--red)"></i></div>`;
@@ -1633,7 +1685,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
    const why=!isM&&u.off&&hasOff(me,k)?'You already have one. A new one can be trained if it falls':u.tech&&!n.tech[tk]?'Research '+u.n+' first':(!isM&&(u.c==='ship'||u.c==='sub')&&!q.coast)?'Needs a coastal city':'Needs '+BLD[u.b[0]].n+' '+u.b[1];
    const icn=ub((isM?'m_':'')+k,me,1);
    const info=isM?`<small>Range ${u.rg>9000?'global':u.rg} · blast ${u.r}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${u.sp*SPEED}${u.rg?' · range '+u.rg:''}${u.op?' · radius '+u.op:''}${u.para?' · paradrop '+DROP:''}${u.st?' · stealth':''}${u.ml?' · fires missiles':''}${u.off?' · makes its kind in the group 15% stronger':''}${RDR[k]?' · radar '+RDR[k][0]:''}</small>`;
-   return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>From this city: <b style="color:var(--ink)">${cntU[k]||0} of ${MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small><button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6&&(isM||(cntU[k]||0)<MAXU)?'':'disabled'}>${!isM&&(cntU[k]||0)>=MAXU?'Limit reached':'Mobilize'}</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>';
+   return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>From this city: <b style="color:var(--ink)">${cntU[k]||0} of ${MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small>${isM?'':`<small>Upkeep ${RES.filter(r=>keepOf(me,k,r)*SPEED>=.05).map(r=>`<span style="white-space:nowrap">${ico(r,`color:${RCOL[r]};width:1em;height:1em`)} ${(keepOf(me,k,r)*SPEED).toFixed(1)}</span>`).join(' ')} an hour</small>`}<button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6&&(isM||(cntU[k]||0)<MAXU)?'':'disabled'}>${!isM&&(cntU[k]||0)>=MAXU?'Limit reached':'Mobilize'}</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>';
  }
  return[head,h]}
 function queueH(i){const p=S.prov[i];return'<h4>PRODUCTION QUEUE</h4><div class="lst">'+p.q.map((x,j)=>{const u=(x.m?MS:U)[x.k];return`<div class="li"><span class="ib" style="background:${col(p.o)};width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:#fff">${art((x.m?'m_':'')+x.k)}</span><div class="g">${u.n}<small>${j?'Waiting':x.hold?'Paused: enemy troops in the city':tl(x.l)+' left'}</small>${j?'':`<div class="meter"><i style="width:${100-100*Math.max(0,x.l)/x.t}%"></i></div>`}</div></div>`}).join('')+'</div>'}
@@ -1694,8 +1746,19 @@ function mslSheet(){const n=S.nat[S.pl];
  for(const k of MK){const L=launchers(S.pl,k);if(!n.msl[k]||!L.length)continue;h+=`<h4>${MS[k].n.toUpperCase()} LAUNCHERS</h4><div class="lst">`+L.map(s=>`<div class="li"><div class="g">${s.n}<small>${nearCity(s.x,s.y)}</small></div><button class="btn red" data-a="fire2:${k}:${s.a||''}:${s.p??''}">Aim</button></div>`).join('')+'</div>'}
  return[`<span class="badge" style="background:var(--red)">${ico('missile')}</span><h3>Missiles<span class="sub">Strategic arsenal</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 let dtab='maj',tradeQ=100;
-function marketSheet(){const n=S.nat[S.pl];return[`<span class="badge" style="background:var(--pan3)">${ico('market')}</span><h3>Market<span class="sub">You have ${fmt(n.money)} cash</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,
- `<div class="tabs">${[10,100,500,1000].map(q=>`<button data-a="tq:${q}" class="${tradeQ===q?'on':''}">${q}</button>`).join('')}</div><div class="lst">`+Object.keys(PRICE).map(r=>{const buy=tradeQ*PRICE[r],sell=Math.round(tradeQ*PRICE[r]*SELL),i=n.inc?.[r]||0;return`<div class="li">${ico(r,`color:${RCOL[r]};width:26px;height:26px`)}<div class="g">${RL[r]}<small>You have ${fmt(n[r])} · <span class="${i<0?'dn':'up'}">${i<0?'−':'+'}${Math.abs(i).toFixed(0)}/h</span></small></div><button class="btn alt" data-a="trade:${r}:-${tradeQ}" ${n[r]>=tradeQ?'':'disabled'}>Sell +${fmt(sell)}</button><button class="btn" data-a="trade:${r}:${tradeQ}" ${n.money>=buy?'':'disabled'}>Buy −${fmt(buy)}</button></div>`}).join('')+'</div><p class="tip">Prices are in cash. Selling brings 60% of the price.</p>']}
+let etab='bud',ecoR='';
+function budget(){const me=S.pl,o={},C={};RES.forEach(r=>o[r]={home:0,occ:0,use:0});
+ S.prov.forEach((p,i)=>{if(p.o!==me)return;const c=cityOut(i);for(const r in c)o[r][p.core===me?'home':'occ']+=c[r]*SPEED});
+ for(const f of S.armies)if(f.o===me)for(const a of f.cg?[f,...f.cg]:[f])for(const k in a.u)C[k]=(C[k]||0)+a.u[k];
+ for(const k in C)for(const r in UPK[k])o[r].use+=C[k]*keepOf(me,k,r)*SPEED;return{o,C}}
+function marketSheet(){const n=S.nat[S.pl],me=S.pl;let h=`<div class="tabs">${[['bud','Budget'],['mkt','Market']].map(([k,l])=>`<button data-a="et:${k}" class="${etab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ if(etab==='mkt'){h+=`<div class="tabs">${[10,100,500,1000].map(q=>`<button data-a="tq:${q}" class="${tradeQ===q?'on':''}">${q}</button>`).join('')}</div><div class="lst">`+Object.keys(PRICE).map(r=>{const buy=deal(r,tradeQ),sell=deal(r,-tradeQ),i=n.inc?.[r]||0,x=mkX(r);return`<div class="li">${ico(r,`color:${RCOL[r]};width:26px;height:26px`)}<div class="g">${RL[r]}<small>You have ${fmt(n[r])} · <span class="${i<0?'dn':'up'}">${i<0?'−':'+'}${perH(i)}/h</span></small><small>Price ${price(r).toFixed(1)} · ${x>1.08?`<span class="dn">${Math.round(x*100-100)}% above normal</span>`:x<.92?`<span class="up">${Math.round(100-x*100)}% below normal</span>`:'normal'}</small></div><button class="btn alt" data-a="trade:${r}:-${tradeQ}" ${n[r]>=tradeQ?'':'disabled'}>Sell +${fmt(sell)}</button><button class="btn" data-a="trade:${r}:${tradeQ}" ${n.money>=buy?'':'disabled'}>Buy −${fmt(buy)}</button></div>`}).join('')+'</div><p class="tip">Every nation trades here. Buying pushes a price up and selling pushes it down, then it slowly returns to normal. Selling brings 60% of the price.</p>'}
+ else{const{o,C}=budget(),row=r=>{const q=o[r],net=q.home+q.occ-q.use,left=net<0?n[r]/-net:0;return`<button class="li" data-a="er:${r}" style="width:100%;text-align:left;color:inherit;font:inherit;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer">${ico(r,`color:${RCOL[r]};width:26px;height:26px`)}<div class="g">${RL[r]} <b>${fmt(n[r])}</b><small>Cities +${perH(q.home+q.occ)} · units −${perH(q.use)}${net<0?` · <span class="dn">${n[r]>0?'runs out in '+(left>=48?Math.round(left/24)+' days':tl(left)):'used up'}</span>`:''}</small></div><b class="${net<0?'dn':'up'}">${net<0?'−':'+'}${perH(net)}/h</b></button>`+(ecoR===r?more(r):'')};
+  const more=r=>{const cs=S.prov.map((p,i)=>i).filter(i=>S.prov[i].o===me).map(i=>[i,cityOut(i)[r]*SPEED]).filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]),us=Object.keys(C).map(k=>[k,C[k]*keepOf(me,k,r)*SPEED]).filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]);
+   return`<div class="tip" style="margin:0 0 8px;padding:0 10px">${o[r].occ>=.05?`Home cities +${perH(o[r].home)}, captured cities +${perH(o[r].occ)}.<br>`:''}<b>Made in</b> ${cs.slice(0,5).map(([i,v])=>MP[i].n+' +'+perH(v)).join(', ')||'none of your cities'}${cs.length>5?` and ${cs.length-5} more`:''}.<br><b>Used by</b> ${us.slice(0,5).map(([k,v])=>`${C[k]} ${U[k].n} −${perH(v)}`).join(', ')||'none of your units'}${us.length>5?` and ${us.length-5} more kinds`:''}.<br>${WHY[r]}</div>`};
+  h+='<div class="lst">'+RES.map(row).join('')+'</div><p class="tip">Per hour. Tap a line to see where it comes from and what uses it.</p>'}
+ return[`<span class="badge" style="background:var(--pan3)">${ico('market')}</span><h3>Economy<span class="sub">You have ${fmt(n.money)} cash</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
+const WHY={money:'Taxes: big cities pay more, and rich countries pay more a head. Unpaid troops lose morale and stop healing.',sup:'Farmland makes the most. Without supplies, units deal 35% less damage.',comp:'Heavy industry, most in big cities. Vehicles, ships and buildings need it.',fuel:'Oil and gas fields, whatever the size of the city. Without fuel, units move at half speed.',elec:'Electronics industry, most in big cities. Aircraft, radar and missiles need it.',rare:'Mines, whatever the size of the city. Stealth, carriers and nuclear weapons need it.',man:'People join up, most in big cities. A Recruiting Office adds more.'};
 const relBtn=k=>{const me=S.pl,n=S.nat[k];if(k===me||!n.major||!n.alive)return'';if(rel(me,k)!=='war')return`<button class="btn red" data-a="war:${k}">Declare war</button>`;const cd=S.h-(S.po[k]||-99)<24;return`<button class="btn alt" data-a="peace:${k}" ${cd?'disabled':''}>${cd?'Refused':'Offer peace'}</button>`};
 function dipSheet(){const me=S.pl,tot=S.prov.length,goal=goalN(),cn=S.nat.map(()=>0),born=new Set(),near=new Set();
  S.prov.forEach((p,i)=>{cn[p.o]++;born.add(p.core);if(p.o===me)for(const b of MP[i].nb)near.add(S.prov[b].o)});const mine=cn[me];
@@ -1728,11 +1791,11 @@ function sheet1(force){if(!S||!S.started)return;const sh=$('sheet');if(pick&&!ta
  let r;if(view==='sel')r=sel.t==='a'?armySheet(S.armies.find(a=>a.id===sel.id)):provSheet(sel.i);else r={res:resSheet,prod:prodSheet,army:forcesSheet,msl:mslSheet,dip:dipSheet,news:newsSheet,mkt:marketSheet,adm:adminSheet}[view]();
  sh.classList.remove('hide');sh.classList.toggle('tall',view==='res'||view==='news'||view==='adm');
  if(r[0]!==prevH||force){$('shd').innerHTML=r[0];prevH=r[0]}if(r[1]!==prevB||force){$('sbody').innerHTML='<div class="sc v-'+view+'">'+r[1]+'</div>';prevB=r[1];if(view==='sel'){const e=$('sbody').firstChild,q=e.querySelector(':scope>.acts');if(q&&sel&&sel.t==='a'){const l=[...e.children].filter(x=>x.matches('.eta,.fight')).pop();l?l.after(q):e.prepend(q)}}document.querySelectorAll('.nxt').forEach(e=>{e.textContent=nextRound()})}menuOn()}
-const MENU=[['res','flask','Research'],['prod','factory','Cities'],['army','forces','Forces'],['msl','missile','Missiles'],['dip','flag','Diplomacy'],['news','news','News'],['mkt','market','Market']];
+const MENU=[['res','flask','Research'],['prod','factory','Cities'],['army','forces','Forces'],['msl','missile','Missiles'],['dip','flag','Diplomacy'],['news','news','News'],['mkt','market','Economy']];
 function menuOn(){document.querySelectorAll('#lmenu button').forEach(b=>b.classList.toggle('on',b.dataset.v===view))}
 
-function topbar(){if(!S||!S.started)return;const n=S.nat[S.pl];$('flag').style.background=n.col;
- const t=RES.map(r=>{const i=n.inc?.[r]||0;return`<span class="chip"${n[r]<=0&&i<0?' style="border-color:var(--red);background:#4a1c18"':''}>${ico(r,`color:${RCOL[r]};width:18px;height:18px`)}<div>${fmt(n[r])}<small class="${i<0?'dn':'up'}">${i<0?'−':'+'}${Math.abs(i)<10?Math.abs(i).toFixed(1):Math.round(Math.abs(i))}</small></div></span>`}).join('');
+function topbar(){if(!S||!S.started)return;const n=S.nat[S.pl];if(n.inc.money==null){const o=budget().o;RES.forEach(r=>n.inc[r]=o[r].home+o[r].occ-o[r].use)}$('flag').style.background=n.col;
+ const t=RES.map(r=>{const i=n.inc?.[r]||0;return`<span class="chip" data-r="${r}"${n[r]<=0&&i<0?' style="border-color:var(--red);background:#4a1c18"':''}>${ico(r,`color:${RCOL[r]};width:18px;height:18px`)}<div>${fmt(n[r])}<small class="${i<0?'dn':'up'}">${i<0?'−':'+'}${Math.abs(i)<10?Math.abs(i).toFixed(1):Math.round(Math.abs(i))}</small></div></span>`}).join('');
  if(t!==prevTop){$('res').innerHTML=t;prevTop=t}
  $('clock').innerHTML=`DAY ${dayNow()}<small>You own ${pct(share(S.pl))}</small>`;
  document.querySelectorAll('#rmenu button').forEach(b=>{const o=b.dataset.s==='rt'&&routesOn;b.classList.toggle('on',o);if(b.dataset.s==='rt')b.setAttribute('aria-pressed',o)})}
@@ -1754,7 +1817,7 @@ function wireUI(){
   else if(a==='unrs'){const f=unresearch(me,v);if(f)toast('Research stopped. '+Math.round(f*100)+'% of its cost is back')}
   else if(a==='annex'){toast(annex(me,+v)?'Annexing '+MP[+v].n+': '+tl(JOB):'Not enough cash')}
   else if(a==='trade'){const q=+w;if(!trade(me,v,q))toast(q>0?'Not enough cash':'Not enough '+RL[v].toLowerCase());else snd('tap')}
-  else if(a==='tq')tradeQ=+v;
+  else if(a==='tq')tradeQ=+v;else if(a==='et')etab=v;else if(a==='er')ecoR=ecoR===v?'':v;
   else if(a==='takec'){const i=+v;if(canTake(me,i)){for(const b of S.armies)if(b.o===me&&foot(b)&&!b.brd&&!b.dr&&provAt(b.x,b.y)===i)takeCity(b,i);captureTick();toast(guards(i,me)?'Clearing enemies near '+MP[i].n+' first':'Taking '+MP[i].n)}}
   else if(a==='op'){const i=+v;sel={t:'p',i};view='sel';ptab='mob';centerOn(MP[i].x,MP[i].y,Math.max(V.z,2.5))}
   else if(a==='rs'){if(research(me,v))toast('Researching '+TECH[v].n)}
@@ -1786,6 +1849,7 @@ function wireUI(){
    else if(a==='drop'){view=null;setTap({t:'drop',a:cur.id,x:cur.x,y:cur.y,rg:DROP,txt:'Tap a city to drop on ('+cur.u.abn*DROPF+' fuel)'})}
    else if(a==='join'){const pv=S.armies.find(q=>q.id===prevSel),q=pv&&joinPt(pv,cur);if(q&&order(pv,q[0],q[1])){delete pv.pat;const p=provAt(q[0],q[1]);toast('Moving'+(p>=0?' to '+MP[p].n:''));sel={t:'a',id:pv.id};prevSel=0}}}
   instNow();sheet(true)});
+ $('res').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c||!S||!S.started||S.over)return;const q=c.dataset.r;if(view==='mkt'&&etab==='bud'&&ecoR===q){view=null}else{setTap(null);view='mkt';etab='bud';ecoR=q}sheet(true)});
  $('rmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;if(b.dataset.s==='menu'){setTap(null);if(!S.over){save();cloudSave(true)}sel=null;view=null;openMenu()}else if(b.dataset.s==='adm'){view=view==='adm'?null:'adm';if(sel&&sel.t==='p')admT=sel.i;sheet(true)}else if(b.dataset.s==='rt'){routesOn=!routesOn;try{localStorage.setItem('wn-routes',routesOn?'1':'0')}catch(e){}toast(routesOn?'Roads and routes are on':'Roads and routes are hidden');wake()}else if(b.dataset.s==='fit')fit();else if(b.dataset.s==='full'){const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}topbar()});
  $('bancx').onclick=cancelTap;$('banok').onclick=confirmTap;
  $('nats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickNation(b.dataset.n)});
@@ -1812,7 +1876,7 @@ const TUT=[
  {t:'Attack and capture',el:'#lmenu [data-v=dip]',shut:1,b:()=>'Smaller countries can be invaded right away. For a world power, first declare war in Diplomacy. Then select a unit, tap Attack and choose the target. Fights hit every '+RND+' minutes. Once your ground troops are in a city, tap Capture: they clear out enemies nearby, then a timer shows when it is yours.'},
  {t:'Fight smart',b:()=>'Troops holding a city take less damage and heal there, so leave some in your cities before you go. In the open both sides hit each other every round. Groups over '+PACK[0]+' units get weaker for their size. If a fight goes badly, tap Retreat.'},
  {t:'Scouts and radar',b:()=>'A ? on the map is an army you see but do not know. Recon Vehicles, Special Forces and UAV drones show what is in it. Colored dots are radar echoes: yellow planes, green helicopters, blue ships. Planes circle an area when you tap Patrol.'},
- {t:'Money and the Market',el:'#lmenu [data-v=mkt]',b:()=>'Your cities make resources every hour, and units use some up. Short of something? Buy it in the Market. Captured cities make 25%. Open one and tap Annex to get 50%.'},
+ {t:'Your economy',el:'#lmenu [data-v=mkt]',b:()=>'Big cities pay the most tax and run the factories. Oil fields, mines and farms make the rest. Units cost pay and resources every hour. Economy shows where it all comes from and goes, and its Market sells what you are short of. Captured cities make 25%, or 50% once you annex them.'},
  {t:'Crossing the sea',b:()=>'Ground troops cross the sea on an Aircraft Carrier, '+CARGO+' units on each. Research it from day '+TDAY[3]+', then send a group overseas: it boards by itself.'},
  {t:'You are ready',b:()=>'The war goes on in real time, also while the game is closed, so come back often. How to play, sound and phone alerts are in the Menu.'}];
 const tutOK=s=>{try{return S.started&&s.ok&&s.ok()}catch(e){return false}};
@@ -1859,7 +1923,7 @@ function openMenu(){if(tutI>=0)tutEnd();newGame(menuPick,menuDoc,menuDiff);setCa
  contBtns();if(me)refreshCloud()}
 function pickNation(a2){menuPick=a2;document.querySelectorAll('#nats button').forEach(b=>b.classList.toggle('on',b.dataset.n===a2));
  const k=S.nat.findIndex(n=>n.a2===a2);const cp=S.prov.findIndex(p=>p.o===k&&p.cap);if(cp>=0)requestAnimationFrame(()=>{const mob=innerWidth<700;centerOn(MP[cp].x,MP[cp].y+(mob?120/1.4:0),1.4)})}
-function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();admApply();
+function load(d){S=d;if(!S.eco){S.eco=1;S.prov.forEach((p,i)=>p.res=siteOf(i))}S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();admApply();
  // wars from before roads: put troops that are already moving onto them
  if(!S.rds){S.rds=1;S.armies.forEach(a=>{if(a.path.length&&!a.pat&&amode(a)==='sea'){const p=seaRoute(a.x,a.y,...a.path[a.path.length-1],15000);if(p)a.path=p}})}
  if(!S.rdv){S.rdv=1;S.armies.forEach(a=>{if(a.path.length&&!a.dr&&!a.pat&&amode(a)==='land'&&!heliOnly(a)){const p=landRoute(a.x,a.y,...a.path[a.path.length-1],a.o,15000);if(p)a.path=p}})}
