@@ -556,7 +556,10 @@ function hpMul(o){const n=S.nat[o];return(n.doc==='E'?1.15:1)*(n.tech.g_armor?1.
 const lvOf=(o,k)=>{const t=S.nat[o].tech;return t['l2_'+k]?2:t['l1_'+k]?1:0};
 function dmgMul(o,u){const n=S.nat[o],t=n.tech;let m=1+LVB*lvOf(o,u.k);
  if(u.c==='jet')m*=(n.doc==='W'?1.15:1)*(t.g_air?1.2:1);else if(u.c==='ship'||u.c==='sub')m*=t.g_navy?1.2:1;else m*=(n.doc==='R'?1.15:1)*(t.g_land?1.2:1);return n.starve?m*.65:m}
-function spd(a){let s=1e9;for(const k in a.u)if(a.u[k])s=Math.min(s,U[k].sp);const n=S.nat[a.o];s*=n.tech.g_mob?1.2:1;if(!a.st&&!has(a,u=>u.c==='ship'||u.c==='sub'||u.c==='heli'||u.c==='jet'))s*=tmod(SPT,terrAt(a.x,a.y));if(n.fuel<=0&&n.major)s*=.5;if(a.rt)s*=1.5;return s*SPEED}
+// A group goes as fast as its fastest unit, however many units and kinds are in it: adding units never makes it arrive later.
+// topSp: the best speed of its units on terrain that slows ground troops to g times theirs
+const onLand=u=>u.c!=='ship'&&u.c!=='sub'&&u.c!=='heli'&&u.c!=='jet',topSp=(a,g)=>{let s=0;for(const k in a.u)if(a.u[k])s=Math.max(s,U[k].sp*(onLand(U[k])?g:1));return s};
+function spd(a,g){const n=S.nat[a.o];let s=topSp(a,g??tmod(SPT,terrAt(a.x,a.y)));s*=n.tech.g_mob?1.2:1;if(n.fuel<=0&&n.major)s*=.5;if(a.rt)s*=1.5;return s*SPEED}
 // range research takes the Heavy Bomber out to FAR
 const rangeUp=o=>{const t=S.nat[o].tech;return t.g_bmb2?FAR-U.bmb.op:t.g_bmb1?11:0};
 function opRange(a){let r=1e9;for(const k in a.u)if(a.u[k]&&U[k].op)r=Math.min(r,U[k].op+(k==='bmb'?rangeUp(a.o):0));return Math.min(FAR,r*(S.nat[a.o].doc==='W'?1.1:1))}
@@ -686,8 +689,8 @@ function reLane(){if(S.lan===LANEV)return;S.lan=LANEV;const way=new Map();
 const routeFor=(a,x,y,cap,strict)=>amode(a)==='sea'?seaRoute(a.x,a.y,x,y):amode(a)==='land'&&!heliOnly(a)?landRoute(a.x,a.y,x,y,a.o,cap,strict):findPath(a.x,a.y,x,y,amode(a),a.o,heliOnly(a),cap);
 // Hours to walk, sail or fly a path. Ground troops change speed with the terrain and slow down on transports, so their path is sampled.
 function travel(a,path){const n=lenOf(a.x,a.y,path);if(amode(a)!=='land'||heliOnly(a))return n/spd(a);
- const here=tmod(SPT,terrAt(a.x,a.y))||1,v=spd(a)/here,st=Math.max(4,n/300);let h=0,x=a.x,y=a.y;
- for(const[tx,ty]of path){const d=dist(x,y,tx,ty),k=Math.ceil(d/st);for(let i=0;i<k;i++){const f=(i+.5)/k,X=x+(tx-x)*f,Y=y+(ty-y)*f,w=v*tmod(SPT,terrAt(X,Y));h+=d/k/(provAt(X,Y)<0?Math.min(w,5*SPEED):w)}x=tx;y=ty}return h}
+ const st=Math.max(4,n/300);let h=0,x=a.x,y=a.y;
+ for(const[tx,ty]of path){const d=dist(x,y,tx,ty),k=Math.ceil(d/st);for(let i=0;i<k;i++){const f=(i+.5)/k,X=x+(tx-x)*f,Y=y+(ty-y)*f,w=spd(a,tmod(SPT,terrAt(X,Y)));h+=d/k/(provAt(X,Y)<0?Math.min(w,5*SPEED):w)}x=tx;y=ty}return h}
 const flyT=(a,x,y)=>Math.max(0,dist(a.x,a.y,x,y)-PR(a))/spd(a);
 // hours until a group gets where it is going, 0 when it is not on its way anywhere
 const ETA=new WeakMap();
