@@ -135,7 +135,7 @@ grant execute on function public.is_owner(), public.admin_info(), public.admin_s
 -- ---------- phone alerts ----------
 -- Every 10 minutes the database asks the "alerts" Edge Function (tools/alerts/index.ts) to play on the wars of
 -- players who are away and have alerts on. It never changes a save: the played-on war is kept in "away".
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;
 create extension if not exists pg_cron;
 
 create table if not exists public.alert_subs (
