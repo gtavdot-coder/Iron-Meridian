@@ -53,6 +53,8 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 @media(max-width:700px){#lmenu{left:0;right:0;top:auto;bottom:0;flex-direction:row;gap:4px;padding:5px 6px calc(5px + var(--sb));background:#0c151cf2;border-top:1px solid var(--line);z-index:4}#lmenu button{flex:1;width:auto;min-width:0}}
 #toast{position:fixed;left:50%;top:calc(58px + var(--st));transform:translateX(-50%);width:min(calc(100vw - 132px),380px);display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:4}
 #upd{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--acc);color:#14100a;font-weight:700;padding:11px 16px;border-radius:9px;border:0;box-shadow:0 4px 14px #000a;white-space:nowrap}#upd.hide{display:none}
+#tut{position:fixed;left:50%;top:calc(58px + var(--st));transform:translateX(-50%);width:min(calc(100vw - 132px),400px);z-index:11;background:#13202a;border:1px solid var(--acc);border-radius:12px;padding:12px;box-shadow:0 8px 24px #000b}#tut .th{display:flex;justify-content:space-between;align-items:baseline;font-family:Oswald;font-size:18px}#tut small{color:var(--mut);font:500 12px Inter}#tut p{margin:6px 0 10px;font-size:14px;line-height:1.4}#tut .tb{display:flex;gap:6px}#tut .tb span{flex:1}
+#tutr{position:fixed;z-index:8;border:3px solid var(--acc);pointer-events:none;animation:tp 1.2s infinite}@keyframes tp{50%{box-shadow:0 0 0 8px #f0a23c44}}@media(min-width:1000px){#tut{left:38%}}@media(max-width:700px){#tut{left:8px;right:auto;transform:none;width:calc(100vw - 86px)}}@media(max-height:500px) and (min-width:480px){#tut{top:calc(6px + var(--st));padding:8px 10px}#tut p{font-size:13px;margin:4px 0 6px}}body:has(#tut:not(.hide)) #toast{top:auto;bottom:calc(76px + var(--sb))}
 #toast div{background:rgba(12,20,26,.95);border-left:3px solid var(--acc);padding:7px 10px;border-radius:7px;font-size:13px;animation:fd 4.5s forwards;box-shadow:0 4px 14px #0008}
 @keyframes fd{0%,80%{opacity:1}100%{opacity:0}}
 #banner{position:fixed;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);background:var(--red);color:#fff;border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font-weight:600;max-width:94%;z-index:5;box-shadow:0 6px 18px #000a}
@@ -63,7 +65,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 </style>
 <nav id="lmenu" class="side hide"></nav>
 <nav id="rmenu" class="side hide"><button data-s="fit">World</button><button data-s="menu">Menu</button><button data-s="rt" aria-label="Show roads and routes">Routes</button><button data-s="full" class="hide" aria-label="Full screen">Full</button><button data-s="adm" class="hide" id="admb">Admin</button></nav>
-<div id="toast"></div><button id="upd" class="hide">New version ready. Tap to update</button>
+<div id="tut" class="hide" role="dialog" aria-live="polite"></div><div id="tutr" class="hide"></div><div id="toast"></div><button id="upd" class="hide">New version ready. Tap to update</button>
 <div id="catch" class="hide" role="status" style="position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(6,12,16,.8);font-family:Oswald,sans-serif;font-size:20px"></div>
 <div id="banner" class="hide"><span id="bantx"></span><button id="banok" class="hide">Confirm</button><button id="bancx">Cancel</button></div>
 
@@ -169,6 +171,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 <div class="lab">AI DIFFICULTY</div>
 <div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button></div>
 <button class="big" id="go">Start war</button><button class="big alt hide" id="cont"></button><button class="big alt hide" id="delb" style="color:#ff9d92">Delete save</button><p id="ver" style="margin:10px 0 0;font-size:12px;opacity:.65"></p><p id="svnote" class="hide" style="margin:10px 0 0;font-size:13px"></p>
+<div id="opts" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn alt" id="howb" style="flex:1;min-height:44px">How to play</button><button class="btn alt" id="sndb" style="flex:1;min-height:44px"></button></div>
 <button class="big alt hide" id="inst">Install as an app</button>
 <p style="margin:10px 0 0;font-size:11px;opacity:.75">Map: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data; Terrain Tiles (USGS, NOAA and others); Natural Earth.</p>
 <p id="iosn" class="hide" style="margin:10px 0 0;font-size:13px">To install on iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
@@ -338,7 +341,7 @@ const nidx=(x,y)=>Math.max(0,Math.min(NGH-1,Math.floor(y/ncs())))*NGW+Math.max(0
 const dist=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by);
 
 // ---------- state ----------
-let S=null,NAT=null,sel=null,tab='sel',V={x:0,y:0,z:1},tokens=[],last=0,lastUi=0,prevBody='',prevTop='',tapMode=null,dirty=true,lastOwnDraw=0,fx=[],VIS=new Set();
+let quiet=false,S=null,NAT=null,sel=null,tab='sel',V={x:0,y:0,z:1},tokens=[],last=0,lastUi=0,prevBody='',prevTop='',tapMode=null,dirty=true,lastOwnDraw=0,fx=[],VIS=new Set();
 let menuPick='US',menuDoc='W',menuDiff=1;
 const N=()=>S.nat;
 function mkNations(){
@@ -394,6 +397,10 @@ function ucost(o,k,isM){const c={...(isM?MS:U)[k].cost};if(S.nat[o].doc==='R'&&!
 const afford=(n,c)=>Object.keys(c).every(k=>n[k]>=c[k]);
 const pay=(n,c)=>Object.keys(c).forEach(k=>n[k]-=c[k]);
 const costS=c=>Object.keys(c).map(k=>(k==='money'?'$':'')+c[k]+(k==='money'?'':' '+RL[k].toLowerCase().slice(0,4))).join(' · ');
+// Something the player should hear about: a sound in the game, and a phone alert when they are away (see the alerts section)
+let onAlert=null;
+function alertMe(kind,text,key,every){if(key){const A=S.al=S.al||{},t=S.h+(S.m||0)/60;if(A[key]>t-every)return;A[key]=t}if(onAlert)onAlert(kind,text)}
+const nearCity=(x,y)=>{const p=provAt(x,y);return p>=0?'near '+MP[p].n:'at sea'};
 function log(t){S.log.unshift({h:S.h,t});if(S.log.length>80)S.log.pop()}
 function toast(t){if(quiet)return;if(typeof document==='undefined'||!document.createElement)return;const d=document.createElement('div');d.textContent=t;const T=$('toast');if(!T||!T.prepend)return;T.prepend(d);setTimeout(()=>d.remove(),4500);while(T.children.length>3)T.lastChild.remove()}
 const clock=h=>`Day ${Math.floor(h/24)+1} · ${String(h%24).padStart(2,'0')}:00`;
@@ -529,15 +536,16 @@ function spawn(o,pi,k,quiet){const u=U[k],P=MP[pi],m=u.c==='jet'?'air':(u.c==='s
  let x=P.x,y=P.y;if(m==='sea'){if(!P.port)return;[x,y]=P.port}
  let a=S.armies.find(b=>b.o===o&&!b.pat&&amode(b)===m&&(m==='air'?b.st==='base'&&b.bp===pi&&!b.bc:(!b.path.length&&!b.dr&&dist(b.x,b.y,x,y)<3)));
  if(!a){a=add(o,x,y,{});if(m==='air'){a.st='base';a.bp=pi;a.bc=0}}
- a.u[k]=(a.u[k]||0)+1;if(o===S.pl&&!quiet)toast(u.n+' ready in '+P.n)}
+ a.u[k]=(a.u[k]||0)+1;if(o===S.pl&&!quiet){toast(u.n+' ready in '+P.n);snd('ready')}}
 function setRel(a,b,r){S.rel[relKey(a,b)]=r;rebuildWar();S.rs=S.rs||{};S.rs[relKey(a,b)]=S.h;const n=S.nat;
  log(r==='war'?`${n[a].name} declared war on ${n[b].name}.`:`${n[a].name} and ${n[b].name} signed peace.`);
- if(b===S.pl&&r==='war')toast(n[a].name+' declared war on you!');
+ if(b===S.pl&&r==='war'){const t=n[a].name+' declared war on you!';toast(t);alertMe('war',t)}
  if(r==='peace')S.armies.forEach(x=>{if(x.o!==a&&x.o!==b)return;const other=x.o===a?b:a;if(amode(x)==='land'){const p=provAt(x.x,x.y);if(p>=0&&S.prov[p].o===other){const h=nearestOwn(x.o,x.x,x.y);if(h>=0){x.x=x.px=MP[h].x;x.y=x.py=MP[h].y;x.path=[];delete x.dr}}}})}
 function nearestOwn(o,x,y){let b=-1,bd=1e9;S.prov.forEach((p,i)=>{if(p.o===o){const d=dist(MP[i].x,MP[i].y,x,y);if(d<bd){bd=d;b=i}}});return b}
 function launch(o,src,k,x,y){const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>m.rg)return'Target out of range';
  n.msl[k]--;const d=dist(sx,sy,x,y);S.ms.push({k,o,x0:sx,y0:sy,x1:x,y1:y,p:0,dur:Math.max(1,d/m.sp)});
  const tp=provAt(x,y);if(m.nuke){log(`${n.name} launched a ${m.n}${tp>=0?' at '+MP[tp].n:''}!`);toast(`☢ ${n.name} launched a ${m.n}!`)}else if(o===S.pl)toast(m.n+' launched');
+ if(o===S.pl)snd('launch');else if(tp>=0&&S.prov[tp].o===S.pl||S.armies.some(a=>a.o===S.pl&&dist(a.x,a.y,x,y)<=m.r)){const t=m.n+' from '+n.name+' is heading '+(tp>=0?'for '+MP[tp].n:'for your forces at sea')+' and lands in '+Math.max(1,Math.round(Math.max(1,d/m.sp)*60))+' min';if(!m.nuke)toast(t);alertMe('missile',t)}
  if(tp>=0){const to=S.prov[tp].o;if(to!==o&&S.nat[to].major&&rel(o,to)!=='war')setRel(o,to,'war');else invade(o,to)}if(o===S.pl&&AD().tp)strikeNow();return''}
 
 // ---------- splitting groups ----------
@@ -579,7 +587,7 @@ function patrolTick(){for(const a of S.armies){const p=a.pat;if(!p||a.dr||amode(
 // owner's switch: nobody can take land the owner holds
 const landLock=i=>!!AD().lock&&S.prov[i].o===S.pl;
 function capture(i,o){const p=S.prov[i],old=p.o,n=S.nat;if(landLock(i)){p.sg=0;p.sb=-1;return}p.o=o;BLKH=-1;p.sg=0;p.sb=-1;p.q=[];p.bq=null;if(p.b.bunk)p.b.bunk--;dirty=true;
- if(o===S.pl)log('Captured '+MP[i].n+'.');else if(old===S.pl){log('Lost '+MP[i].n+' to '+n[o].name+'.');toast('Lost '+MP[i].n+'!')}
+ if(o===S.pl){log('Captured '+MP[i].n+'.');snd('win')}else if(old===S.pl){log('Lost '+MP[i].n+' to '+n[o].name+'.');toast('Lost '+MP[i].n+'!');alertMe('lost','You lost '+MP[i].n+' to '+n[o].name)}
  if(!S.prov.some(q=>q.o===old)){n[old].alive=0;n[old].rs=[];S.armies=S.armies.filter(a=>a.o!==old);if(n[old].major){log(n[old].name+' has been defeated.');toast(n[old].name+' has fallen')}}
  setCaps()}
 function sgThr(i){const p=S.prov[i],P=MP[i];return 8+Math.min(20,P.pop/150)+(p.b.bunk||0)*12+(p.cap?20:0)}
@@ -606,7 +614,7 @@ function hourly(){
  S.prov.forEach((p,i)=>{if(!p.sg&&!byP.has(i))return;const list=byP.get(i)||[];const att=list.filter(a=>hostile(a.o,p.o));
   // any attacker with no enemy troops of its own in the way can take the city; whoever is already at it goes on
   const free=landLock(i)?[]:[...new Set(att.map(a=>a.o))].filter(o=>!S.armies.some(a=>a.o!==o&&hostile(a.o,o)&&dist(a.x,a.y,MP[i].x,MP[i].y)<=10&&amode(a)==='land'&&!a.dr));
-  if(free.length){const o=free.includes(p.sb)?p.sb:free[0];if(p.sb!==o){p.sg=0;p.sb=o}const pw=att.filter(a=>a.o===o).reduce((s,a)=>s+cnt(a),0);p.sg+=Math.min(12,pw)*.8+.5;
+  if(free.length){const o=free.includes(p.sb)?p.sb:free[0];if(p.sb!==o){p.sg=0;p.sb=o;if(p.o===S.pl)alertMe('siege',S.nat[o].name+' is taking '+MP[i].n,'s'+i,3)}const pw=att.filter(a=>a.o===o).reduce((s,a)=>s+cnt(a),0);p.sg+=Math.min(12,pw)*.8+.5;
    hurt(att.find(a=>a.o===o),'s',(2+(p.b.bunk||0)*3)*.5);if(p.sg>=sgThr(i))capture(i,o)}
   else{p.sg=Math.max(0,p.sg-1.5);if(!p.sg)p.sb=-1}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
@@ -643,7 +651,7 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
  buildSight();const L=S.armies,hits=new Map(),BS=100,BK2=new Map(),INF=new Map();
  for(const a of L){const m=amode(a),ab=m==='air'&&a.st!=='base',emb=m==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0;let rc=0;
   for(const k in a.u){const u=U[k];rc=Math.max(rc,m==='air'?25:(u.rg||10)+(u.c==='ship'?5:0))}
-  INF.set(a,{m,ab,emb,cl:classesOf(a),st:stealthy(a),rc});if(m==='air'&&!ab)continue;
+  INF.set(a,{m,ab,emb,cl:classesOf(a),st:stealthy(a),rc,fresh:!inFight(a)});if(m==='air'&&!ab)continue;
   const key=Math.floor(a.x/BS)*64+Math.floor(a.y/BS);(BK2.get(key)||BK2.set(key,[]).get(key)).push(a)}
  for(const a of L){const ia=INF.get(a),ma=ia.m;if(ma==='air'&&a.st!=='pat')continue;if(ia.emb||a.dr)continue;
   let best=null,bd=1e9,got=false;const gx=Math.floor(a.x/BS),gy=Math.floor(a.y/BS);
@@ -653,6 +661,8 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
     for(const k in a.u){const u=U[k];const reach=ma==='air'?25:(u.rg||10)+(u.c==='ship'?5:0);if(d>reach)continue;const T=ma==='air'||a.path.length||tg?u.d:u.df;for(const c of cl)if(T[c]){ok=true;break}if(ok)break}
     if(ok){best=b;bd=d;got=tg}}}
   if(!best)continue;
+  // tell the player once when somebody starts on a group of theirs that was not looking for a fight
+  if(best.o===S.pl&&INF.get(best).fresh&&!best.tg&&!best.pat)alertMe('attacked',S.nat[a.o].name+' is attacking your forces '+nearCity(best.x,best.y),'a'+provAt(best.x,best.y),3);
   const cl=INF.get(best).cl,p=provAt(best.x,best.y),bk=p>=0&&S.prov[p].o===best.o?(S.prov[p].b.bunk||0):0;
   const dfn=ma!=='air'&&!a.path.length&&!got,ta=terrAt(a.x,a.y),tb=terrAt(best.x,best.y);
   for(const c of cl){let dmg=0;for(const k in a.u){const u=U[k],T=dfn?u.df:u.d;const reach=ma==='air'?25:(u.rg||10)+(u.c==='ship'?5:0);if(bd>reach||!T[c])continue;let mm=dmgMul(a.o,u);if(u.c==='veh'&&ma==='land')mm*=tmod(VEHT,ta);dmg+=a.u[k]*T[c]*mm}
@@ -661,15 +671,17 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
   a.at=a.bt=nowH();a.ft=best.id;if(show&&(a.o===S.pl||best.o===S.pl||VIS.has(best.id))&&shots.length<200){const o=OFF.get(a.id),e=OFF.get(best.id);shots.push({a:a.id,b:best.id,t:T0,w:armOf(a,best),n:cnt(a),sea:amode(best)==='sea',un:a.o!==S.pl&&!VIS.has(a.id),x:a.x+(o?o.cx:0),y:a.y+(o?o.cy:0),X:best.x+(e?e.cx:0),Y:best.y+(e?e.cy:0)})}
   if(a.path.length&&ma!=='air'&&bd<=12&&INF.get(best).m!=='air')a.path=[]}
  hits.forEach((arr,b)=>{b.bt=nowH();const h0=show?hpOf(b)[0]:0;for(const[c,d]of arr)hurt(b,c,d);if(show&&(b.o===S.pl||VIS.has(b.id))){const n=h0-hpOf(b)[0];if(n>0||!cnt(b)){const o=OFF.get(b.id);if(blasts.length>80)blasts.shift();blasts.push({id:b.id,x:b.x+(o?o.cx:0),y:b.y+(o?o.cy:0),t:T0,n,dead:!cnt(b),sea:amode(b)==='sea',me:b.o===S.pl})}}});
+ if(show)battleSnd(T0);
  const dead=S.armies.filter(a=>!cnt(a));dead.forEach(a=>{if(a.o===S.pl){const p=provAt(a.x,a.y);log('A unit group was destroyed'+(p>=0?' near '+MP[p].n:'')+'.')}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
  if(sel&&sel.t==='a'&&!S.armies.some(a=>a.id===sel.id))sel=null;
  updVis()}
-const nowH=()=>S.h+(S.m||0)/60,inFight=a=>a.bt>=nowH()-.35;
+const RND=5,LATE=RND*2.1/60;// minutes between rounds; a group counts as fighting for two of them
+const nowH=()=>S.h+(S.m||0)/60,inFight=a=>a.bt>=nowH()-LATE;
 const rankOf=k=>{const c=S.nat.map(()=>0);S.prov.forEach(p=>c[p.o]++);return 1+c.filter(n=>n>c[k]).length};
 // owner's instant build switch
 function jobs(dt){const NN=S.nat;
- NN.forEach((n,k)=>{if(!n.major||!n.rs.length)return;n.rs=n.rs.filter(r=>{if((r.l-=dt)>1e-6)return true;n.tech[r.k]=1;if(k===S.pl){log('Research complete: '+TECH[r.k].n+'.');toast('Research complete: '+TECH[r.k].n)}return false})});
+ NN.forEach((n,k)=>{if(!n.major||!n.rs.length)return;n.rs=n.rs.filter(r=>{if((r.l-=dt)>1e-6)return true;n.tech[r.k]=1;if(k===S.pl){log('Research complete: '+TECH[r.k].n+'.');toast('Research complete: '+TECH[r.k].n);snd('ready')}return false})});
  S.prov.forEach((p,i)=>{if(p.q.length){const q=p.q[0];if((q.l-=dt)<=1e-6){p.q.shift();if(q.m){NN[p.o].msl[q.k]++;if(p.o===S.pl)toast(MS[q.k].n+' added to stockpile')}else spawn(p.o,i,q.k)}}
   if(p.bq&&(p.bq.l-=dt)<=1e-6){p.b[p.bq.k]=(p.b[p.bq.k]||0)+1;if(p.o===S.pl)toast(BLD[p.bq.k].n+' '+p.b[p.bq.k]+' finished in '+MP[i].n);p.bq=null}})}
 function instNow(all){if(!AD().inst&&!all)return;const n=S.nat[S.pl];n.rs.forEach(q=>n.tech[q.k]=1);n.rs=[];S.prov.forEach((p,i)=>{if(p.o!==S.pl)return;p.q.forEach(q=>q.m?n.msl[q.k]++:spawn(S.pl,i,q.k));p.q=[];if(p.bq){p.b[p.bq.k]=(p.b[p.bq.k]||0)+1;p.bq=null}})}
@@ -679,9 +691,9 @@ const mslAt=(m,t)=>[m.x0+(m.x1-m.x0)*t,m.y0+(m.y1-m.y0)*t-Math.sin(Math.PI*t)*Ma
  hms=h=>{const q=Math.ceil(h*3600);return q>=3600?Math.floor(q/3600)+' h '+Math.floor(q%3600/60)+' min':Math.floor(q/60)+':'+String(q%60).padStart(2,'0')};
 function flyMissiles(dt){S.ms=S.ms.filter(m=>{m.p+=dt/m.dur;if(m.p<1-1e-9)return true;impact(m);return false})}
 // one real minute of the war
-// every fight goes in rounds, on each full 10 minutes
-const nextRound=()=>{const s=Math.max(0,Math.ceil((10-minsDue()%10)*60));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const attacking=a=>a.at>=nowH()-.35&&S.armies.find(b=>b.id===a.ft);
+// every fight goes in rounds, on each full 5 minutes
+const nextRound=()=>{const s=Math.max(0,Math.ceil((RND-minsDue()%RND)*60));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const attacking=a=>a.at>=nowH()-LATE&&S.armies.find(b=>b.id===a.ft);
 // a chosen target (a.tg): go after it, stop as soon as it is in range, and keep hitting it before anything else
 const reachOn=(a,b)=>{if(amode(a)==='air')return 25;let r=0;const cl=classesOf(b);for(const k in a.u){const u=U[k];if([...cl].some(c=>u.d[c]||u.df[c]))r=Math.max(r,(u.rg||10)+(u.c==='ship'?5:0))}return r};
 function chase(a){const b=S.armies.find(q=>q.id===a.tg),me=a.o===S.pl,end=t=>{delete a.tg;if(amode(a)!=='air')a.path=[];if(me&&t)toast(t)};if(a.dr)return;if(!armed(a)){end('');return}if(!b||!cnt(b)){end('Target destroyed');return}if(!hostile(a.o,b.o)){end('');return}
@@ -695,11 +707,49 @@ function attack(a,b){if(b.o===a.o){toast('Those are your own units');return fals
  if(!canHit(a,b)){toast('These units cannot hit that target');return false}
  const near=amode(a)!=='air'&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)*.94;if(near){a.path=[];delete a.pat;a.ch=a.pw=0}else if(!orderTo(a,b.x,b.y,true))return false;
  invade(a.o,b.o);a.tg=b.id;if(!AD().tp||near)chase(a);toast('Attacking '+S.nat[b.o].name+(near?'. First hit in '+nextRound():''));return true}
-function minute(){S.m=(S.m||0)+1;moveStep(1/60);flyMissiles(1/60);chaseTick();jobs(1/60);instNow();if(!quiet)updVis();if(S.m%10===0){patrolTick();fightStep(1/6)}if(S.m>=60){S.m=0;hourly()}}
+function minute(){S.m=(S.m||0)+1;moveStep(1/60);flyMissiles(1/60);chaseTick();jobs(1/60);instNow();if(!quiet)updVis();if(S.m%RND===0){patrolTick();fightStep(RND/60)}if(S.m>=60){S.m=0;hourly()}}
 function tick(){for(let i=0;i<60&&!S.over;i++)minute()}
+// ---------- sound ----------
+// Every sound is made in the browser, so there is nothing to download. On or off is kept on the device.
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let sndOn=pref('wn-sound')!=='0',ACX=null,AOX=null,NOISE=null,lastSnd={};
+function audio(){const X=typeof window!=='undefined'&&(window.AudioContext||window.webkitAudioContext);if(!X||!sndOn)return null;
+ if(!ACX){ACX=new X();AOX=ACX.createGain();AOX.gain.value=.5;const cp=ACX.createDynamicsCompressor();AOX.connect(cp);cp.connect(ACX.destination);
+  NOISE=ACX.createBuffer(1,ACX.sampleRate*2,ACX.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ if(ACX.state!=='running')ACX.resume().catch(()=>{});return ACX}
+// a falling or rising note, and a burst of filtered noise: everything below is built from these two
+function tone(t,f0,f1,len,vol,type){const o=ACX.createOscillator(),g=ACX.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.02,len/4));g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(AOX);o.start(t);o.stop(t+len+.02)}
+function hiss(t,f0,f1,len,vol,type,rise){const s=ACX.createBufferSource(),q=ACX.createBiquadFilter(),g=ACX.createGain();s.buffer=NOISE;s.loop=true;q.type=type||'lowpass';q.frequency.setValueAtTime(f0,t);q.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(rise||.006));g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(q);q.connect(g);g.connect(AOX);s.start(t,Math.random());s.stop(t+len+.02)}
+const SFX={
+ gun:(t,v)=>{for(let i=0;i<6;i++)hiss(t+i*.085+Math.random()*.02,3200,700,.07,.5*v,'bandpass')},
+ shell:(t,v)=>{hiss(t,2200,90,.55,.9*v);tone(t,120,38,.4,.8*v)},
+ rocket:(t,v)=>{hiss(t,500,2600,.6,.4*v,'bandpass',.12);hiss(t+.6,1500,70,.6,.8*v);tone(t+.6,100,34,.4,.6*v)},
+ bomb:(t,v)=>{tone(t,1500,420,.7,.09*v);hiss(t+.7,1400,55,1,1*v);tone(t+.7,85,28,.7,.9*v)},
+ torp:(t,v)=>{tone(t,70,120,.5,.35*v);hiss(t+.55,900,60,.8,.8*v);tone(t+.55,75,28,.5,.7*v)},
+ launch:(t,v)=>{hiss(t,300,3000,1.7,.6*v,'bandpass',.25);tone(t,60,190,1.4,.25*v,'sawtooth')},
+ boom:(t,v)=>{hiss(t,1800,45,1.5,1*v);tone(t,95,25,1,1*v)},
+ nuke:(t,v)=>{hiss(t,3500,40,4.2,1.1*v);tone(t,60,20,3.6,1.1*v);hiss(t+.5,200,60,3.5,.7*v,'lowpass',1)},
+ missile:(t,v)=>{for(let i=0;i<3;i++){tone(t+i*.62,420,900,.3,.28*v,'triangle');tone(t+.3+i*.62,900,420,.3,.28*v,'triangle')}},
+ attacked:(t,v)=>{for(let i=0;i<3;i++)tone(t+i*.2,740,720,.13,.22*v,'square')},
+ siege:(t,v)=>SFX.attacked(t,v),
+ war:(t,v)=>{tone(t,147,147,.5,.3*v,'sawtooth');tone(t+.45,196,196,.9,.32*v,'sawtooth');tone(t+.45,98,98,.9,.3*v,'sawtooth')},
+ lost:(t,v)=>[330,294,220].forEach((f,i)=>tone(t+i*.22,f,f*.98,.4,.28*v,'triangle')),
+ win:(t,v)=>[392,523,659].forEach((f,i)=>tone(t+i*.13,f,f,.35,.24*v,'triangle')),
+ victory:(t,v)=>[392,523,659,784,1047].forEach((f,i)=>tone(t+i*.17,f,f,.6,.26*v,'triangle')),
+ defeat:(t,v)=>[294,247,196,147].forEach((f,i)=>tone(t+i*.3,f,f*.97,.6,.28*v,'triangle')),
+ ready:(t,v)=>{tone(t,880,880,.12,.14*v);tone(t+.1,1175,1175,.22,.14*v)},
+ ok:(t,v)=>{tone(t,520,700,.09,.16*v,'triangle')},
+ tap:(t,v)=>{tone(t,900,620,.035,.07*v,'triangle')}};
+function snd(k,v=1,late=0){if(quiet||!sndOn||typeof document==='undefined'||document.hidden||!SFX[k])return;const now=performance.now();if(now-(lastSnd[k]||-1e9)<(k==='tap'?30:late?60:350))return;lastSnd[k]=now;
+ // before the first touch the browser keeps sound off
+ if(!ACX&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;const A=audio();if(A)try{SFX[k](A.currentTime+.01+late,v)}catch(e){}}
+// one round of fighting: a few of the shots on the screen, louder when close up
+function battleSnd(T0){if(!sndOn||typeof document==='undefined')return;const w=innerWidth,h=innerHeight,near=Math.min(1,.35+V.z/8),kinds={};
+ for(const q of shots)if(q.t===T0){const x=(q.x-V.x)*V.z,y=(q.y-V.y)*V.z,X=(q.X-V.x)*V.z,Y=(q.Y-V.y)*V.z;if(x>0&&x<w&&y>0&&y<h||X>0&&X<w&&Y>0&&Y<h)kinds[q.w]=(kinds[q.w]||0)+1}
+ let i=0;for(const k in kinds)for(let j=0;j<Math.min(2,kinds[k]);j++){delete lastSnd[k];snd(k,near*(j?.6:.85),(i++)*.28+Math.random()*.1)}}
 // ---------- the real clock ----------
 // A war runs on real time and keeps going while the game is closed. Opening it plays through the time you missed.
-let quiet=false,away=0,lastSave=0;
+let away=0,lastSave=0;
 const minsDone=()=>S.h*60+(S.m||0),minsDue=()=>(Date.now()-S.t0)/60000;
 function startClock(){const fix=q=>{if(q){q.l=Math.min(q.l,JOB);q.t=JOB}};S.prov.forEach(p=>{p.q.forEach(fix);fix(p.bq)});S.nat.forEach(n=>n.rs.forEach(fix));if(!S.t0)S.t0=Date.now()-minsDone()*60000;if(!S.endH)S.endH=S.h+WEEK;if(S.t0>Date.now()+60000)S.t0=Date.now()-minsDone()*60000;away=Math.max(0,minsDue()-minsDone());lastSave=Date.now()}
 function runClock(){const due=Math.floor(minsDue()),t=performance.now();let left=due-minsDone();const big=left>3;if(big&&!quiet){quiet=true;away=Math.max(away,left)}
@@ -709,7 +759,7 @@ function runClock(){const due=Math.floor(minsDue()),t=performance.now();let left
  if(!S.over&&!quiet&&Date.now()-lastSave>60000){lastSave=Date.now();save()}}
 const awayT=m=>m>=1440?Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h':Math.floor(m/60)+' h';
 const leftT=()=>{const m=Math.max(0,Math.ceil(S.endH*60-minsDue()));return m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h left':m>=60?Math.floor(m/60)+'h '+m%60+'m left':m+' min left'};
-function impact(m){const M=MS[m.k],n=S.nat;
+function impact(m){const M=MS[m.k],n=S.nat;if(m.o===S.pl||S.prov[provAt(m.x1,m.y1)]?.o===S.pl||seen(m.x1,m.y1))snd(M.nuke?'nuke':'boom');
  // interception
  for(const a of S.armies){if(a.o===m.o||!hostile(a.o,m.o))continue;for(const k in a.u){const ic=U[k].ic;if(!ic||!ic[m.k])continue;const rg=U[k].rg||40;if(dist(a.x,a.y,m.x1,m.y1)>rg)continue;
   if(Math.random()<1-Math.pow(1-ic[m.k],Math.min(3,a.u[k]))){fx.push({x:m.x1,y:m.y1,t:performance.now(),r:6,c:'#9fe'});if(m.o===S.pl||a.o===S.pl)toast(M.n+' intercepted');return}}}
@@ -915,7 +965,7 @@ function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT
 function wireAcct(){$('acb').onclick=()=>acctView(me?me.nickname?'me':'nick':'in');$('lbb').onclick=()=>acctView('lb');
  $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out'){sb.auth.signOut();$('acct').classList.add('hide')}else acctView(c)})}
 
-function end(win,timeUp){quiet=false;$('catch')&&$('catch').classList.add('hide');S.over=win?1:2;save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
+function end(win,timeUp){quiet=false;$('catch')&&$('catch').classList.add('hide');S.over=win?1:2;if(onAlert)onAlert(win?'victory':'defeat',win?'You won the war!':'The war is over. You did not win this time');save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
  $('endc').innerHTML=`<h1>${win?'Victory':'Defeat'}</h1><p>${S.nat[S.pl].name} ${timeUp?(win?'held the most provinces when the week ended':'finished number '+rankOf(S.pl)+' in the world when the week ended'):(win?'dominates the world':'has been defeated')+' after '+Math.max(1,Math.floor(S.h/24))+' days'}. You held ${mine} of ${S.prov.length} provinces.</p><div class="btns"><button class="big" id="again">New game</button></div>`;
  $('end').classList.remove('hide');$('again').onclick=()=>{$('end').classList.add('hide');try{localStorage.removeItem(LS)}catch(e){}openMenu()}}
 
@@ -1054,7 +1104,7 @@ function badge(x,y,a,on,s,hd){const col0=col(a.o),k0=lead(a);
  if(amode(a)==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0)glyph('ship',x-s/2,y+s/2,12,'#bfe3ff')}
 let routesOn=true;try{routesOn=localStorage.getItem('wn-routes')!=='0'}catch(e){}
 // ---------- battle effects ----------
-// Never saved. Each time a round of a fight lands (every 10 minutes) the groups in it fire at their targets (shots) and the health lost
+// Never saved. Each time a round of a fight lands (every 5 minutes) the groups in it fire at their targets (shots) and the health lost
 // is shown (blasts). It all plays once, takes SHOW ms, and is gone.
 let blasts=[],shots=[],BOOM=null;const SHOW=2800;const CALM=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 // 16 pictures of an explosion in a row; the second row is a splash of water
@@ -1425,10 +1475,35 @@ function wireUI(){
  $('doc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDoc=b.dataset.d;document.querySelectorAll('#doc button').forEach(x=>x.classList.toggle('on',x===b));$('docd').textContent=DOC[menuDoc]});
  $('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDiff=+b.dataset.d;document.querySelectorAll('#diff button').forEach(x=>x.classList.toggle('on',x===b))});
  $('go').onclick=async()=>{if(me&&me.nickname&&!cloudOk){$('go').disabled=true;const ok=await refreshCloud();$('go').disabled=false;if(!ok){toast('Could not check your account save. Try again');return}}if(theSave()){contBtns();return}newGame(menuPick,menuDoc,menuDiff);S.started=1;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();log(`World war begins. ${S.nat[S.pl].name} mobilizes under a ${{W:'Western',E:'European',R:'Eastern'}[menuDoc]} doctrine.`);
-  startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);toast('This war lasts one real week and keeps going while you are away. Tap your capital to mobilize.');save();cloudSave(true);ui(true)};
+  startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);if(pref('wn-tut'))toast('This war lasts one real week and keeps going while you are away. Tap your capital to mobilize.');else tutor();save();cloudSave(true);ui(true)};
+ {const t=()=>{$('sndb').textContent='Sound: '+(sndOn?'On':'Off');$('sndb').setAttribute('aria-pressed',sndOn)};t();$('sndb').onclick=()=>{sndOn=!sndOn;pref('wn-sound',sndOn?'1':'0');if(sndOn)snd('ready');else if(ACX)ACX.suspend();t()}}
+ $('tut').onclick=e=>{const b=e.target.closest('[data-t]');if(b)b.dataset.t==='x'?tutEnd():tutGo(+b.dataset.t)};
+ $('howb').onclick=()=>tutor();onAlert=(k,t)=>{snd(k)};
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)snd(b.id==='banok'?'ok':'tap')},true);
  $('cont').onclick=continueSave;$('delb').onclick=deleteSave;
  wireAcct();
 }
+// ---------- tutorial ----------
+// Opens by itself in a player's first war, and from How to play in the menu. A step with ok() moves on once the player has done it.
+let tutI=-1,tutT=0;
+const TUT=[
+ {t:'Welcome, commander',b:()=>(S.started?'You lead '+S.nat[S.pl].name+'. ':'')+'Hold 35% of the world, or the most provinces after one real week, to win. Drag the map to look around, and pinch or scroll to zoom.'},
+ {t:'Your capital',city:1,b:()=>'Tap '+(S.started?MP[capOf(S.pl)].n:'your capital')+' to open it. Cities make your units and hold your buildings.',ok:()=>view==='sel'&&sel&&sel.t==='p'&&S.prov[sel.i].o===S.pl},
+ {t:'Mobilize units',b:()=>'Open the Mobilize tab, pick a unit and tap Mobilize. Every unit, building and research takes 30 real minutes. Your resources are at the top of the screen.',ok:()=>S.prov.some(p=>p.o===S.pl&&p.q.length)},
+ {t:'Research',el:'#lmenu [data-v=res]',b:()=>'Research unlocks tanks, jets, ships and missiles. Tap Research and start one.',ok:()=>S.nat[S.pl].rs.length>0},
+ {t:'Move an army',shut:1,b:()=>'Tap one of your units on the map, tap where it should go, then tap Confirm. Nothing moves until you confirm. Land units follow the roads.',ok:()=>S.armies.some(a=>a.o===S.pl&&(a.path.length||a.st==='out'))},
+ {t:'Attack',el:'#lmenu [data-v=dip]',shut:1,b:()=>'Smaller countries can be invaded right away. For a world power, first declare war in Diplomacy. Then select a unit, tap Attack and choose the target. Fights hit every 5 minutes, and land units take a city by staying in it.'},
+ {t:'Planes and drones',b:()=>'Aircraft circle an area when you tap Patrol. Fighters and bombers attack inside the circle. UAV drones only scout: they show you the enemies inside it.'},
+ {t:'You are ready',b:()=>'The war goes on in real time, also while the game is closed, so come back often. How to play and the sound switch are in the Menu.'}];
+const tutOK=s=>{try{return S.started&&s.ok&&s.ok()}catch(e){return false}};
+function tutor(){tutI=0;tutShow();clearInterval(tutT);tutT=setInterval(tutTick,250)}
+function tutEnd(){tutI=-1;clearInterval(tutT);pref('wn-tut','1');$('tut').classList.add('hide');$('tutr').classList.add('hide')}
+function tutGo(d){tutI+=d;if(tutI>=TUT.length){tutEnd();return}if(tutI<0)tutI=0;tutShow()}
+function tutShow(){const s=TUT[tutI];s.was=tutOK(s);if(s.shut&&S.started){view=null;sel=null;sheet(true)}if(s.city&&S.started){view=null;sel=null;sheet(true);const p=MP[capOf(S.pl)];if(p)centerOn(p.x,p.y,3)}
+ $('tut').classList.remove('hide');$('tut').innerHTML=`<div class="th"><b>${s.t}</b><small>${tutI+1} of ${TUT.length}</small></div><p>${esc(s.b())}</p><div class="tb"><button class="btn alt" data-t="x">${tutI===TUT.length-1?'Close':'Skip'}</button><span></span>${tutI?'<button class="btn alt" data-t="-1">Back</button>':''}<button class="btn" data-t="1">${tutI===TUT.length-1?'Play':'Next'}</button></div>`;tutTick()}
+function tutTick(){if(tutI<0)return;const s=TUT[tutI],R=$('tutr');if(!s.was&&tutOK(s)){snd('ready');tutGo(1);return}
+ let q=null;if(S.started&&s.el){const e=document.querySelector(s.el);if(e){const b=e.getBoundingClientRect();if(b.width)q=[b.left-4,b.top-4,b.width+8,b.height+8]}}else if(S.started&&s.city){const p=MP[capOf(S.pl)];if(p&&view!=='sel')q=[(p.x-V.x)*V.z-34,(p.y-V.y)*V.z-34,68,68]}
+ R.classList.toggle('hide',!q);if(q){R.style.left=q[0]+'px';R.style.top=q[1]+'px';R.style.width=q[2]+'px';R.style.height=q[3]+'px';R.style.borderRadius=s.city?'50%':'12px'}}
 // installed app: works offline, own icon, no browser bars
 const APP=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone;
 for(const e of['pointerdown','pointermove','wheel','keydown'])addEventListener(e,()=>wake(),{passive:true});
@@ -1456,7 +1531,7 @@ function wireApp(){
  look();setInterval(look,120000);document.addEventListener('visibilitychange',look)}
 wireApp();
 function startHud(){$('menu').classList.add('hide');['top','lmenu','rmenu'].forEach(i=>$(i).classList.remove('hide'))}
-function openMenu(){newGame(menuPick,menuDoc,menuDiff);setCaps();NCOL=null;dirty=true;$('menu').classList.remove('hide');['top','lmenu','rmenu','sheet'].forEach(i=>$(i).classList.add('hide'));
+function openMenu(){if(tutI>=0)tutEnd();newGame(menuPick,menuDoc,menuDiff);setCaps();NCOL=null;dirty=true;$('menu').classList.remove('hide');['top','lmenu','rmenu','sheet'].forEach(i=>$(i).classList.add('hide'));
  const cnts={};MP.forEach(p=>{cnts[p.c]=(cnts[p.c]||0)+1});
  $('nats').innerHTML=Object.entries(MAJ).sort((a,b)=>a[1][0].localeCompare(b[1][0])).map(([a2,[n,cl]])=>{const k=S.nat.findIndex(x=>x.a2===a2);const cp=S.prov.findIndex(p=>p.o===k&&p.cap);
   return`<button data-n="${a2}" class="${a2===menuPick?'on':''}"><span class="fl" style="background:${cl}"></span><span><b>${n}</b><small>${cnts[k]||0} provinces${cp>=0?' · '+MP[cp].n:''}</small></span></button>`}).join('');
