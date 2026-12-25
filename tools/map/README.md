@@ -9,6 +9,7 @@ To rebuild, copy this folder outside the repository, put Natural Earth's 10m cou
 `names.py path/to/index.html` rewrites the names of seas, mountains, deserts, rivers, lakes and peaks; it needs Natural Earth's marine polygons, region polygons and elevation points as well.
 `sealanes.py` runs from the repository root and rewrites the lanes in `index.html`.
 Run `portlanes.mjs` after it: it adds a lane to every port that has none and joins crossing lanes. Ships can only sail on lanes.
+Then run `offshore.py`: it takes lanes that touch land off it. Raise LANEV in `index.html` after any lane change, so ships in running wars move over.
 
 When the pictures change, raise `MAPV` in `index.html` and the same number in `sw.js`, so players get the new ones.
 
