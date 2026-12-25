@@ -235,7 +235,7 @@ const JOB=.5; // hours that every build, unit and research takes
 const WEEK=168; // hours in a war: one real week
 // How fast the world runs: movement, income and upkeep, morale, sieges and missiles.
 // The war's length, build and research time, attack rounds and aircraft missiles have real-time rules of their own.
-const SPEED=2;
+const SPEED=4;
 const TDAY=[0,1,2,3,4];
 const TERR=['Plains','Forest','Desert','Mountains','Arctic','Urban'];
 const TERRD=['Open ground: vehicles +10% attack.','Forest: infantry takes 25% less damage, vehicles −20% attack, movement −20%.','Desert: vehicles +10% attack, movement −10%.','Mountains: infantry takes 30% less damage, vehicles −25% attack, movement −40%.','Arctic: movement −30%.','City: infantry takes 30% less damage, vehicles −20% attack.'];
@@ -293,7 +293,7 @@ const BLD={
  naval:{n:'Naval Base',max:2,c:[C(250,{comp:80}),C(550,{comp:160,elec:40})],t:[16,30],d:'Coastal only. Builds ships',coast:1},
  ind:{n:'Arms Industry',max:3,c:[C(200,{comp:50}),C(400,{comp:100}),C(700,{comp:180,elec:30})],t:[16,24,36],d:'+25% resource output per level'},
  bunk:{n:'Bunkers',max:3,c:[C(120,{comp:30}),C(250,{comp:60}),C(450,{comp:110})],t:[10,16,24],d:'Defenders take 15% less damage per level'},
- recr:{n:'Recruiting Office',max:2,c:[C(150,{sup:40}),C(350,{sup:80})],t:[12,20],d:'+2.4 manpower per hour per level'},
+ recr:{n:'Recruiting Office',max:2,c:[C(150,{sup:40}),C(350,{sup:80})],t:[12,20],d:'+'+(1.2*SPEED).toFixed(1)+' manpower per hour per level'},
  radar:{n:'Radar Station',max:1,c:[C(200,{elec:40})],t:[16],d:'Sees further around this city and spots stealth units nearby'},
  silo:{n:'Missile Silo',max:1,c:[C(1200,{comp:200,elec:100,rare:100})],t:[48],d:'Builds and launches ICBMs. Needs ICBM research',tech:'m_icbm'}};
 const BK=Object.keys(BLD);
@@ -357,7 +357,7 @@ function newGame(pick,doc,diff){
   const w=OILC.has(a2)?[.25,.15,.45,.05,.1]:ELC.has(a2)?[.3,.25,.1,.25,.1]:RARC.has(a2)?[.3,.2,.1,.05,.35]:[.38,.27,.15,.08,.12];
   let x=h;res=['sup','comp','fuel','elec','rare'][w.findIndex(v=>(x-=v)<0)]||'sup';
   return{o:p.c,core:p.c,res,b:{},q:[],bq:null,sg:0,sb:-1,dev:0,mo:75}});
- S={gid:Math.random().toString(36).slice(2)+Date.now().toString(36),v:3,h:0,m:0,pl:-1,diff,nat,prov,armies:[],ms:[],nid:1,rel:{},log:[],over:0,started:0,po:{},rdv:1,rds:1,air:1,x2:1};
+ S={gid:Math.random().toString(36).slice(2)+Date.now().toString(36),v:3,h:0,m:0,pl:-1,diff,nat,prov,armies:[],ms:[],nid:1,rel:{},log:[],over:0,started:0,po:{},rdv:1,rds:1,air:1,sp:SPEED};
  const pi=nat.findIndex(n=>n.a2===pick);S.pl=pi;nat[pi].doc=doc;
  // setup nations
  nat.forEach((n,k)=>{const mine=MP.filter(p=>p.c===k);if(!mine.length){n.alive=0;return}
@@ -545,7 +545,7 @@ function setRel(a,b,r){S.rel[relKey(a,b)]=r;rebuildWar();S.rs=S.rs||{};S.rs[relK
  if(b===S.pl&&r==='war'){const t=n[a].name+' declared war on you!';toast(t);alertMe('war',t)}
  if(r==='peace')S.armies.forEach(x=>{if(x.o!==a&&x.o!==b)return;const other=x.o===a?b:a;if(amode(x)==='land'){const p=provAt(x.x,x.y);if(p>=0&&S.prov[p].o===other){const h=nearestOwn(x.o,x.x,x.y);if(h>=0){x.x=x.px=MP[h].x;x.y=x.py=MP[h].y;x.path=[];delete x.dr}}}})}
 function nearestOwn(o,x,y){let b=-1,bd=1e9;S.prov.forEach((p,i)=>{if(p.o===o){const d=dist(MP[i].x,MP[i].y,x,y);if(d<bd){bd=d;b=i}}});return b}
-// hours a missile flies: 15 minutes to anywhere in range when an aircraft fires it, otherwise by distance and at least half an hour
+// hours a missile flies: 15 minutes to anywhere in range when an aircraft fires it, otherwise by distance and at least 15 minutes
 const flyH=(k,d,air)=>air?.25:Math.max(1,d/MS[k].sp)/SPEED;
 function launch(o,src,k,x,y,by){const from=by&&by.at,air=!!(by&&by.air);const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>m.rg)return'Target out of range';
  n.msl[k]--;const d=dist(sx,sy,x,y);S.ms.push({k,o,x0:from?from[0]:sx,y0:from?from[1]:sy,x1:x,y1:y,p:0,dur:flyH(k,d,air)});
@@ -1589,8 +1589,8 @@ function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();
  // missiles launched before aircraft got their 15 minutes: the ones that did not start at a ground launcher, ship or silo
  // came from a bomber. Their time counts from the launch, so any past 15 minutes land right away
  if(!S.air){S.air=1;for(const m of S.ms){const L=launchers(m.o,m.k);if(m.dur<=.25||!L.some(q=>q.air)||L.some(q=>!q.air&&dist(q.x,q.y,m.x0,m.y0)<8))continue;m.p=Math.min(.999,m.p*m.dur/.25);m.dur=.25}}
- // wars from before the world ran twice as fast: missiles already up need half the time that was left
- if(!S.x2){S.x2=1;for(const m of S.ms)if(m.dur>.25)m.dur/=SPEED}
+ // wars from before the world ran this fast: missiles already up fly on at the new speed
+ {const was=S.sp||(S.x2?2:1);if(was!==SPEED){for(const m of S.ms)if(m.dur>.25)m.dur=Math.max(.25,m.dur*was/SPEED);S.sp=SPEED}}
  NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;delete S.spd;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
 function loop(t){last=t;
  if(S&&S.started&&!S.over&&!hold)runClock();
