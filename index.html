@@ -217,7 +217,7 @@ const U={
  sf:{n:'Strike Fighter',c:'jet',hp:28,sp:42,op:280,d:{s:10,a:12,j:4,n:3},cost:C(190,{comp:40,fuel:30,elec:25,man:4}),t:24,b:['air',1],tech:1},
  nsf:{n:'Naval Strike Fighter',c:'jet',hp:28,sp:42,op:320,d:{n:16,u:4,j:4,s:1},cost:C(210,{comp:40,fuel:30,elec:30,man:4}),t:24,b:['air',1],tech:2,req:'sf'},
  awacs:{n:'AWACS',c:'jet',hp:30,sp:35,op:500,v:160,det:1,d:{},cost:C(260,{comp:40,fuel:30,elec:60,man:4}),t:24,b:['air',2],tech:2,req:'asf'},
- bmb:{n:'Heavy Bomber',c:'jet',hp:45,sp:35,op:500,d:{s:16,a:14,n:6},cost:C(270,{comp:80,fuel:60,elec:40,man:6}),t:30,b:['air',2],tech:2,req:'sf'},
+ bmb:{n:'Heavy Bomber',c:'jet',hp:45,sp:35,op:500,d:{s:16,a:14,n:6},ml:['cm','bm','chem','nbm'],cost:C(270,{comp:80,fuel:60,elec:40,man:6}),t:30,b:['air',2],tech:2,req:'sf'},
  stf:{n:'Stealth Fighter',c:'jet',hp:30,sp:48,op:320,st:1,d:{j:18,h:10,s:4,a:6},cost:C(400,{comp:60,fuel:40,elec:60,rare:40,man:4}),t:32,b:['air',2],tech:3,req:'asf'},
  stb:{n:'Stealth Bomber',c:'jet',hp:40,sp:38,op:600,st:1,d:{s:18,a:16,n:8},cost:C(520,{comp:80,fuel:60,elec:70,rare:60,man:6}),t:40,b:['air',3],tech:3,req:'bmb'},
  corv:{n:'Corvette',c:'ship',hp:40,sp:7,d:{n:6,u:4,h:3,j:3,s:2,a:2},cost:C(120,{comp:40,fuel:20,man:8}),t:16,b:['naval',1]},
@@ -542,8 +542,8 @@ function setRel(a,b,r){S.rel[relKey(a,b)]=r;rebuildWar();S.rs=S.rs||{};S.rs[relK
  if(b===S.pl&&r==='war'){const t=n[a].name+' declared war on you!';toast(t);alertMe('war',t)}
  if(r==='peace')S.armies.forEach(x=>{if(x.o!==a&&x.o!==b)return;const other=x.o===a?b:a;if(amode(x)==='land'){const p=provAt(x.x,x.y);if(p>=0&&S.prov[p].o===other){const h=nearestOwn(x.o,x.x,x.y);if(h>=0){x.x=x.px=MP[h].x;x.y=x.py=MP[h].y;x.path=[];delete x.dr}}}})}
 function nearestOwn(o,x,y){let b=-1,bd=1e9;S.prov.forEach((p,i)=>{if(p.o===o){const d=dist(MP[i].x,MP[i].y,x,y);if(d<bd){bd=d;b=i}}});return b}
-function launch(o,src,k,x,y){const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>m.rg)return'Target out of range';
- n.msl[k]--;const d=dist(sx,sy,x,y);S.ms.push({k,o,x0:sx,y0:sy,x1:x,y1:y,p:0,dur:Math.max(1,d/m.sp)});
+function launch(o,src,k,x,y,from){const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>m.rg)return'Target out of range';
+ n.msl[k]--;const d=dist(sx,sy,x,y);S.ms.push({k,o,x0:from?from[0]:sx,y0:from?from[1]:sy,x1:x,y1:y,p:0,dur:Math.max(1,d/m.sp)});
  const tp=provAt(x,y);if(m.nuke){log(`${n.name} launched a ${m.n}${tp>=0?' at '+MP[tp].n:''}!`);toast(`☢ ${n.name} launched a ${m.n}!`)}else if(o===S.pl)toast(m.n+' launched');
  if(o===S.pl)snd('launch');else if(tp>=0&&S.prov[tp].o===S.pl||S.armies.some(a=>a.o===S.pl&&dist(a.x,a.y,x,y)<=m.r)){const t=m.n+' from '+n.name+' is heading '+(tp>=0?'for '+MP[tp].n:'for your forces at sea')+' and lands in '+Math.max(1,Math.round(Math.max(1,d/m.sp)*60))+' min';if(!m.nuke)toast(t);alertMe('missile',t)}
  if(tp>=0){const to=S.prov[tp].o;if(to!==o&&S.nat[to].major&&rel(o,to)!=='war')setRel(o,to,'war');else invade(o,to)}if(o===S.pl&&AD().tp)strikeNow();return''}
@@ -843,9 +843,11 @@ function ai(k){const n=S.nat[k],P=S.prov;buildSight();let BEL=null;const bel=()=
   if(!t&&M.bd&&Math.random()<.15){const c=P.map((p,i)=>i).filter(i=>S.nat[P[i].o].major&&hostile(k,P[i].o)&&MP[i].pop>500&&srcs.some(s=>dist(s.x,s.y,MP[i].x,MP[i].y)<=M.rg));if(c.length)t=MP[c[Math.floor(Math.random()*c.length)]]}
   if(t){const s=srcs.find(s=>dist(s.x,s.y,t.x,t.y)<=M.rg);launch(k,[s.x,s.y],mk,t.x,t.y);break}}
 }
+// where a circling plane is on the screen right now, so that its missile leaves from the plane and not from the middle of its circle
+const SHOWN=new Map();
 function launchers(o,mk){const out=[];
  if(mk==='icbm'){S.prov.forEach((p,i)=>{if(p.o===o&&p.b.silo)out.push({x:MP[i].x,y:MP[i].y,n:'Silo at '+MP[i].n,p:i})});return out}
- for(const a of S.armies)if(a.o===o)for(const k in a.u)if(a.u[k]&&U[k].ml&&U[k].ml.includes(mk)){out.push({x:a.x,y:a.y,n:U[k].n,a:a.id});break}
+ for(const a of S.armies)if(a.o===o)for(const k in a.u)if(a.u[k]&&U[k].ml&&U[k].ml.includes(mk)){out.push({x:a.x,y:a.y,n:U[k].n,a:a.id,at:SHOWN.get(a.id)});break}
  S.prov.forEach((p,i)=>{if(p.o===o&&p.b.silo&&mk!=='cm')out.push({x:MP[i].x,y:MP[i].y,n:'Silo at '+MP[i].n,p:i})});return out}
 
 // ---------- visibility ----------
@@ -1164,7 +1166,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  if(sel&&sel.t==='p'){const q=MP[sel.i],[x,y]=sc(q.x,q.y);c.strokeStyle='#ffd54a';c.lineWidth=2.5;c.beginPath();c.arc(x,y,15+2*Math.sin(now/250),0,7);c.stroke()}
  const sa=sel&&sel.t==='a'?S.armies.find(a=>a.id===sel.id):null;
  if(sa&&amode(sa)==='air'){const[bx,by]=basePos(sa),[x,y]=sc(bx,by);c.strokeStyle='rgba(120,200,255,.7)';c.setLineDash([6,6]);c.lineWidth=1.5;c.beginPath();c.arc(x,y,opRange(sa)*V.z,0,7);c.stroke();c.setLineDash([])}
- if(tapMode&&(tapMode.t==='msl'||tapMode.t==='drop'||tapMode.rg)){const[x,y]=sc(tapMode.x,tapMode.y);c.strokeStyle='rgba(229,73,58,.85)';c.setLineDash([8,6]);c.lineWidth=2;c.beginPath();c.arc(x,y,Math.min(6000,(tapMode.rg||MS[tapMode.k].rg)*V.z),0,7);c.stroke();c.setLineDash([])}
+ if(tapMode&&(tapMode.t==='msl'||tapMode.t==='drop'||tapMode.rg)){if(tapMode.t==='msl'&&tapMode.a){const q=S.armies.find(q=>q.id===tapMode.a);if(q){tapMode.x=q.x;tapMode.y=q.y}}const[x,y]=sc(tapMode.x,tapMode.y);c.strokeStyle='rgba(229,73,58,.85)';c.setLineDash([8,6]);c.lineWidth=2;c.beginPath();c.arc(x,y,Math.min(6000,(tapMode.rg||MS[tapMode.k].rg)*V.z),0,7);c.stroke();c.setLineDash([])}
  S.armies.forEach(a=>{if(a.o!==S.pl||!routesOn)return;let pts=null;if(a.dr)pts=[[a.dr.x,a.dr.y]];else if(a.path&&a.path.length)pts=a.path;else if(amode(a)==='air'&&a.st==='out')pts=[[a.tx,a.ty]];if(!pts)return;const on=sa===a;
   // route line: dark edge, bright line, arrow head, and a ring with the arrival time where it ends
   const ix=a.px+(a.x-a.px)*fr,iy=a.py+(a.y-a.py)*fr,q=[sc(ix,iy),...pts.map(p=>sc(p[0],p[1]))],hue=on?'#c08a2c':amode(a)==='land'?'#5d6b73':amode(a)==='sea'?'#6fb0cf':'#3f6f8c',lw=on?3:2;
@@ -1184,6 +1186,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   let hd=null;if(m==='air'&&a.st==='pat'){const f=a.pat&&a.ch,R=f?7:PR(a),t=now/(f?1700:6500)+a.id*2.4,q=a.pat&&!f?a.pat:{x:a.tx,y:a.ty};ix=q.x+Math.cos(t)*R;iy=q.y+Math.sin(t)*R;hd=t+Math.PI/2;orbiting=true}
   else if(m==='air'&&a.st==='out')hd=Math.atan2(a.ty-iy,a.tx-ix);else if(m==='air'&&a.st==='back'){const b=basePos(a);hd=Math.atan2(b[1]-iy,b[0]-ix)}
   else if(m==='land'&&a.path.length&&heliOnly(a))hd=Math.atan2(a.path[0][1]-iy,a.path[0][0]-ix);
+  if(m==='air'&&a.o===S.pl){if(a.st!=='base')SHOWN.set(a.id,[ix,iy]);else SHOWN.delete(a.id)}
   const on=sa===a,base=m==='air'&&a.st==='base';if(!on&&(far&&base||HID.has(a.id)))continue;
   const o=a.st==='pat'&&m==='air'?null:OFF.get(a.id);let ox=0,oy=0;if(o){o.cx+=(o.dx-o.cx)*gl;o.cy+=(o.dy-o.cy)*gl;if(Math.abs(o.dx-o.cx)+Math.abs(o.dy-o.cy)<.05){o.cx=o.dx;o.cy=o.dy}else wake(150);ox=o.cx;oy=o.cy}
   const[x,y]=sc(ix+ox,iy+oy);if(x<-250||y<-250||x>w+250||y>h+250)continue;const[rx,ry]=sc(ix,iy);all.push([a,x,y,far&&!on?a.o===S.pl?12:10:base?S0*.8:S0,on,hd,rx,ry,on?9:hd!=null?3:base?2:1])}
@@ -1260,7 +1263,7 @@ function cancelAll(){if(!S||!S.started||S.over)return;if(tapMode||pend)cancelTap
 const hitTok=(sx,sy,no)=>{if(forced!==undefined)return forced;let b=null,bd=1e9;for(const k of tokens){const dx=Math.abs(sx-k.x-k.w/2),dy=Math.abs(sy-k.y-k.h/2),r=k.w/2+6;if(k.id!==no&&dx<=r&&dy<=r&&dx+dy<=bd){bd=dx+dy;b=k}}return b};
 function doTap(sx,sy,wx,wy){
  if(tapMode){const t=tapMode;if(t.t==='msl'){const src=launchers(S.pl,t.k).find(s=>(s.a&&s.a===t.a)||(s.p!=null&&s.p===t.p));if(!src){toast('Launcher lost');setTap(null);return}
-   const er=launch(S.pl,[src.x,src.y],t.k,wx,wy);if(er)toast(er);else setTap(null)}
+   const er=launch(S.pl,[src.x,src.y],t.k,wx,wy,src.at);if(er)toast(er);else setTap(null)}
   else if(t.t==='atk'){const a=S.armies.find(x=>x.id===t.a);if(!a){setTap(null);return}const k=hitTok(sx,sy,a.id),b=k&&S.armies.find(q=>q.id===k.id),p=provSeen(wx,wy);
    if(b&&b.o!==S.pl){if(!attack(a,b))return}
    else if(p<0||S.prov[p].o===S.pl){toast('Tap an enemy');return}
@@ -1338,7 +1341,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
   h+='<div class="cards">'+list.map(([k,isM])=>{const u=(isM?MS:U)[k],ok=recruitOK(me,i,k,isM),cst=ucost(me,k,isM),tk=(isM?'m_':'u_')+k;
    const why=u.tech&&!n.tech[tk]?'Research '+u.n+' first':(!isM&&(u.c==='ship'||u.c==='sub')&&!q.coast)?'Needs a coastal city':'Needs '+BLD[u.b[0]].n+' '+u.b[1];
    const icn=ub((isM?'m_':'')+k,me,1);
-   const info=isM?`<small>Range ${u.rg>9000?'global':u.rg} · blast ${u.r}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${u.sp}${u.rg?' · range '+u.rg:''}${u.op?' · radius '+u.op:''}${u.para?' · paradrop '+DROP:''}${u.st?' · stealth':''}</small>`;
+   const info=isM?`<small>Range ${u.rg>9000?'global':u.rg} · blast ${u.r}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${u.sp}${u.rg?' · range '+u.rg:''}${u.op?' · radius '+u.op:''}${u.para?' · paradrop '+DROP:''}${u.st?' · stealth':''}${u.ml?' · fires missiles':''}</small>`;
    return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small><button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6?'':'disabled'}>Mobilize</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>';
  }
  return[head,h]}
@@ -1390,9 +1393,9 @@ function forcesSheet(){const L=S.armies.filter(a=>a.o===S.pl);const g=m=>L.filte
  let h='';for(const[m,l]of[['land','ARMIES'],['air','AIR WINGS'],['sea','FLEETS']]){const A=g(m);if(A.length)h+=`<h4>${l}</h4><div class="lst">${A.map(armyRow).join('')}</div>`}
  return[`<span class="badge" style="background:var(--pan3)">${ico('forces')}</span><h3>Forces<span class="sub">${L.reduce((s,a)=>s+cnt(a),0)} units in ${L.length} groups</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h||'<p class="tip">No forces.</p>']}
 function mslSheet(){const n=S.nat[S.pl];
- let h=`<p class="tip">Missiles are mobilized in cities with Army Base 3 (ICBMs need a Missile Silo). Fire them from Mobile Missile Launchers, Destroyers, Cruisers, Ballistic Missile Subs or silos.</p><div class="cards">${MK.map(k=>`<div class="card ${n.tech['m_'+k]?'':'lock'}"><span class="ib bn" style="background-color:${MS[k].nuke?'#7a3d0e':'var(--red)'}">${art('m_'+k)}</span><div class="row1"><b>${MS[k].n}</b></div><small>Stock <b style="color:var(--ink);font-size:15px">${n.msl[k]}</b> · range ${MS[k].rg>9000?'global':MS[k].rg} · blast ${MS[k].r}</small></div>`).join('')}</div>`;
+ let h=`<p class="tip">Missiles are mobilized in cities with Army Base 3 (ICBMs need a Missile Silo). Fire them from Mobile Missile Launchers, Destroyers, Cruisers, Ballistic Missile Subs, Heavy Bombers or silos. The missile leaves from where the unit is.</p><div class="cards">${MK.map(k=>`<div class="card ${n.tech['m_'+k]?'':'lock'}"><span class="ib bn" style="background-color:${MS[k].nuke?'#7a3d0e':'var(--red)'}">${art('m_'+k)}</span><div class="row1"><b>${MS[k].n}</b></div><small>Stock <b style="color:var(--ink);font-size:15px">${n.msl[k]}</b> · range ${MS[k].rg>9000?'global':MS[k].rg} · blast ${MS[k].r}</small></div>`).join('')}</div>`;
  const up=S.ms.filter(m=>m.o===S.pl||seen(m.x1,m.y1));if(up.length)h+='<h4>IN FLIGHT</h4><div class="lst">'+up.map(m=>{const p=provAt(m.x1,m.y1);return`<div class="li"><div class="g"><b>${MS[m.k].n}</b><small class="${m.o===S.pl?'':'dn'}">${m.o===S.pl?'Yours':'From '+S.nat[m.o].name}${p>=0?' · to '+MP[p].n:' · to sea'}</small></div><b>${tl(mslLeft(m))}</b></div>`}).join('')+'</div>';
- for(const k of MK){const L=launchers(S.pl,k);if(!n.msl[k]||!L.length)continue;h+=`<h4>${MS[k].n.toUpperCase()} LAUNCHERS</h4><div class="lst">`+L.map(s=>`<div class="li"><div class="g">${s.n}</div><button class="btn red" data-a="fire2:${k}:${s.a||''}:${s.p??''}">Aim</button></div>`).join('')+'</div>'}
+ for(const k of MK){const L=launchers(S.pl,k);if(!n.msl[k]||!L.length)continue;h+=`<h4>${MS[k].n.toUpperCase()} LAUNCHERS</h4><div class="lst">`+L.map(s=>`<div class="li"><div class="g">${s.n}<small>${nearCity(s.x,s.y)}</small></div><button class="btn red" data-a="fire2:${k}:${s.a||''}:${s.p??''}">Aim</button></div>`).join('')+'</div>'}
  return[`<span class="badge" style="background:var(--red)">${ico('missile')}</span><h3>Missiles<span class="sub">Strategic arsenal</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 let dtab='maj';
 const relBtn=k=>{const me=S.pl,n=S.nat[k];if(k===me||!n.major||!n.alive)return'';if(rel(me,k)!=='war')return`<button class="btn red" data-a="war:${k}">Declare war</button>`;const cd=S.h-(S.po[k]||-99)<24;return`<button class="btn alt" data-a="peace:${k}" ${cd?'disabled':''}>${cd?'Refused':'Offer peace'}</button>`};
