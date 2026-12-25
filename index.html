@@ -932,9 +932,11 @@ function moveStep(dt){const DV=DROPV*dt;
  // missiles in flight
 }
 // dug in: ground troops standing in a city that is not an enemy's. They only defend, and take a fifth less damage
-// how far a unit hits: ships and submarines the same as planes, about 200 km; ground troops 90, artillery and air defence 120 to 180
+// how far a unit hits: ships, submarines and helicopters the same as planes, about 200 km; ground troops 90, artillery and air defence 120 to 180
 const MELEE=6,reachR=a=>{let r=0;for(const k in a.u)if(a.u[k]&&(Object.keys(U[k].d).length||Object.keys(U[k].df).length))r=Math.max(r,hitR(U[k]));return r};
-const hitR=u=>u.c==='jet'||u.c==='ship'||u.c==='sub'?AREACH:u.rg||MELEE;
+const hitR=u=>u.c==='jet'||u.c==='heli'||u.c==='ship'||u.c==='sub'?AREACH:u.rg||MELEE,
+ // the same against one class of target: anti-air reaches helicopters as far out as they can shoot, or they could never be stopped
+ hitTo=(u,c)=>c==='h'&&u.c==='aa'?AREACH:hitR(u);
 const dug=a=>{if(amode(a)!=='land'||a.path.length||a.dr||a.tg&&byId(a.tg))return false;const i=provAt(a.x,a.y);return i>=0&&dist(a.x,a.y,MP[i].x,MP[i].y)<=6&&!hostile(a.o,S.prov[i].o)};
 // getting out of a fight: it costs a tenth of the group's health, then it runs for the nearest city of its own at half again the speed and is hit half as hard
 function refuge(a){const m=amode(a);if(m==='air'||a.dr||a.brd)return null;const L=[];S.prov.forEach((p,i)=>{if(p.o!==a.o||m==='sea'&&!MP[i].port)return;const x=m==='sea'?MP[i].port[0]:MP[i].x,y=m==='sea'?MP[i].port[1]:MP[i].y,d=dist(a.x,a.y,x,y);if(d<12||m==='land'&&!heliOnly(a)&&RC[i]!==RC[cityAt(a.x,a.y)])return;L.push([d+(S.armies.some(b=>hostile(b.o,a.o)&&dist(b.x,b.y,x,y)<15&&canSpot(a.o,b))?300:0),x,y])});
@@ -946,7 +948,7 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
  // combat (spatial buckets)
  buildSight();const L=S.armies,hits=new Map(),BY=new Map(),BS=100,BK2=new Map(),INF=new Map();
  for(const a of L){const m=amode(a),ab=m==='air'&&a.st!=='base',emb=m==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0;let rc=0;
-  for(const k in a.u){const u=U[k];rc=Math.max(rc,hitR(u))}
+  for(const k in a.u)rc=Math.max(rc,hitTo(U[k],'h'))
   INF.set(a,{m,ab,emb,cl:classesOf(a),st:stealthy(a),dug:dug(a),rc,fresh:a.o===S.pl&&!inFight(a)});if(m==='air'&&!ab)continue;
   const key=Math.floor(a.x/BS)*64+Math.floor(a.y/BS);(BK2.get(key)||BK2.set(key,[]).get(key)).push(a)}
  for(const a of L){const ia=INF.get(a),ma=ia.m;if(ma==='air'&&a.st!=='pat')continue;if(ia.emb||a.dr||a.rt)continue;
@@ -954,7 +956,7 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const arr=BK2.get((gx+dx)*64+gy+dy);if(!arr)continue;
    for(const b of arr){if(b===a||!hostile(a.o,b.o)||b.o===S.pl&&spare(a.o,b.o)&&!hitsBack(a,b))continue;const d=dist(a.x,a.y,b.x,b.y);const tg=b.id===a.tg;if(d>ia.rc||got||!tg&&d>=bd)continue;
     if(!canSpot(a.o,b))continue;const cl=INF.get(b).cl;let ok=false;
-    for(const k in a.u){const u=U[k];const reach=hitR(u);if(d>reach)continue;for(const c of cl)if(ia.dug?u.df[c]:u.d[c]||ma!=='air'&&u.df[c]){ok=true;break}if(ok)break}
+    for(const k in a.u){const u=U[k];for(const c of cl)if(d<=hitTo(u,c)&&(ia.dug?u.df[c]:u.d[c]||ma!=='air'&&u.df[c])){ok=true;break}if(ok)break}
     if(ok){best=b;bd=d;got=tg}}}
   if(!best)continue;
   // tell the player once when somebody starts on a group of theirs that was not looking for a fight
@@ -962,7 +964,7 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
   const cl=INF.get(best).cl,p=provAt(best.x,best.y),bk=p>=0&&S.prov[p].o===best.o?(S.prov[p].b.bunk||0):0;
   // Planes attack. Troops dug in a city only defend. Everybody else attacks and hits back, unless what they attack is dug in and doesn't strike out
   const def=ia.dug,both=ma!=='air'&&!def&&!INF.get(best).dug,force=packed(cnt(a))/cnt(a),lead=new Set(Object.keys(a.u).filter(k=>U[k].off).map(k=>kindOf(U[k]))),ta=terrAt(a.x,a.y),tb=terrAt(best.x,best.y);
-  for(const c of cl){let dmg=0;for(const k in a.u){const u=U[k],T=def?u.df[c]||0:both?((u.d[c]||0)+(u.df[c]||0))*.7:u.d[c]||0;const reach=hitR(u);if(bd>reach||!T)continue;let mm=dmgMul(a.o,u)*(lead.has(kindOf(u))?OFFB:1);if(u.c==='veh'&&ma==='land')mm*=tmod(VEHT,ta);dmg+=a.u[k]*T*mm}
+  for(const c of cl){let dmg=0;for(const k in a.u){const u=U[k],T=def?u.df[c]||0:both?((u.d[c]||0)+(u.df[c]||0))*.7:u.d[c]||0;if(!T||bd>hitTo(u,c))continue;let mm=dmgMul(a.o,u)*(lead.has(kindOf(u))?OFFB:1);if(u.c==='veh'&&ma==='land')mm*=tmod(VEHT,ta);dmg+=a.u[k]*T*mm}
    if(!dmg)continue;dmg*=dt*HIT*force*(.85+Math.random()*.3)*(1-.15*bk)*(INF.get(best).dug?DUG:1)*(c==='s'?tmod(INFT,tb):c==='a'?tmod(ARMT,tb):1);
    const hm=best.u.natg&&p>=0&&S.prov[p].core===best.o&&S.prov[p].o===best.o?1/1.5:1;const H2=hits.get(best)||hits.set(best,[]).get(best);H2.push([c,dmg*hm,a])}
   (BY.get(best)||BY.set(best,[]).get(best)).push(a.id);a.at=a.bt=nowH();a.ft=best.id;if(show&&(a.o===S.pl||best.o===S.pl||VIS.has(best.id))&&shots.length<200){const o=OFF.get(a.id),e=OFF.get(best.id);shots.push({a:a.id,b:best.id,t:T0,w:armOf(a,best),n:cnt(a),sea:amode(best)==='sea',un:a.o!==S.pl&&!VIS.has(a.id),x:a.x+(o?o.cx:0),y:a.y+(o?o.cy:0),X:best.x+(e?e.cx:0),Y:best.y+(e?e.cy:0)})}
@@ -1000,7 +1002,7 @@ function flyMissiles(dt){S.ms=S.ms.filter(m=>{if(m.tg){const b=S.armies.find(a=>
 const nextRound=()=>{const s=Math.max(0,Math.ceil((RND-minsDue()%RND)*60));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const attacking=a=>{const b=a.at>=nowH()-LATE&&byId(a.ft);return b&&canGoOn(a,b)?b:undefined};
 // a chosen target (a.tg): go after it, stop as soon as it is in range, and keep hitting it before anything else
-const reachOn=(a,b)=>{if(amode(a)==='air')return AREACH;let r=0;const cl=classesOf(b);for(const k in a.u){const u=U[k];if([...cl].some(c=>u.d[c]||u.df[c]))r=Math.max(r,hitR(u))}return r};
+const reachOn=(a,b)=>{if(amode(a)==='air')return AREACH;let r=0;const cl=classesOf(b);for(const k in a.u){const u=U[k];for(const c of cl)if(u.d[c]||u.df[c])r=Math.max(r,hitTo(u,c))}return r};
 function chase(a){const b=S.armies.find(q=>q.id===a.tg),me=a.o===S.pl,end=t=>{delete a.tg;if(amode(a)!=='air')a.path=[];if(me&&t)toast(t)};if(a.dr||a.brd)return;if(!armed(a)){end('');return}if(!b||!cnt(b)){end('Target destroyed');return}if(!hostile(a.o,b.o)){end('');return}
  const sees=canSpot(a.o,b);if(amode(a)==='air'){if(a.st==='base'||a.st==='back'){delete a.tg;return}if(!sees)return;const[bx,by]=basePos(a);if(dist(bx,by,b.x,b.y)>opRange(a)){a.st='back';end('Target flew or moved out of range');return}a.tx=b.x;a.ty=b.y;if(a.st==='pat'){a.x=b.x;a.y=b.y}return}
  const d=dist(a.x,a.y,b.x,b.y);if(sees&&d<=reachOn(a,b)*.94){a.path=[];return}if(!sees){if(!a.path.length)end('Lost sight of the target');return}
@@ -1309,7 +1311,7 @@ function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Clo
  const n=S.nat[S.pl],B=(l,c,k='alt',d='')=>`<button class="btn ${k}" data-a="ad:${c}" ${d}>${l}</button>`;if(admT<0||!S.prov[admT])admT=capOf(S.pl);const T=S.prov[admT],P=MP[admT],own=T&&T.o===S.pl;
  let h=`<div class="tabs">${[['res','Cheats'],['city','City'],['nat','Nations'],['ply','Players']].map(([k,l])=>`<button data-a="ad:tab:${k}" class="${admTab===k?'on':''}">${l}</button>`).join('')}</div>`;
  if(admTab==='res'){
-  h+=B('Skip all waiting','skip','').replace('<button','<button style="width:100%;height:46px"')+'<p class="tip" style="margin-top:6px">Finishes everything you are building, researching and moving right now, and lands your missiles in flight. The war clock does not change.</p><div class="lst">'+SW.map(([k,l,d])=>`<div class="li"><div class="g">${l}<small>${d}</small></div><button class="btn ${AD()[k]?'':'alt'}" data-a="ad:sw:${k}" aria-pressed="${!!AD()[k]}" style="min-width:60px">${AD()[k]?'On':'Off'}</button></div>`).join('')+'</div><h4>GIVE RESOURCES</h4><div class="acts" style="margin:0">'+B('+10k of everything','give:all','')+RES.map(q=>B(ico(q,'color:'+RCOL[q])+' +1k '+RL[q],'give:'+q)).join('')+'</div><h4>UNLOCK</h4><div class="acts" style="margin:0">'+B('All research','tech')+B('+5 of every missile','msl')+'</div><h4>ALL YOUR CITIES</h4><div class="acts" style="margin:0">'+B('Max all buildings','maxall','')+B('Annex all captured cities','annall','')+B('Fill every city with units','fillall','')+'</div><p class="tip" style="margin-top:12px">A war where you use admin tools won\'t count on the leaderboard.</p>'}
+  h+=B('Skip all waiting','skip','').replace('<button','<button style="width:100%;height:46px"')+'<p class="tip" style="margin-top:6px">Finishes everything you are building, researching and moving right now, and lands your missiles in flight. The war clock does not change.</p><div class="lst">'+SW.map(([k,l,d])=>`<div class="li"><div class="g">${l}<small>${d}</small></div><button class="btn ${AD()[k]?'':'alt'}" data-a="ad:sw:${k}" aria-pressed="${!!AD()[k]}" style="min-width:60px">${AD()[k]?'On':'Off'}</button></div>`).join('')+'</div><h4>GIVE RESOURCES</h4><div class="acts" style="margin:0">'+B('+10k of everything','give:all','')+RES.map(q=>B(ico(q,'color:'+RCOL[q])+' +1k '+RL[q],'give:'+q)).join('')+'</div><h4>UNLOCK</h4><div class="acts" style="margin:0">'+B('All research','tech')+B('+5 of every missile','msl')+'</div><h4>ALL YOUR CITIES</h4><div class="acts" style="margin:0">'+B('Max all buildings','maxall','')+B('Annex all captured cities','annall','')+B('Fill every city: '+FILL+' of each unit','fillall','')+B('Cut cities down to '+FILL+' of each','trim','red')+'</div><p class="tip" style="margin-top:12px">A war where you use admin tools won\'t count on the leaderboard.</p>'}
  else if(admTab==='city'){
   h+=`<div class="li" style="border:0;padding-top:0"><span class="badge" style="background:${col(T.o)};width:34px;height:34px">${ico('city')}</span><div class="g"><b>${P.n}</b><small>${S.nat[T.o].name}${own?' (you)':''}</small></div>${B('Pick on map','pick')}</div><div class="acts" style="margin:0">${B('Take city','take','',own?'disabled':'')}${B('Max buildings','max','alt',own?'':'disabled')}${B('Repair and calm','fix','alt',own?'':'disabled')}</div><h4>ADD UNITS HERE</h4>`;
   if(!own)h+='<p class="tip">Take the city first to add units.</p>';else{
@@ -1332,11 +1334,19 @@ function admApply(){if(!isOwner()||!S||!S.started||S.over)return;const v=admSave
  const on=Object.values(v.ad).some(Boolean);if(!on&&!S.ad)return;S.ad={...v.ad};if(on)S.adm=1;updVis();dirty=true}
 async function admFetch(){if(admTab==='ply')loadAdmin();try{const{data}=await sb.auth.getUser(),v=data&&data.user&&(data.user.user_metadata||{}).wn_adm;if(v&&v.ad)admMeta=v}catch(e){}admApply()}
 // brings every city of the player's up to the most units it may have of each kind: a group for each kind, ships only at ports. Officers stay one of a kind
+const FILL=5; // how many of each unit the owner's fill button gives a city (building them one by one goes up to MAXU)
 function fillCities(){const o=S.pl,have=cityUnits(o),near=new Map();let all=0;
  for(const a of S.armies)if(a.o===o&&!a.path.length&&!a.pat&&!a.dr&&!a.brd){const k=Object.keys(a.u);if(k.length===1)near.set(k[0]+(a.st==='base'?'b'+(a.bc?'c':a.bp):'p'+provAt(a.x,a.y)),a)}
- S.prov.forEach((p,i)=>{if(p.o!==o)return;const P=MP[i];if(!p.b.air)p.b.air=1;for(const k of UK){const u=U[k],sea=u.c==='ship'||u.c==='sub',air=u.c==='jet';if(u.off||sea&&!P.port)continue;const q=MAXU-((have[i]||{})[k]||0);if(q<=0)continue;
+ S.prov.forEach((p,i)=>{if(p.o!==o)return;const P=MP[i];if(!p.b.air)p.b.air=1;for(const k of UK){const u=U[k],sea=u.c==='ship'||u.c==='sub',air=u.c==='jet';if(u.off||sea&&!P.port)continue;const q=FILL-((have[i]||{})[k]||0);if(q<=0)continue;
   let a=near.get(k+(air?'b':'p')+i);if(!a||cnt(a)+q>MAXU){a=add(o,sea?P.port[0]:P.x,sea?P.port[1]:P.y,{});if(air){a.st='base';a.bp=i;a.bc=0}}
   const h=homes(a,k);a.u[k]=(a.u[k]||0)+q;for(let n=0;n<q;n++)h.push(i);all+=q}});return all}
+// removes what the owner's cities have beyond FILL of each unit; go: 0 only counts. Units that are out doing something are kept first
+function trimCities(go){const o=S.pl,seen={},busy=a=>a.brd||a.cg||a.fy||a.pat||a.tg||a.dr||a.path.length||a.st&&a.st!=='base'||a.bc||S.armies.some(b=>b.bc===a.id)?0:1;let all=0;
+ const L=S.armies.filter(a=>a.o===o).map(a=>[busy(a),a]).sort((p,q)=>p[0]-q[0]).flatMap(([,a])=>a.cg?[a,...a.cg]:[a]);
+ for(const a of L)for(const k of Object.keys(a.u)){const h=homes(a,k),keep=[];let cut=0;for(const i of h){const c=seen[i]=seen[i]||{};if((c[k]||0)<FILL){c[k]=(c[k]||0)+1;keep.push(i)}else cut++}
+  if(!cut)continue;all+=cut;if(!go)continue;const n=a.u[k]-cut;a.hb[k]=keep;if(n>0){if(a.dm[k])a.dm[k]*=n/a.u[k];a.u[k]=n}else{delete a.u[k];delete a.dm[k];delete a.hb[k]}}
+ if(go){for(const a of S.armies)if(a.cg){a.cg=a.cg.filter(g=>cnt(g));if(!a.cg.length)delete a.cg}S.armies=S.armies.filter(a=>cnt(a));if(sel&&sel.t==='a'&&!byId(sel.id))sel=null}return all}
+let trimT=-1e9;
 const maxB=i=>{const p=S.prov[i];BK.forEach(k=>{if(!BLD[k].coast||MP[i].coast)p.b[k]=BLD[k].max});p.bq=null};
 function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT],own=T&&T.o===S.pl;
  if(c==='tab'){admTab=w;admView();if(w==='ply')loadAdmin();return}if(c==='ply'){loadAdmin();return}if(c==='n'){admN=+w;admView();return}if(c==='cat'){admCat=w;admView();return}
@@ -1351,7 +1361,8 @@ function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT
  else if(c==='take'&&!own){const o=T.o;capture(admT,S.pl);invade(S.pl,o);toast(MP[admT].n+' is yours')}
  else if(c==='max'&&own){maxB(admT);toast('Buildings maxed in '+MP[admT].n)}
  else if(c==='maxall'){let q=0;S.prov.forEach((p,i)=>{if(p.o===S.pl){maxB(i);q++}});dirty=true;updVis();toast('Buildings maxed in all '+q+' of your cities')}
- else if(c==='fillall'){const q=fillCities(),was=AD().free;if(q&&!was){S.ad={...AD(),free:1};admKeep()}dirty=true;updVis();save();cloudSave(true);toast(q?fmt(q)+' units added. Every city now has '+MAXU+' of each'+(was?'':'. Free upkeep is on, so they cost nothing'):'Every city already has the most of every unit')}
+ else if(c==='fillall'){const q=fillCities(),was=AD().free;if(q&&!was){S.ad={...AD(),free:1};admKeep()}dirty=true;updVis();save();cloudSave(true);toast(q?fmt(q)+' units added. Every city now has at least '+FILL+' of each'+(was?'':'. Free upkeep is on, so they cost nothing'):'Every city already has '+FILL+' of every unit')}
+ else if(c==='trim'){const q=trimCities(0);if(!q)toast('No city has more than '+FILL+' of a unit');else if(performance.now()-trimT>8000){trimT=performance.now();toast('This removes '+fmt(q)+' units for good. Tap again to do it')}else{trimT=-1e9;trimCities(1);dirty=true;updVis();save();cloudSave(true);toast(fmt(q)+' units removed. '+FILL+' of each per city are left')}}
  else if(c==='annall'){let q=0;S.prov.forEach(p=>{if(p.o===S.pl&&p.core!==S.pl&&p.an!==S.pl){p.an=S.pl;delete p.ax;q++}});dirty=true;toast(q?q+(q===1?' city':' cities')+' annexed':'You have no captured cities left to annex')}
  else if(c==='fix'&&own){T.dev=0;T.mo=100;T.sg=0;dirty=true;toast(MP[admT].n+' repaired')}
  else if(c==='unit'&&own&&U[w]){const q=Math.max(0,Math.min(U[w].off?hasOff(S.pl,w)?0:1:admN,room(S.pl,admT,w)));for(let i=0;i<q;i++)spawn(S.pl,admT,w,1);updVis();toast(q?q+' × '+U[w].n+' added in '+MP[admT].n:MP[admT].n+' already has '+MAXU+' × '+U[w].n+', the most for one city')}
