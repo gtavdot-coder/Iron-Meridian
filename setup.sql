@@ -131,3 +131,61 @@ end $$;
 revoke all on function public.gate_new_player(), public.first_player_owns(), public.is_owner(),
   public.admin_info(), public.admin_set_signups(boolean) from public, anon, authenticated;
 grant execute on function public.is_owner(), public.admin_info(), public.admin_set_signups(boolean) to authenticated;
+
+-- ---------- phone alerts ----------
+-- Every 10 minutes the database asks the "alerts" Edge Function (tools/alerts/index.ts) to play on the wars of
+-- players who are away and have alerts on. It never changes a save: the played-on war is kept in "away".
+create extension if not exists pg_net with schema extensions;
+create extension if not exists pg_cron;
+
+create table if not exists public.alert_subs (
+  endpoint text primary key check (length(endpoint) <= 1000 and endpoint ~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)/'),
+  player uuid not null default auth.uid() references public.players(id) on delete cascade,
+  p256dh text not null check (length(p256dh) <= 120),
+  auth text not null check (length(auth) <= 60),
+  created_at timestamptz not null default now()
+);
+create index if not exists alert_subs_player on public.alert_subs (player);
+create table if not exists public.away (
+  player uuid primary key references public.players(id) on delete cascade,
+  gid text not null,
+  base timestamptz not null,  -- the save this was played on from
+  hours integer not null,
+  data text not null,         -- the war, gzip in base64
+  done boolean not null default false,
+  at timestamptz not null default now()
+);
+create table if not exists public.alert_private (
+  one boolean primary key default true check (one),
+  secret text not null default encode(extensions.gen_random_bytes(24), 'hex'),
+  vapid jsonb
+);
+insert into public.alert_private default values on conflict do nothing;
+
+alter table public.alert_subs enable row level security;
+alter table public.away enable row level security;
+alter table public.alert_private enable row level security;
+drop policy if exists "own alerts" on public.alert_subs;
+create policy "own alerts" on public.alert_subs for all to authenticated
+  using (player = (select auth.uid())) with check (player = (select auth.uid()));
+drop policy if exists "own away" on public.away;
+create policy "own away" on public.away for select to authenticated using (player = (select auth.uid()));
+revoke all on public.alert_subs, public.away, public.alert_private from anon, authenticated;
+grant select, insert, update, delete on public.alert_subs to authenticated;
+grant select on public.away to authenticated;
+grant select, insert, update, delete on public.alert_subs, public.away, public.alert_private to service_role;
+grant select on public.saves, public.game_owner to service_role;
+
+create or replace function public.alert_tick() returns void language sql security definer set search_path = '' as $$
+  select net.http_post(
+    url := 'https://svnezsixhtqtvdqlvvec.supabase.co/functions/v1/alerts',
+    headers := jsonb_build_object('content-type', 'application/json', 'x-cron', (select secret from public.alert_private)),
+    body := jsonb_build_object('player', s.player), timeout_milliseconds := 20000)
+  from public.saves s
+  where not s.over and s.updated_at < now() - interval '4 minutes' and s.updated_at > now() - interval '8 days'
+    and exists (select 1 from public.alert_subs a where a.player = s.player)
+    and not exists (select 1 from public.away w where w.player = s.player and w.base = s.updated_at and w.done)
+  limit 40;
+$$;
+revoke all on function public.alert_tick() from public, anon, authenticated;
+select cron.schedule('war-alerts', '*/10 * * * *', 'select public.alert_tick()');

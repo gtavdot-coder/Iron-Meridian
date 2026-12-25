@@ -171,7 +171,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 <div class="lab">AI DIFFICULTY</div>
 <div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button></div>
 <button class="big" id="go">Start war</button><button class="big alt hide" id="cont"></button><button class="big alt hide" id="delb" style="color:#ff9d92">Delete save</button><p id="ver" style="margin:10px 0 0;font-size:12px;opacity:.65"></p><p id="svnote" class="hide" style="margin:10px 0 0;font-size:13px"></p>
-<div id="opts" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn alt" id="howb" style="flex:1;min-height:44px">How to play</button><button class="btn alt" id="sndb" style="flex:1;min-height:44px"></button></div>
+<div id="opts" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn alt" id="howb" style="flex:1;min-height:44px">How to play</button><button class="btn alt" id="sndb" style="flex:1;min-height:44px"></button><button class="btn alt hide" id="alb" style="flex:1 0 100%;min-height:44px"></button></div>
 <button class="big alt hide" id="inst">Install as an app</button>
 <p style="margin:10px 0 0;font-size:11px;opacity:.75">Map: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data; Terrain Tiles (USGS, NOAA and others); Natural Earth.</p>
 <p id="iosn" class="hide" style="margin:10px 0 0;font-size:13px">To install on iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
@@ -888,13 +888,13 @@ function theSave(){let d=localSave();if(d&&me&&d.uid&&d.uid!==me.id)d=null;const
 function contBtns(){const v=theSave(),day=h=>Math.floor(h/24)+1;
  $('menu').classList.toggle('hasv',!!v);$('go').classList.toggle('hide',!!v);$('cont').classList.toggle('hide',!v);$('delb').classList.toggle('hide',!v);if(v)$('cont').textContent=`Continue: ${v.nation}, day ${day(v.h)}`;
  const o=v&&v.other;$('svnote').classList.toggle('hide',!o);if(o)$('svnote').textContent=`This device also has a war as ${o.nation}, day ${day(o.h)}. You only get one save, so continuing your account save replaces it.`;
- $('nosave').classList.toggle('hide',canStore()||!!me);$('acrow').classList.toggle('hide',!sb);$('acb').textContent=me?(me.nickname||'Pick a nickname')+(me.owner?' · Owner':''):'Sign in';$('admb').classList.toggle('hide',!isOwner())}
+ $('nosave').classList.toggle('hide',canStore()||!!me);$('acrow').classList.toggle('hide',!sb);$('acb').textContent=me?(me.nickname||'Pick a nickname')+(me.owner?' · Owner':''):'Sign in';$('admb').classList.toggle('hide',!isOwner());pushBtn()}
 async function deleteSave(){const b=$('delb');if(!arm(b,'Delete this war for good? Tap again'))return;b.disabled=true;
  try{for(let i=0;i<50&&cloudBusy;i++)await new Promise(q=>setTimeout(q,100));if(me&&me.nickname){const{error}=await sb.from('saves').delete().eq('player',me.id);if(error)throw error;cloud=null}
   try{localStorage.removeItem(LS)}catch(e){}toast('Save deleted. Pick a nation to start over')}catch(e){toast('Could not delete your account save. Try again')}
  b.disabled=false;b._arm=0;b.textContent='Delete save';contBtns()}
-async function continueSave(){const v=theSave();if(!v)return;if(v.d){load(v.d);return}const b=$('cont');b.disabled=true;const{data,error}=await sb.from('saves').select('data').eq('player',me.id).maybeSingle();b.disabled=false;
- if(error||!data||!data.data||!data.data.prov){toast('Could not load your account save. Try again');return}load(data.data)}
+async function continueSave(){const v=theSave();if(!v)return;const b=$('cont');if(v.d){if(pushOn){b.disabled=true;const w=await awayWar(v.d);b.disabled=false;if(w){load(w.d);lastUp=w.at;return}}load(v.d);return}b.disabled=true;const{data,error}=await sb.from('saves').select('data').eq('player',me.id).maybeSingle();b.disabled=false;
+ if(error||!data||!data.data||!data.data.prov){toast('Could not load your account save. Try again');return}const w=await awayWar(data.data);load(w?w.d:data.data);if(w)lastUp=w.at}
 async function cloudSave(force){if(!me||!me.nickname||!S||!S.started||quiet||cloudBusy||(!force&&Date.now()-lastCloud<55000))return;cloudBusy=true;lastCloud=Date.now();const G=S;
  try{const at=new Date(),row={player:me.id,gid:G.gid,nation:G.nat[G.pl].name,hours:G.h,over:!!G.over,data:G,updated_at:at.toISOString()};
   const q=await sb.from('saves').select('updated_at').eq('player',me.id).maybeSingle();if(q.error)throw q.error;
@@ -907,9 +907,9 @@ async function initOnline(){contBtns();if(!SUPA.url||!SUPA.key)return;
  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
   sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){return}
  contBtns();sb.auth.onAuthStateChange((ev,ses)=>setTimeout(()=>onUser(ses&&ses.user),0))}
-async function onUser(u){if(!u){me=null;cloud=null;cloudOk=false;contBtns();return}if(me&&me.id===u.id)return;cloud=null;cloudOk=false;me={id:u.id,nickname:'',owner:false};
+async function onUser(u){if(!u){me=null;cloud=null;cloudOk=false;pushOn=false;contBtns();return}if(me&&me.id===u.id)return;cloud=null;cloudOk=false;me={id:u.id,nickname:'',owner:false};
  const{data,error}=await sb.from('players').select('nickname').eq('id',u.id).maybeSingle();if(error){me=null;contBtns();toast('Could not reach your account. Try again later.');return}
- me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud()}else acctView('nick')}
+ me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud();pushCheck()}else acctView('nick')}
 function acctView(v){const X='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0;flex:1;font-size:24px">',Y='</h3><button class="xb" data-c="x" aria-label="Close">×</button></div>';let h;
  if(v==='nick')h=X+'Pick a nickname'+Y+'<form id="acf"><input id="acn" placeholder="2 to 16 letters, numbers or _" aria-label="Nickname" maxlength="16" autocomplete="nickname" required><div id="acerr"></div><button class="btn" style="width:100%;height:46px">Save nickname</button></form>';
  else if(v==='me')h=X+esc(me.nickname)+Y+'<p>Your war saves to your account about once a minute, so you can carry on from another device.</p>'+(me.owner?'<p>You own this game. During a war, tap <b>Admin</b> on the right side of the map.</p>':'')+'<button class="btn alt" data-c="out" style="width:100%">Sign out</button>';
@@ -922,6 +922,40 @@ function acctView(v){const X='<div style="display:flex;align-items:center;gap:10
   catch(x){E.textContent=x.message||'Something went wrong. Try again.'}b.disabled=false}}
 async function leaders(){const L=$('lbl');if(!me){L.innerHTML='<p>Sign in to see the leaderboard.</p>';return}const{data,error}=await sb.from('leaderboard').select('nickname,wins,wars,best_days').order('wins',{ascending:false}).order('best_days',{ascending:true,nullsFirst:false}).limit(50);
  L.innerHTML=error?'<p>Could not load the leaderboard.</p>':!data.length?'<p>No finished wars yet.</p>':'<div class="lst">'+data.map((d,i)=>`<div class="li"><b class="os" style="width:28px;color:var(--acc)">${i+1}</b><div class="g"><b>${esc(d.nickname)}</b><small>${+d.wins} of ${+d.wars} wars won${d.best_days?' · fastest win '+(+d.best_days)+' days':''}</small></div></div>`).join('')+'</div>'}
+// ---------- phone alerts ----------
+// Push messages about attacks, missiles and lost cities while the game is closed. tools/alerts plays the war on
+// meanwhile and keeps the result in the "away" table, so what an alert said is what the player finds here.
+const pushOK=()=>!!(navigator.serviceWorker&&window.PushManager&&window.Notification&&/^https/.test(location.protocol)&&window.top===window);
+let pushOn=false,pushBusy=false;
+const subNow=async()=>{const g=await navigator.serviceWorker.ready;return g.pushManager.getSubscription()};
+const keepSub=q=>{const j=q.toJSON();return sb.from('alert_subs').upsert({endpoint:q.endpoint,player:me.id,p256dh:j.keys.p256dh,auth:j.keys.auth})};
+function pushBtn(){const b=$('alb');if(!b)return;b.classList.toggle('hide',!sb);b.disabled=pushBusy;b.textContent=pushBusy?'One moment…':'Phone alerts: '+(pushOn?'On':'Off');b.setAttribute('aria-pressed',pushOn)}
+// after signing in: alerts that were on for this device stay on
+async function pushCheck(){pushOn=false;try{if(pushOK()&&me&&me.nickname&&Notification.permission==='granted'&&pref('wn-push')==='1'){const q=await subNow();if(q&&me){const{error}=await keepSub(q);pushOn=!error}}}catch(e){}pushBtn()}
+async function pushOff(){try{const q=pushOK()&&await subNow();if(q){if(sb&&me)await sb.from('alert_subs').delete().eq('endpoint',q.endpoint);await q.unsubscribe()}}catch(e){}pushOn=false}
+async function pushToggle(){if(pushBusy)return;
+ if(!me||!me.nickname){toast('Sign in first. Alerts follow the war in your account');acctView(me?'nick':'in');return}
+ if(!pushOK()){toast(/iP(hone|ad|od)/.test(navigator.userAgent)&&!APP?'On iPhone, install the game first: open it in Safari, tap Share, then Add to Home Screen':'This browser cannot show alerts');return}
+ pushBusy=true;pushBtn();
+ try{if(pushOn){pref('wn-push','0');await pushOff();toast('Phone alerts are off')}
+  else{if(await Notification.requestPermission()!=='granted')throw{say:'Alerts are blocked. Allow notifications for this site in your browser settings'};
+   const u=SUPA.url+'/functions/v1/alerts',k=await(await fetch(u)).json();if(!k.key)throw 0;const g=await navigator.serviceWorker.ready,raw=Uint8Array.from(atob(k.key.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+   let q=null;try{q=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw})}catch(e){const old=await g.pushManager.getSubscription();if(!old)throw e;await old.unsubscribe();q=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw})}
+   let{error}=await keepSub(q);if(error){await q.unsubscribe();q=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});({error}=await keepSub(q))}if(error)throw error;
+   pref('wn-push','1');pushOn=true;const{data}=await sb.auth.getSession();
+   const t=await(await fetch(u,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+data.session.access_token},body:'{"test":1}'})).json();toast(t.sent?'Phone alerts are on. A test alert is on its way':'Phone alerts are on')}}
+ catch(e){toast(e&&e.say||'Could not turn on phone alerts. Try again later')}
+ pushBusy=false;pushBtn()}
+// The war as the alerts server played it on from this very save, or null. A newer save on this device always wins.
+async function awayWar(d){if(!pushOn||!sb||!me||!d)return null;
+ try{const late=new Promise(q=>setTimeout(()=>q(null),6000)),get=(async()=>{const[a,b]=await Promise.all([sb.from('away').select('gid,base,data').eq('player',me.id).maybeSingle(),sb.from('saves').select('updated_at').eq('player',me.id).maybeSingle()]);const w=a.data;
+   if(!w||!b.data||w.gid!==d.gid||Date.parse(w.base)!==Date.parse(b.data.updated_at)||(d.sv||0)>Date.parse(w.base)+1000)return null;
+   const z=Uint8Array.from(atob(w.data),x=>x.charCodeAt(0)),j=JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+   return j.prov&&j.started&&j.h*60+(j.m||0)>d.h*60+(d.m||0)?{d:j,at:Date.parse(w.base)}:null})();return await Promise.race([get,late])}catch(e){return null}}
+// back in the game after a while with the page still open: take over what happened meanwhile
+let hold=false,hidAt=0;
+async function backAgain(){if(!pushOn||hold||!S||!S.started||S.over||!hidAt||Date.now()-hidAt<240000)return;const G=S,q={gid:S.gid,sv:S.sv,h:S.h,m:S.m},v={...V};hold=true;const w=await awayWar(q);
+ if(w&&S===G){load(w.d);lastUp=w.at;requestAnimationFrame(()=>{Object.assign(V,v);clampV()})}hold=false}
 // ---------- owner admin panel ----------
 // The database decides who the owner is (see setup.sql). The page only asks it.
 let admT=-1,admTab='res',admN=1,admCat='Land',admInfo=null;
@@ -965,12 +999,13 @@ function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT
  else if(c==='wipe'){S.armies=S.armies.filter(a=>a.o!==+w);POW=[];toast(S.nat[+w].name+"'s army was removed")}
  save();topbar()}
 function wireAcct(){$('acb').onclick=()=>acctView(me?me.nickname?'me':'nick':'in');$('lbb').onclick=()=>acctView('lb');
- $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out'){sb.auth.signOut();$('acct').classList.add('hide')}else acctView(c)})}
+ $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out'){pushOff().then(()=>sb.auth.signOut());$('acct').classList.add('hide')}else acctView(c)})}
 
 function end(win,timeUp){quiet=false;$('catch')&&$('catch').classList.add('hide');S.over=win?1:2;if(onAlert)onAlert(win?'victory':'defeat',win?'You won the war!':'The war is over. You did not win this time');save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
  $('endc').innerHTML=`<h1>${win?'Victory':'Defeat'}</h1><p>${S.nat[S.pl].name} ${timeUp?(win?'held the most provinces when the week ended':'finished number '+rankOf(S.pl)+' in the world when the week ended'):(win?'dominates the world':'has been defeated')+' after '+Math.max(1,Math.floor(S.h/24))+' days'}. You held ${mine} of ${S.prov.length} provinces.</p><div class="btns"><button class="big" id="again">New game</button></div>`;
  $('end').classList.remove('hide');$('again').onclick=()=>{$('end').classList.add('hide');try{localStorage.removeItem(LS)}catch(e){}openMenu()}}
 
+// The alerts server (tools/alerts) runs everything above the next line without a page: keep drawing code below it.
 // ---------- rendering ----------
 const cv=$('cv'),c=cv.getContext('2d');let TEX=null,NCOL=null;
 const P2={};const ip=n=>P2[n]||(P2[n]=new Path2D(IC[n]));
@@ -1481,7 +1516,7 @@ function wireUI(){
   startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);if(pref('wn-tut'))toast('This war lasts one real week and keeps going while you are away. Tap your capital to mobilize.');else tutor();save();cloudSave(true);ui(true)};
  {const t=()=>{$('sndb').textContent='Sound: '+(sndOn?'On':'Off');$('sndb').setAttribute('aria-pressed',sndOn)};t();$('sndb').onclick=()=>{sndOn=!sndOn;pref('wn-sound',sndOn?'1':'0');if(sndOn)snd('ready');else if(ACX)ACX.suspend();t()}}
  $('tut').onclick=e=>{const b=e.target.closest('[data-t]');if(b)b.dataset.t==='x'?tutEnd():tutGo(+b.dataset.t)};
- $('howb').onclick=()=>tutor();onAlert=(k,t)=>{snd(k)};
+ $('alb').onclick=pushToggle;$('howb').onclick=()=>tutor();onAlert=(k,t)=>{snd(k)};
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)snd(b.id==='banok'?'ok':'tap')},true);
  $('cont').onclick=continueSave;$('delb').onclick=deleteSave;
  wireAcct();
@@ -1497,7 +1532,7 @@ const TUT=[
  {t:'Move an army',shut:1,b:()=>'Tap one of your units on the map, tap where it should go, then tap Confirm. Nothing moves until you confirm. Land units follow the roads.',ok:()=>S.armies.some(a=>a.o===S.pl&&(a.path.length||a.st==='out'))},
  {t:'Attack',el:'#lmenu [data-v=dip]',shut:1,b:()=>'Smaller countries can be invaded right away. For a world power, first declare war in Diplomacy. Then select a unit, tap Attack and choose the target. Fights hit every 5 minutes, and land units take a city by staying in it.'},
  {t:'Planes and drones',b:()=>'Aircraft circle an area when you tap Patrol. Fighters and bombers attack inside the circle. UAV drones only scout: they show you the enemies inside it.'},
- {t:'You are ready',b:()=>'The war goes on in real time, also while the game is closed, so come back often. How to play and the sound switch are in the Menu.'}];
+ {t:'You are ready',b:()=>'The war goes on in real time, also while the game is closed, so come back often. How to play, sound and phone alerts are in the Menu.'}];
 const tutOK=s=>{try{return S.started&&s.ok&&s.ok()}catch(e){return false}};
 function tutor(){tutI=0;tutShow();clearInterval(tutT);tutT=setInterval(tutTick,250)}
 function tutEnd(){tutI=-1;clearInterval(tutT);pref('wn-tut','1');$('tut').classList.add('hide');$('tutr').classList.add('hide')}
@@ -1548,13 +1583,13 @@ function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();
  if(!S.rdv){S.rdv=1;S.armies.forEach(a=>{if(a.path.length&&!a.dr&&!a.pat&&amode(a)==='land'&&!heliOnly(a)){const p=landRoute(a.x,a.y,...a.path[a.path.length-1],a.o,15000);if(p)a.path=p}})}
  NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;delete S.spd;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
 function loop(t){last=t;
- if(S&&S.started&&!S.over)runClock();
+ if(S&&S.started&&!S.over&&!hold)runClock();
  if(S&&(t<busyTill||fx.length||t-lastDraw>(orbiting?32:66))){lastDraw=t;draw()}if(t-lastUi>400){ui();lastUi=t}requestAnimationFrame(loop)}
 async function boot(hd){
  try{initMap(JSON.parse($('mapd').textContent))}catch(e){$('load').textContent='The map could not be read. Download the game file again.';return}
  wireUI();TEX=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='map/world.webp'+MAPV});$('load').remove();initOnline();
  if(hd&&hd.S&&hd.S.prov&&hd.S.started)load(hd.S);else openMenu();
- window.claude?.hot?.snapshot?.(()=>({S}));const bye=()=>{if(S&&S.started){save();cloudSave(true)}};addEventListener('pagehide',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden)bye()});requestAnimationFrame(loop)}
+ window.claude?.hot?.snapshot?.(()=>({S}));const bye=()=>{if(S&&S.started){save();cloudSave(true)}};addEventListener('pagehide',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();bye()}else backAgain()});requestAnimationFrame(loop)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>

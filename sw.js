@@ -7,3 +7,6 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL
  if(/\/map\//.test(r.url)){e.respondWith(caches.match(r).then(m=>m||fetch(r).then(a=>{if(a.ok){const k=a.clone();e.waitUntil(caches.open(C).then(c=>c.put(r,k)))}return a})));return}
  // always ask the site whether there is a newer copy, or the browser may reuse an old one for a while
  e.respondWith(fetch(r,{cache:'no-cache'}).then(a=>{if(a.ok){const k=a.clone();e.waitUntil(caches.open(C).then(c=>c.put(r,k)))}return a}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||(r.mode==='navigate'?caches.match('./'):Response.error()))))});
+// phone alerts, sent by tools/alerts
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(x){}e.waitUntil(self.registration.showNotification(d.title||'Warhead Nation',{body:d.body||'Something happened in your war.',icon:'wn-icon-192.png',tag:'war',renotify:true,vibrate:[200,100,200]}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.length?l[0].focus():self.clients.openWindow('./')))});
