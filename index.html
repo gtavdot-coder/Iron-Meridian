@@ -1117,9 +1117,9 @@ async function initOnline(){contBtns();if(!SUPA.url||!SUPA.key)return;
  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
   sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){return}
  contBtns();sb.auth.onAuthStateChange((ev,ses)=>setTimeout(()=>onUser(ses&&ses.user),0))}
-async function onUser(u){if(!u){me=null;cloud=null;cloudOk=false;pushOn=false;contBtns();return}if(me&&me.id===u.id)return;cloud=null;cloudOk=false;me={id:u.id,nickname:'',owner:false};
+async function onUser(u){if(!u){me=null;admMeta=null;cloud=null;cloudOk=false;pushOn=false;contBtns();return}if(me&&me.id===u.id)return;cloud=null;cloudOk=false;me={id:u.id,nickname:'',owner:false};
  const{data,error}=await sb.from('players').select('nickname').eq('id',u.id).maybeSingle();if(error){me=null;contBtns();toast('Could not reach your account. Try again later.');return}
- me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud();pushCheck()}else acctView('nick')}
+ me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;if(me.owner)await admFetch();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud();pushCheck()}else acctView('nick')}
 function acctView(v){const X='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0;flex:1;font-size:24px">',Y='</h3><button class="xb" data-c="x" aria-label="Close">×</button></div>';let h;
  if(v==='nick')h=X+'Pick a nickname'+Y+'<form id="acf"><input id="acn" placeholder="2 to 16 letters, numbers or _" aria-label="Nickname" maxlength="16" autocomplete="nickname" required><div id="acerr"></div><button class="btn" style="width:100%;height:46px">Save nickname</button></form>';
  else if(v==='me')h=X+esc(me.nickname)+Y+'<p>Your war saves to your account about once a minute, so you can carry on from another device.</p>'+(me.owner?'<p>You own this game. During a war, tap <b>Admin</b> on the right side of the map.</p>':'')+'<button class="btn alt" data-c="out" style="width:100%">Sign out</button>';
@@ -1168,7 +1168,8 @@ async function backAgain(){if(!pushOn||hold||!S||!S.started||S.over||!hidAt||Dat
  if(w&&S===G){load(w.d);lastUp=w.at;requestAnimationFrame(()=>{Object.assign(V,v);clampV()})}hold=false}
 // ---------- owner admin panel ----------
 // The database decides who the owner is (see setup.sql). The page only asks it.
-let admT=-1,admTab='res',admN=1,admCat='Land',admInfo=null;
+let admT=-1,admTab='res',admN=1,admCat='Land',admInfo=null;try{[admTab,admN,admCat]=JSON.parse(localStorage.getItem('wn-admv'))||[admTab,admN,admCat]}catch(e){}
+const admView=()=>pref('wn-admv',JSON.stringify([admTab,admN,admCat]));
 const isOwner=()=>!!(me&&me.owner),AD=()=>S&&S.ad||{};
 async function ownerCheck(){const u=me;try{const{data,error}=await sb.rpc('is_owner');if(u)u.owner=!error&&data===true}catch(e){}}
 async function loadAdmin(){admInfo=null;try{const{data,error}=await sb.rpc('admin_info');admInfo=error?{err:1}:data}catch(e){admInfo={err:1}}if(view==='adm')sheet(true)}
@@ -1190,12 +1191,22 @@ function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Clo
  else{
   if(!admInfo)h+='<p class="tip">Loading…</p>';else if(admInfo.err)h+='<p class="tip">Could not load the players.</p>'+B('Try again','ply');else h+=`<div class="li"><div class="g">New accounts<small>${admInfo.signups?'Anyone with the link can sign up':'Closed. Only existing accounts can sign in'}</small></div>${B(admInfo.signups?'Open':'Closed','sign',admInfo.signups?'':'alt')}</div><h4>PLAYERS</h4><div class="lst">${admInfo.players.map(q=>`<div class="li"><div class="g"><b>${esc(q.nickname)}</b>${q.owner?' · Owner':''}<small>${q.nation?esc(q.nation)+', day '+(Math.floor(+q.hours/24)+1)+(q.over?' (finished)':'')+' · last saved '+new Date(q.saved).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'No saved war'} · ${+q.wins} of ${+q.wars} won</small></div></div>`).join('')}</div>`}
  return[H('Owner: '+esc(me.nickname)),h]}
+// The owner's switches belong to the owner, not to one war: they are kept on this device and in the account, and go on again
+// in every war, also after deleting a save or on another device. The newest change wins.
+let admMeta=null,admT0=0;
+const admKey=()=>'wn-adm-'+me.id;
+function admSaved(){let l=null;try{l=JSON.parse(pref(admKey()))}catch(e){}return admMeta&&(!l||admMeta.t>l.t)?admMeta:l}
+function admKeep(){const v={t:Date.now(),ad:{...AD()}};pref(admKey(),JSON.stringify(v));admMeta=v;clearTimeout(admT0);
+ if(sb)admT0=setTimeout(async()=>{try{await sb.auth.updateUser({data:{wn_adm:v}})}catch(e){}},800)}
+function admApply(){if(!isOwner()||!S||!S.started||S.over)return;const v=admSaved();if(!v){if(S.ad)admKeep();return}
+ const on=Object.values(v.ad).some(Boolean);if(!on&&!S.ad)return;S.ad={...v.ad};if(on)S.adm=1;updVis();dirty=true}
+async function admFetch(){if(admTab==='ply')loadAdmin();try{const{data}=await sb.auth.getUser(),v=data&&data.user&&(data.user.user_metadata||{}).wn_adm;if(v&&v.ad)admMeta=v}catch(e){}admApply()}
 function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT],own=T&&T.o===S.pl;
- if(c==='tab'){admTab=w;if(w==='ply')loadAdmin();return}if(c==='ply'){loadAdmin();return}if(c==='n'){admN=+w;return}if(c==='cat'){admCat=w;return}
+ if(c==='tab'){admTab=w;admView();if(w==='ply')loadAdmin();return}if(c==='ply'){loadAdmin();return}if(c==='n'){admN=+w;admView();return}if(c==='cat'){admCat=w;admView();return}
  if(c==='pick'){view=null;setTap({t:'adm',txt:'Tap any city'});return}
  if(c==='sign'){const on=!(admInfo&&admInfo.signups);sb.rpc('admin_set_signups',{open:on}).then(({error})=>{toast(error?'Could not change that':on?'New accounts are open':'New accounts are closed');loadAdmin()});return}
  if(S.over)return;S.adm=1;
- if(c==='sw'){S.ad={...AD(),[w]:AD()[w]?0:1};instNow();if(AD().tp&&w==='tp')warpNow();updVis()}
+ if(c==='sw'){S.ad={...AD(),[w]:AD()[w]?0:1};instNow();if(AD().tp&&w==='tp')warpNow();updVis();admKeep();save();cloudSave(true)}
  else if(c==='skip'){instNow(1);warpNow();updVis();dirty=true;toast('Done. Your builds, research, moves and missiles are finished')}
  else if(c==='give'){(w==='all'?RES:[w]).forEach(q=>n[q]+=w==='all'?10000:1000);toast('Resources added')}
  else if(c==='tech'){TK.forEach(k=>n.tech[k]=1);n.rs=[];toast('All research unlocked')}
@@ -1779,7 +1790,7 @@ function wireUI(){
  $('nats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickNation(b.dataset.n)});
  $('doc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDoc=b.dataset.d;document.querySelectorAll('#doc button').forEach(x=>x.classList.toggle('on',x===b));$('docd').textContent=DOC[menuDoc]});
  $('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDiff=+b.dataset.d;document.querySelectorAll('#diff button').forEach(x=>x.classList.toggle('on',x===b))});
- $('go').onclick=async()=>{if(me&&me.nickname&&!cloudOk){$('go').disabled=true;const ok=await refreshCloud();$('go').disabled=false;if(!ok){toast('Could not check your account save. Try again');return}}if(theSave()){contBtns();return}newGame(menuPick,menuDoc,menuDiff);S.started=1;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();log(`World war begins. ${S.nat[S.pl].name} mobilizes under a ${{W:'Western',E:'European',R:'Eastern'}[menuDoc]} doctrine.`);
+ $('go').onclick=async()=>{if(me&&me.nickname&&!cloudOk){$('go').disabled=true;const ok=await refreshCloud();$('go').disabled=false;if(!ok){toast('Could not check your account save. Try again');return}}if(theSave()){contBtns();return}newGame(menuPick,menuDoc,menuDiff);S.started=1;admApply();lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();log(`World war begins. ${S.nat[S.pl].name} mobilizes under a ${{W:'Western',E:'European',R:'Eastern'}[menuDoc]} doctrine.`);
   startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);if(pref('wn-tut'))toast('The war keeps going while you are away. Own 70% of the world to win. Tap your capital to mobilize.');else tutor();save();cloudSave(true);ui(true)};
  {const t=()=>{$('sndb').textContent='Sound: '+(sndOn?'On':'Off');$('sndb').setAttribute('aria-pressed',sndOn)};t();$('sndb').onclick=()=>{sndOn=!sndOn;pref('wn-sound',sndOn?'1':'0');if(sndOn)snd('ready');else if(ACX)ACX.suspend();t()}}
  $('tut').onclick=e=>{const b=e.target.closest('[data-t]');if(b)b.dataset.t==='x'?tutEnd():tutGo(+b.dataset.t)};
@@ -1847,7 +1858,7 @@ function openMenu(){if(tutI>=0)tutEnd();newGame(menuPick,menuDoc,menuDiff);setCa
  contBtns();if(me)refreshCloud()}
 function pickNation(a2){menuPick=a2;document.querySelectorAll('#nats button').forEach(b=>b.classList.toggle('on',b.dataset.n===a2));
  const k=S.nat.findIndex(n=>n.a2===a2);const cp=S.prov.findIndex(p=>p.o===k&&p.cap);if(cp>=0)requestAnimationFrame(()=>{const mob=innerWidth<700;centerOn(MP[cp].x,MP[cp].y+(mob?120/1.4:0),1.4)})}
-function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();
+function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();admApply();
  // wars from before roads: put troops that are already moving onto them
  if(!S.rds){S.rds=1;S.armies.forEach(a=>{if(a.path.length&&!a.pat&&amode(a)==='sea'){const p=seaRoute(a.x,a.y,...a.path[a.path.length-1],15000);if(p)a.path=p}})}
  if(!S.rdv){S.rdv=1;S.armies.forEach(a=>{if(a.path.length&&!a.dr&&!a.pat&&amode(a)==='land'&&!heliOnly(a)){const p=landRoute(a.x,a.y,...a.path[a.path.length-1],a.o,15000);if(p)a.path=p}})}
