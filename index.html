@@ -32,7 +32,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 
 <style>
 #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:6px;padding:calc(6px + var(--st)) calc(8px + var(--sr)) 6px calc(8px + var(--sl));background:linear-gradient(#0c151cf2,#0c151cd9);border-bottom:1px solid var(--line);z-index:3}
-#flag{width:26px;height:26px;border-radius:6px;flex:none;border:2px solid #0008;display:grid;place-items:center;color:#fff}
+#flag{width:38px;height:38px;border-radius:9px;flex:none;border:2px solid #0008;background:#06101f url(nd-icon-192.png) center/cover}
 #res{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
 #res::-webkit-scrollbar{display:none}
 .chip{cursor:pointer;flex:none;display:flex;align-items:center;gap:4px;background:#1a2833;border:1px solid #2b3d4c;border-radius:7px;padding:3px 7px;font-size:13px;font-weight:700;line-height:1.1}
@@ -42,7 +42,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 #clock{flex:none;text-align:right;font-family:Oswald;font-size:14px;line-height:1.1;color:var(--acc)}
 #clock small{display:block;color:var(--mut);font-size:11px;font-family:Inter}
 </style>
-<header id="top" class="hide"><span id="flag"></span><div id="res"></div><div id="clock"></div></header>
+<header id="top" class="hide"><span id="flag" role="img" aria-label="Nations Decoded"></span><div id="res"></div><div id="clock"></div></header>
 
 <style>
 .side{position:fixed;top:calc(58px + var(--st));display:flex;flex-direction:column;gap:6px;z-index:2}
@@ -61,6 +61,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 #banner{position:fixed;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);background:var(--red);color:#fff;border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font-weight:600;max-width:94%;z-index:5;box-shadow:0 6px 18px #000a}
 .hpb{margin-bottom:10px;font-weight:600}.hpb>div:first-child{display:flex;justify-content:space-between;margin-bottom:5px}.hpb .hb{height:9px}.hpb .hb i{height:100%}
 .eta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(255,198,92,.12);border:1px solid rgba(255,198,92,.45);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:14px}.eta b{color:#ffc65c}
+.rates{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}.rates span{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:5px 4px;text-align:center;font-size:12px;color:var(--mut)}.rates b{display:block;font:600 16px Oswald,sans-serif;color:var(--mut)}.rates .Good b{color:var(--ok)}.rates .OK b{color:#f2c94c}.rates .Weak b{color:#ff8a7a}.xb.qm.on{background:var(--acc);color:#1b1205}.wk{flex-basis:100%;color:#ffc9a0;font-weight:600}
 .fight{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(229,73,58,.16);border:1px solid rgba(229,73,58,.55);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-weight:600}.fight b{font-variant-numeric:tabular-nums;color:#ffb3a8;font-size:17px}
 .hide#banok{display:none}#banner.ask{background:#16232c;border:1px solid var(--acc)}#banner #banok{background:var(--acc);color:#14100a;font-weight:700;padding:0 16px}
 #mslc{position:fixed;z-index:4;width:218px;background:rgba(10,18,24,.95);border:1px solid #e5493a;border-radius:10px;padding:8px 34px 9px 11px;font-size:13px;line-height:1.4;pointer-events:auto;box-shadow:0 6px 18px #000a}#mslc b{font-size:14px}#mslc .t{color:#ffb3a8;font-weight:700;font-variant-numeric:tabular-nums}#mslc button{position:absolute;right:3px;top:3px;width:30px;height:30px;border:0;background:none;color:inherit;font-size:19px;cursor:pointer}
@@ -117,7 +118,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 .li.wr{flex-wrap:wrap}.li.wr .g{flex:1 0 60%}.li.wr .pk{margin-left:auto}.pk{display:flex;align-items:center;gap:5px;flex:none}.pk button{width:40px;height:42px;border-radius:9px;border:1px solid var(--line);background:var(--pan3);font-size:20px;font-weight:700}.pk button:disabled{opacity:.35}.pk .al{width:50px;font-size:13px}.pk b{min-width:24px;text-align:center;font-size:17px;color:var(--mut)}.pk b.on{color:var(--acc)}
 .li .g small{display:block;color:var(--mut);font-size:12px}
 .hb{height:4px;background:#0a1218;border-radius:2px;overflow:hidden;margin-top:3px;width:100%}.hb i{display:block;height:100%;background:var(--ok)}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts+.hpb{margin-top:12px}
 h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spacing:.06em}
 .tip{color:var(--mut);font-size:13px;margin:4px 0 8px}
 .tiers{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
@@ -132,7 +133,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 @media(min-width:1000px) and (min-height:501px){#sheet,#sheet.tall{left:0;right:0;bottom:0;max-width:none;max-height:min(36dvh,calc(100dvh - 492px));flex-direction:row;border-radius:0;box-shadow:0 -6px 22px #0008}
  #sheet.tall{max-height:min(46dvh,calc(100dvh - 492px))}.ib.bn:has(.ua){height:78px!important}.sc.v-res>.lst{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.sc.v-res>.lst .li{border:0}.sc.v-dip>.meter,.sc.v-dip>.chips{column-span:all}.news h5{break-after:avoid}
  #shd{flex:none;width:236px;align-items:flex-start;align-content:flex-start;flex-wrap:wrap;padding:14px 16px;border-bottom:0;border-right:1px solid var(--line)}#shd .badge{width:64px!important;height:48px!important}#shd h3{flex:1 0 100%;font-size:22px}#shd .sub{margin-top:4px;font-size:13px}#shd .xb{position:absolute;right:14px;top:12px}
- #sbody{flex:1;padding:12px 70px 16px 20px}.sc{columns:310px;column-gap:28px}.sc>*{break-inside:avoid}.sc>.lst{display:block;break-inside:auto}.sc .li{break-inside:avoid}.sc h4{break-after:avoid;margin-top:0;padding-top:4px}.sc>.tabs,.sc>.tiers,.sc>.cards,.sc.v-news{column-span:all}.sc.v-res,.sc.v-news{columns:auto}.sc>.acts{margin-top:0;padding-top:4px}.sc>.cards{margin-bottom:8px}.sc.v-news .news{columns:320px;column-gap:28px}.sc.v-news h2{column-span:all}
+ #sbody{flex:1;padding:12px 120px 16px 20px}.sc{columns:310px;column-gap:28px}.sc>*{break-inside:avoid}.sc>.lst{display:block;break-inside:auto}.sc .li{break-inside:avoid}.sc h4{break-after:avoid;margin-top:0;padding-top:4px}.sc>.tabs,.sc>.tiers,.sc>.cards,.sc.v-news{column-span:all}.sc.v-res,.sc.v-news{columns:auto}.sc>.acts{margin-top:0;padding-top:4px}.sc.v-sel>.acts:first-child{column-span:all;padding:0 0 12px}#shd .xb.qm{right:62px}.sc>.cards{margin-bottom:8px}.sc.v-news .news{columns:320px;column-gap:28px}.sc.v-news h2{column-span:all}
  .tiers{flex-wrap:nowrap}.tier{flex-basis:230px}
  #banner,#upd{bottom:calc(16px + var(--dock,0px))!important}
  #lmenu button{width:64px;min-height:56px;font-size:12px}#rmenu button{width:52px;min-height:38px}.chip{font-size:14px;padding:5px 10px}.chip small{font-size:11px}#res{justify-content:center}#clock{font-size:17px}
@@ -172,7 +173,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 <style>
 /* start screen: the picture carries the logo, so it is placed where the menu card doesn't cover it */
 #menu{background:radial-gradient(circle at 68% 45%,#0c2a55,#050b18 70%);pointer-events:auto;--cw:min(480px,44vw)}
-#menu::before{content:"";position:absolute;z-index:-1;aspect-ratio:16/9;width:calc((100vw - var(--cw) - 40px)/.63);left:calc((100vw + var(--cw) + 16px)/2);top:50%;transform:translate(-50%,-50%);background:url(img/start-wide.webp) center/100% 100%;-webkit-mask:linear-gradient(90deg,#0000,#000 14%),linear-gradient(#0000,#000 12% 88%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 14%) intersect,linear-gradient(#0000,#000 12% 88%,#0000)}
+#menu::before{content:"";position:absolute;z-index:-1;aspect-ratio:16/9;width:min((100vw - var(--cw) - 40px)/.63,186dvh);left:calc((100vw + var(--cw) + 16px)/2);top:50%;transform:translate(-50%,-50%);background:url(img/start-wide.webp) center/100% 100%;-webkit-mask:linear-gradient(90deg,#0000,#000 14% 90%,#0000),linear-gradient(#0000,#000 12% 88%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 14% 90%,#0000) intersect,linear-gradient(#0000,#000 12% 88%,#0000)}
 #menu .mcard{width:var(--cw)}
 #menu :is(#go,#cont){position:sticky;bottom:-8px;z-index:1;box-shadow:0 0 0 11px var(--pan)}
 @media(orientation:portrait){#menu{--ph:38dvh;align-items:flex-end;justify-content:center;background:#050b18;overflow:hidden}
@@ -264,7 +265,16 @@ const U={
 const UK=Object.keys(U);
 const DF={minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:8,a:6,h:3},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:11,h:1},td:{s:4,a:14},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},stb:{j:4},corv:{n:5,u:4,h:4,j:4},frig:{n:7,u:18,h:8,j:8},asub:{n:6,u:12},dest:{n:17,u:12,h:10,j:10},cru:{n:27,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8},tart:{s:2,a:1},mar:{s:7,a:4,h:2},radr:{},gun:{s:5,a:2,h:4},npa:{},oinf:{s:7,a:3,h:2},otnk:{s:8,a:12,h:1},ohel:{s:5,a:5,h:5},ojet:{j:14,h:10},onav:{n:18,u:13,h:10,j:10}};
 const IC_U={minf:'inf',natg:'inf',spec:'inf',abn:'para',recon:'recon',mech:'afv',afv:'afv',mbt:'tank',td:'tank',arty:'arty',mlrs:'mlrs',maa:'aa',sam:'sam',tds:'sam',mml:'mml',ahel:'heli',ashel:'heli',uav:'uav',asf:'jet',sf:'jet',nsf:'jet',awacs:'awacs',bmb:'bomber',stf:'jet',stb:'bomber',corv:'ship',frig:'ship',dest:'ship',cru:'ship',carr:'carrier',asub:'sub',bsub:'sub',tart:'arty',mar:'inf',radr:'aa',gun:'heli',npa:'awacs',oinf:'inf',otnk:'tank',ohel:'heli',ojet:'jet',onav:'ship'};
-UK.forEach(k=>{U[k].df=DF[k]||{};U[k].ic=IC_U[k];U[k].k=k});
+// How hard units hit: land the least, then helicopters, planes and ships, and every tier harder than the one below. A unit's best number is brought
+// to its step on this ladder and its others move along, so each keeps its specialty. Planes and helicopters keep at least a quarter of it against
+// ground troops, and ships half, because they shell the coast. Carriers and missile submarines only defend themselves with guns: they fight with what they carry.
+const LADDER={land:[6,10,14,20],heli:[18,18,24,30],jet:[24,24,32,42],sea:[28,36,48,64]};
+const branch=u=>u.c==='ship'||u.c==='sub'?'sea':u.c==='heli'||u.c==='jet'?u.c:'land';
+UK.forEach(k=>{const u=U[k];u.df=DF[k]||{};u.ic=IC_U[k];u.k=k;const all=[...Object.values(u.d),...Object.values(u.df)],b=branch(u);if(!all.length||k==='mml'||k==='awacs')return;
+ const best=k==='carr'||k==='bsub'?LADDER.sea[0]:LADDER[b][u.tech||0],m=u.c==='aa'?Math.max(1,best/Math.max(...all)):best/Math.max(...all);
+ for(const T of[u.d,u.df])for(const q in T)T[q]=Math.round(T[q]*m*2)/2;
+ const low=k==='carr'||u.c==='sub'||k==='npa'?0:b==='sea'?.5:b!=='land'||k==='maa'||k==='sam'||k==='tds'?.25:0;
+ if(low)for(const T of b==='jet'||b==='heli'?[u.d]:[u.d,u.df])for(const q of['s','a'])T[q]=Math.max(T[q]||0,best*low)});
 // Who stands where in a group that is hit: the front line takes three shares of the damage for every one of the rear guard, the middle takes two
 'mbt otnk td mech afv asf ahel gun dest'.split(' ').forEach(k=>U[k].ec=3);'arty mlrs mar abn natg maa ashel sf nsf stf bmb cru corv asub frig'.split(' ').forEach(k=>U[k].ec=2);UK.forEach(k=>U[k].ec=U[k].ec||1);
 // Radar: how far, and what it picks up (land, h helicopters, j planes, n ships). Stealth units give no echo
@@ -337,10 +347,10 @@ const BLD={
  army:{n:'Army Base',max:3,c:[C(150,{comp:40}),C(400,{comp:100,elec:20}),C(800,{comp:200,elec:60,rare:20})],t:[12,24,36],d:'Unlocks land units, helicopters (lv 2) and missiles (lv 3)'},
  air:{n:'Air Base',max:3,c:[C(250,{comp:60,fuel:40}),C(500,{comp:120,elec:40}),C(900,{comp:200,elec:80,rare:30})],t:[16,28,40],d:'Builds and hosts aircraft'},
  naval:{n:'Naval Base',max:2,c:[C(250,{comp:80}),C(550,{comp:160,elec:40})],t:[16,30],d:'Coastal only. Builds ships',coast:1},
- ind:{n:'Arms Industry',max:3,c:[C(200,{comp:50}),C(400,{comp:100}),C(700,{comp:180,elec:30})],t:[16,24,36],d:'+25% resource output per level'},
+ ind:{n:'Arms Industry',max:3,c:[C(200,{comp:50}),C(400,{comp:100}),C(700,{comp:180,elec:30})],t:[16,24,36],d:'+60% materials and +20% taxes in this city per level'},
  bunk:{n:'Bunkers',max:3,c:[C(120,{comp:30}),C(250,{comp:60}),C(450,{comp:110})],t:[10,16,24],d:'Defenders take 15% less damage per level'},
  hosp:{n:'Military Hospital',max:3,c:[C(150,{sup:40,elec:15}),C(300,{sup:80,elec:30}),C(500,{sup:140,elec:50})],t:[12,18,24],d:'Units resting in the city heal faster: +'+SPEED+' health a day each, per level'},
- recr:{n:'Recruiting Office',max:2,c:[C(150,{sup:40}),C(350,{sup:80})],t:[12,20],d:'+'+(1.2*SPEED).toFixed(1)+' manpower per hour per level'},
+ recr:{n:'Recruiting Office',max:2,c:[C(150,{sup:40}),C(350,{sup:80})],t:[12,20],d:'Many more people join up here'},
  radar:{n:'Radar Station',max:1,c:[C(200,{elec:40})],t:[16],d:'Sees further around this city and spots stealth units nearby'},
  silo:{n:'Missile Silo',max:1,c:[C(1200,{comp:200,elec:100,rare:100})],t:[48],d:'Builds and launches ICBMs. Needs ICBM research',tech:'m_icbm'}};
 const BK=Object.keys(BLD);
@@ -403,12 +413,15 @@ const wealth=i=>{const a=COUNTRY[MP[i].c].a2;return RICH.has(a)?1.5:POOR.has(a)?
 const size=i=>Math.min(5,.4+.05*Math.sqrt(Math.max(0,MP[i].pop)));
 // farmland: supplies made in plains, forest, desert, mountains, the Arctic and around big cities
 const FARM=[3.6,2.6,1.4,1.6,.6,2.4];
+// what every level of a building adds to its city in an hour at normal speed; Arms Industry works on what the city makes already
+const YIELD={army:{sup:1.5,man:.8},air:{money:4,comp:.8},naval:{money:7,fuel:1.5},hosp:{man:.8},recr:{man:3},radar:{elec:1.5},silo:{rare:1.5}},INDR=.6,INDT=.2;
 // what a city makes in an hour at normal speed
 function cityOut(i){const p=S.prov[i],n=S.nat[p.o],t=n.tech,o={money:0,sup:0,comp:0,fuel:0,elec:0,rare:0,man:0};if(!n.major)return o;
  let m=ownRate(p)*(p.dev>0?.15:1)*(.3+.007*(p.mo??70));if(p.o!==S.pl)m*=[.75,1,1.3][S.diff];const z=size(i);
- o.money=(1.9*z*wealth(i)+(p.cap?18:0))*m;o.man=.45*z*m+(p.b.recr||0)*1.2;
- m*=(1+(p.b.ind||0)*.25)*(1+(t.g_eco1?.2:0)+(t.g_eco2?.2:0));
- o.sup=.3*m;o.comp=.2*z*m;o[p.res]+=(p.res==='comp'?1.7*z:p.res==='elec'?1.3*z*(n.doc==='W'?1.2:1):p.res==='rare'?2.4:p.res==='fuel'?3.4:FARM[MP[i].terr])*m;return o}
+ const m0=m,ind=p.b.ind||0;o.money=(1.9*z*wealth(i)+(p.cap?18:0))*m*(1+ind*INDT);o.man=.45*z*m;
+ m*=(1+ind*INDR)*(1+(t.g_eco1?.2:0)+(t.g_eco2?.2:0));
+ o.sup=.3*m;o.comp=.2*z*m;o[p.res]+=(p.res==='comp'?1.7*z:p.res==='elec'?1.3*z*(n.doc==='W'?1.2:1):p.res==='rare'?2.4:p.res==='fuel'?3.4:FARM[MP[i].terr])*m;
+ for(const k in YIELD)if(p.b[k])for(const q in YIELD[k])o[q]+=YIELD[k][q]*p.b[k]*m0;return o}
 
 
 // ---------- map ----------
@@ -771,6 +784,11 @@ function absorb(a,b){for(const k in b.u){moveHomes(b,a,k,b.u[k]);a.u[k]=(a.u[k]|
 const PSEE=30,PLEASH=45,PSTAY=12,PFUEL=3;
 // radius of the circle each kind of aircraft flies around its patrol point: about how far its missiles reach, 120 to 210 km (AWACS: its radar)
 const AREACH=13,PRAD={uav:10,asf:11,sf:8,nsf:14,awacs:24,npa:14,ojet:12,bmb:9,stf:11,stb:9},PR=a=>{let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||10};
+// how well a group does against a kind of enemy, as a share of its best: 'Good', 'OK', 'Weak', or '' when it can't hit it at all
+const rate=(a,cl)=>{let v=0,m=0;for(const k in a.u){const u=U[k],n=a.u[k];if(!Object.keys(u.d).length)continue;v+=n*Math.max(0,...cl.map(q=>u.d[q]||0));m+=n*Math.max(...Object.values(u.d),...Object.values(u.df))}return!v?'':v/m>=.65?'Good':v/m>=.42?'OK':'Weak'};
+const KINDS=[['Infantry',['s']],['Vehicles',['a']],['Aircraft',['h','j']],['Ships',['n','u']]];
+// what most of a target is made of, by health. Nothing is said about an army that has not been scouted
+function weakOn(a,b){if(!known(b))return'';const w={};for(const k in b.u){const q=DK[U[k].c];w[q]=(w[q]||0)+U[k].hp*b.u[k]}const q=Object.keys(w).sort((x,y)=>w[y]-w[x])[0],K=KINDS.find(k=>k[1].includes(q));return/^(Weak)?$/.test(rate(a,[q]))?K[0].toLowerCase():''}
 const canHit=(a,b)=>{for(const c of classesOf(b))for(const k in a.u)if(a.u[k]&&U[k].d[c])return true;return false};
 const armed=a=>has(a,u=>Object.keys(u.d).length>0),scouts=a=>!has(a,u=>!u.scout);
 const needsFuel=a=>has(a,u=>u.c!=='inf');
@@ -846,7 +864,7 @@ const mkX=r=>S.mk&&S.mk[r]||1,price=r=>PRICE[r]*mkX(r);
 const deal=(r,q)=>{const x=mkX(r),y=Math.max(.4,Math.min(3,x*Math.exp(q/MKQ)));return Math.round(Math.abs(q)*PRICE[r]*(x+y)/2*(q<0?SELL:1))};
 function trade(o,r,q){const n=S.nat[o],c=deal(r,q);if(q>0?n.money<c:n[r]<-q)return false;n.money+=q>0?-c:c;n[r]+=q;(S.mk=S.mk||{})[r]=Math.max(.4,Math.min(3,mkX(r)*Math.exp(q/MKQ)));return true}
 // units are paid, and use up a little of what they are made of
-const UPK={};UK.forEach(k=>{const c=U[k].cost;UPK[k]={money:c.money*.003,sup:.08+(c.sup||0)*.003,comp:(c.comp||0)*.0015,fuel:(c.fuel||0)*.003,elec:(c.elec||0)*.0015,man:(c.man||0)*.001}});
+const UPK={};UK.forEach(k=>{const c=U[k].cost;UPK[k]={money:c.money*.012,sup:.2+(c.sup||0)*.008,comp:(c.comp||0)*.005,fuel:(c.fuel||0)*.012,elec:(c.elec||0)*.005,man:(c.man||0)*.004}});
 // health each unit of a group gets back in a day where it is now
 function healOf(a){if(S.nat[a.o].broke||a.path.length||a.dr||inFight(a)||nowH()-(a.bt??-9)<1)return 0;const m=amode(a);if(m==='sea')return MP.some((q,i)=>q.port&&S.prov[i].o===a.o&&dist(a.x,a.y,q.port[0],q.port[1])<=20)?2*SPEED:0;if(m==='air'&&a.st!=='base')return 0;if(m==='air'&&a.bc)return 0;const i=provAt(a.x,a.y);return i>=0&&S.prov[i].o===a.o&&dist(a.x,a.y,MP[i].x,MP[i].y)<=9?(1+(S.prov[i].b.hosp||0))*SPEED:0}
 function hourly(){
@@ -923,11 +941,11 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
   const def=ia.dug,both=ma!=='air'&&!def&&!INF.get(best).dug,force=packed(cnt(a))/cnt(a),lead=new Set(Object.keys(a.u).filter(k=>U[k].off).map(k=>kindOf(U[k]))),ta=terrAt(a.x,a.y),tb=terrAt(best.x,best.y);
   for(const c of cl){let dmg=0;for(const k in a.u){const u=U[k],T=def?u.df[c]||0:both?((u.d[c]||0)+(u.df[c]||0))*.7:u.d[c]||0;const reach=hitR(u);if(bd>reach||!T)continue;let mm=dmgMul(a.o,u)*(lead.has(kindOf(u))?OFFB:1);if(u.c==='veh'&&ma==='land')mm*=tmod(VEHT,ta);dmg+=a.u[k]*T*mm}
    if(!dmg)continue;dmg*=dt*HIT*force*(.85+Math.random()*.3)*(1-.15*bk)*(INF.get(best).dug?DUG:1)*(c==='s'?tmod(INFT,tb):c==='a'?tmod(ARMT,tb):1);
-   const hm=best.u.natg&&p>=0&&S.prov[p].core===best.o&&S.prov[p].o===best.o?1/1.5:1;const H2=hits.get(best)||hits.set(best,[]).get(best);H2.push([c,dmg*hm])}
+   const hm=best.u.natg&&p>=0&&S.prov[p].core===best.o&&S.prov[p].o===best.o?1/1.5:1;const H2=hits.get(best)||hits.set(best,[]).get(best);H2.push([c,dmg*hm,a])}
   (BY.get(best)||BY.set(best,[]).get(best)).push(a.id);a.at=a.bt=nowH();a.ft=best.id;if(show&&(a.o===S.pl||best.o===S.pl||VIS.has(best.id))&&shots.length<200){const o=OFF.get(a.id),e=OFF.get(best.id);shots.push({a:a.id,b:best.id,t:T0,w:armOf(a,best),n:cnt(a),sea:amode(best)==='sea',un:a.o!==S.pl&&!VIS.has(a.id),x:a.x+(o?o.cx:0),y:a.y+(o?o.cy:0),X:best.x+(e?e.cx:0),Y:best.y+(e?e.cy:0)})}
   if(a.path.length&&ma!=='air'&&bd<=12&&!a.rt&&INF.get(best).m!=='air'){if(a.o===S.pl&&!a.pat&&!a.tg&&!a.brd&&!a.fy)a.go=a.path[a.path.length-1];a.path=[]}}
  for(const a of L)if(BY.has(a))a.by=BY.get(a);else delete a.by;
- hits.forEach((arr,b)=>{b.bt=nowH();const mine=b.o===S.pl||(BY.get(b)||[]).some(i=>byId(i)?.o===S.pl),h0=mine||show?left(b):0;for(const[c,d]of arr)hurt(b,c,d);if(mine){b.ls=[b.bt,Math.max(1,Math.round(h0-left(b)))];const q=BY.get(b);if(q)for(const i of q){const a=byId(i);if(a)a.gv=b.ls}}if(show&&(b.o===S.pl||VIS.has(b.id))){const n=Math.round(h0-left(b));if(n>0||!cnt(b)){const o=OFF.get(b.id);if(blasts.length>80)blasts.shift();blasts.push({id:b.id,x:b.x+(o?o.cx:0),y:b.y+(o?o.cy:0),t:T0,n,dead:!cnt(b),sea:amode(b)==='sea',me:b.o===S.pl})}}});
+ hits.forEach((arr,b)=>{b.bt=nowH();const mine=b.o===S.pl||(BY.get(b)||[]).some(i=>byId(i)?.o===S.pl),h0=mine||show?left(b):0;for(const[c,d]of arr)hurt(b,c,d);if(mine){b.ls=[b.bt,Math.max(1,Math.round(h0-left(b)))];const q=BY.get(b);if(q){const by=new Map();let all=0;for(const[,d,a]of arr){by.set(a,(by.get(a)||0)+d);all+=d}for(const[a,d]of by)a.gv=[b.bt,Math.max(1,Math.round((h0-left(b))*d/all))]}}if(show&&(b.o===S.pl||VIS.has(b.id))){const n=Math.round(h0-left(b));if(n>0||!cnt(b)){const o=OFF.get(b.id);if(blasts.length>80)blasts.shift();blasts.push({id:b.id,x:b.x+(o?o.cx:0),y:b.y+(o?o.cy:0),t:T0,n,dead:!cnt(b),sea:amode(b)==='sea',me:b.o===S.pl})}}});
  if(show)battleSnd(T0);
  const dead=S.armies.filter(a=>!cnt(a));dead.forEach(a=>{sunk(a);if(a.o===S.pl){const p=provAt(a.x,a.y);log('A unit group was destroyed'+(p>=0?' near '+MP[p].n:'')+'.')}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
@@ -1439,12 +1457,12 @@ function hpOf(a,t){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u)if(!t||k
 let STK=new Map();
 // how far each group's icon stands from its real place, in map distance and never in screen distance: dx, dy where it should be, cx, cy where it is
 // now, gliding there. So icons stay fixed to the map while it is dragged or pinched, may lie over each other from far away, and part as you zoom in.
-let OFF=new Map(),offT=0,layT=0,layN='';const GAP=7,CROWD=9,HID=new Set();
+let OFF=new Map(),offT=0,layT=0,layN='';const GAP=9,CROWD=9,HID=new Set();
 function layout(now){const seenNow=new Set(),L=[],cells=new Map();STK=new Map();HID.clear();layT=now;
  for(const a of S.armies){if(a.o!==S.pl&&!VIS.has(a.id))continue;const m=amode(a),fly=m==='air'&&a.st!=='base';if(fly&&a.st==='pat')continue;L.push([a,fly,m]);
   const k=a.o+m+fly+Math.floor(a.x/8)+','+Math.floor(a.y/8);cells.has(k)?cells.get(k).push(a):cells.set(k,[a])}
  cells.forEach(l=>{if(l.length>CROWD){STK.set(l[0].id,l);for(const a of l.slice(1))HID.add(a.id)}});
- const grid=new Map(),key=(f,i,j)=>f+':'+i+','+j,clear=(f,x,y,g)=>{for(let u=-2;u<3;u++)for(let v=-2;v<3;v++){const b=grid.get(key(f,Math.floor(x/GAP)+u,Math.floor(y/GAP)+v));if(b)for(const p of b)if(Math.abs(p[0]-x)<g&&Math.abs(p[1]-y)<g*1.1)return false}return true};
+ const grid=new Map(),key=(f,i,j)=>f+':'+i+','+j,clear=(f,x,y,g)=>{for(let u=-2;u<3;u++)for(let v=-2;v<3;v++){const b=grid.get(key(f,Math.floor(x/GAP)+u,Math.floor(y/GAP)+v));if(b)for(const p of b)if(Math.abs(p[0]-x)<g&&Math.abs(p[1]-y)<g*1.3)return false}return true};
  // groups that already have a place keep it, then new ones take the nearest free one
  L.sort((p,q)=>OFF.has(q[0].id)-OFF.has(p[0].id)||(p[2]==='air')-(q[2]==='air')||p[0].id-q[0].id);
  for(const[a,f]of L){if(HID.has(a.id)&&!(sel&&sel.t==='a'&&sel.id===a.id))continue;seenNow.add(a.id);let o=OFF.get(a.id),X=0,Y=0;
@@ -1455,9 +1473,9 @@ function layout(now){const seenNow=new Set(),L=[],cells=new Map();STK=new Map();
 // how wide a unit icon is on the screen at this zoom
 const COARSE=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,onPhone=()=>COARSE&&Math.min(innerWidth,innerHeight)<700;
 // icon size on the map: small from far away, and growing with every step closer; a phone's stop a little earlier, so they don't fill its screen
-const iconW=()=>onPhone()?Math.max(16,Math.min(50,13.5+V.z*3.7)):Math.max(16,Math.min(60,13+V.z*5));
+const iconW=()=>onPhone()?Math.max(16,Math.min(34,13.5+V.z*2.2)):Math.max(16,Math.min(36,13+V.z*2.5));
 function badge(x,y,a,on,s,hd){if(!known(a)){c.fillStyle='rgba(0,0,0,.4)';rr(x-s/2+1,y-s/2+2,s,s,4);c.fill();c.fillStyle=col(a.o);rr(x-s/2,y-s/2,s,s,4);c.fill();c.fillStyle='rgba(10,16,20,.55)';c.fill();c.lineWidth=on?2.5:1.2;c.strokeStyle=on?'#ffd54a':col(a.o);c.stroke();c.font=`700 ${Math.round(s*.72)}px Oswald,sans-serif`;c.fillStyle='#fff';c.fillText('?',x,y+s*.05);return}const col0=col(a.o),k0=lead(a),fs=Math.max(9,Math.min(13,Math.round(s*.23)));
- if(ART&&hd!=null){c.globalAlpha=.5;c.fillStyle=col0;c.beginPath();c.arc(x,y,s*.62,0,7);c.fill();c.globalAlpha=1;c.lineWidth=on?2.5:1.5;c.strokeStyle=on?'#ffd54a':col0;c.stroke();sprite(k0+'^',x+1,y+2,s*1.9,hd);sprite(k0+'^',x,y,s*1.9,hd)}
+ if(ART&&hd!=null){c.globalAlpha=.5;c.fillStyle=col0;c.beginPath();c.arc(x,y,s*.58,0,7);c.fill();c.globalAlpha=1;c.lineWidth=on?2.5:1.5;c.strokeStyle=on?'#ffd54a':col0;c.stroke();sprite(k0+'^',x+1,y+2,s*1.6,hd);sprite(k0+'^',x,y,s*1.6,hd)}
  else if(ART){c.fillStyle='rgba(0,0,0,.4)';rr(x-s/2+1,y-s/2+2,s,s,4);c.fill();const g=c.createLinearGradient(0,y-s/2,0,y+s/2);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(.5,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,.4)');c.fillStyle=col0;rr(x-s/2,y-s/2,s,s,4);c.fill();c.fillStyle=g;c.fill();c.lineWidth=on?2.5:1.2;c.strokeStyle=on?'#ffd54a':'rgba(0,0,0,.8)';c.stroke();sprite(k0,x,y-1,s*1.24,0,a.path.length&&a.path[0][0]<a.x-.5)}
  else{
  c.fillStyle='rgba(0,0,0,.45)';rr(x-s/2+2,y-s/2+2,s,s,5);c.fill();
@@ -1470,7 +1488,7 @@ function badge(x,y,a,on,s,hd){if(!known(a)){c.fillStyle='rgba(0,0,0,.4)';rr(x-s/
  const h=health(a),big=on||s>=26,bw=big?Math.max(27,s):s,bh=big?fs+2:5,bt=y-s/2-bh-2;c.fillStyle='rgba(8,14,18,.92)';rr(x-bw/2-1,bt,bw+2,bh,big?3:2);c.fill();if(h>0){c.fillStyle=h>.6?big?'#2f8f50':'#46c46f':h>.3?big?'#b8741a':'#f0a33a':big?'#c23a2d':'#ff5a48';rr(x-bw/2,bt+1,Math.max(3,bw*h),bh-2,1);c.fill()}if(big){c.font=`700 ${fs}px Inter,sans-serif`;c.fillStyle='#fff';c.fillText(Math.max(1,Math.round(h*100))+'%',x,bt+bh/2+.5)}
  if(STK.has(a.id)){c.font=`700 ${fs}px Inter,sans-serif`;const t='×'+STK.get(a.id).length,tw=c.measureText(t).width+5;c.fillStyle='#ffd54a';rr(x-s/2-7,y-s/2-1,tw,fs+2,5);c.fill();c.fillStyle='#14100a';c.fillText(t,x-s/2-7+tw/2,y-s/2+fs/2+.3)}
  else if(a.pat&&a.o===S.pl){c.fillStyle='#0c151c';c.beginPath();c.arc(x-s/2,y+s/2,5,0,7);c.fill();c.strokeStyle='#78dcff';c.lineWidth=1.2;c.stroke();c.fillStyle='#78dcff';c.font='700 7px Inter,sans-serif';c.fillText('P',x-s/2,y+s/2+.5)}
- if(inFight(a)){c.strokeStyle='rgba(229,73,58,.9)';c.lineWidth=2;c.beginPath();c.arc(x,y,s*.85+2*Math.sin(performance.now()/150),0,7);c.stroke()}
+ if(inFight(a)){c.strokeStyle='#ff4a38';c.lineWidth=2;if(hd!=null){c.beginPath();c.arc(x,y,s*.58+2,0,7)}else rr(x-s/2-2,y-s/2-2,s+4,s+4,5);c.stroke()}
  if(amode(a)==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0)glyph('ship',x-s/2,y+s/2,9,'#bfe3ff')}
 let routesOn=true;try{routesOn=localStorage.getItem('wn-routes')!=='0'}catch(e){}
 // ---------- battle effects ----------
@@ -1528,7 +1546,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  BYPOP.forEach(i=>{const q=MP[i],p=S.prov[i];const[x,y]=sc(q.x,q.y);if(x<-30||y<-30||x>w+30||y>h+30)return;
   const big=(p.cap&&S.nat[p.o].major)||q.pop>2500;if(V.z<1.2&&!(p.cap&&S.nat[p.o].major)&&!p.sg)return;if(V.z<2.2&&!big&&!p.sg&&!(p.o===S.pl&&(p.b.army||p.b.air||p.b.naval)))return;
   if(p.cap&&S.nat[p.o].major){glyph('star',x,y,V.z<2?13:17,'#ffd54a')}else{c.fillStyle='rgba(10,18,24,.85)';rr(x-6,y-6,12,12,3);c.fill();c.strokeStyle=p.cap?'#ffd54a':col(p.o);c.lineWidth=1.5;c.stroke();glyph('city',x,y,9,'#fff')}
-  let dn=0;for(const t of onMap){const u=Math.abs(t.mx-q.x)*V.z,v=(t.my-q.y)*V.z;if(u<t.w*.75&&v<t.w/2+18&&v>-t.w/2-9)dn=Math.max(dn,v+t.w/2-3)}
+  let dn=0;const nw=V.z>=3||V.z>=1.5&&big?(q.tw||q.n.length*6)/2+2:0;for(let n=0,go=true;go&&n<4;n++){go=false;for(const t of onMap){const u=Math.abs(t.mx-q.x)*V.z,v=(t.my-q.y)*V.z,top=v-t.w/2-(t.w>=26?17:7),bot=v+t.w/2+5;if(u<t.w/2+Math.max(nw,t.w*.25)&&dn+21>top&&dn+7<bot){dn=bot-6;go=true}}}if(dn>90)dn=0;
   if(V.z>=3||(V.z>=1.5&&big)){c.font='600 11px Inter,sans-serif';const hw=(q.tw=q.tw||c.measureText(q.n).width)/2+2;if(!named.some(b=>Math.abs(b[0]-x)<b[2]+hw&&Math.abs(b[1]-y-dn)<13)){named.push([x,y+dn,hw]);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.7)';c.strokeText(q.n,x,y+14+dn);c.fillStyle='#fff';c.fillText(q.n,x,y+14+dn)}}
   if(p.sg>0&&(p.sb===S.pl||seen(q.x,q.y))){c.fillStyle='rgba(0,0,0,.75)';c.fillRect(x-16,y-17,32,5);c.fillStyle=col(p.sb);c.fillRect(x-16,y-17,32*Math.min(1,p.sg/CAPT),5);const h=fallsIn(i);if(h){const t=(p.sb===S.pl?'Captured in ':'Falls in ')+tl(h);c.font='700 11px Inter,sans-serif';const w2=c.measureText(t).width+10;c.fillStyle='rgba(6,12,16,.9)';rr(x-w2/2,y+dn+(V.z<2.2&&!big?9:22),w2,16,5);c.fill();c.fillStyle=p.sb===S.pl?'#7fe39b':'#ff8a7a';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+dn+(V.z<2.2&&!big?17.5:30.5))}}});
  if(routesOn)for(const a of S.armies)if(a.pat&&a.o===S.pl&&amode(a)!=='air'){const q=a.pat,A=sc(q.ax,q.ay),B=sc(q.bx,q.by);c.strokeStyle='rgba(120,220,255,.75)';c.lineWidth=1.6;for(const e of[A,B]){c.beginPath();c.arc(e[0],e[1],7,0,7);c.stroke()}}
@@ -1552,9 +1570,11 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  const icon=(a,x,y,s,on,hd)=>{if(s>12||on)badge(x,y,a,on,s,hd);else{const r=s/2-1,m=amode(a);c.fillStyle=col(a.o);c.beginPath();if(m==='sea'){c.moveTo(x,y-r-1);c.lineTo(x+r+1,y);c.lineTo(x,y+r+1);c.lineTo(x-r-1,y);c.closePath()}else c.arc(x,y,r,0,7);c.fill();c.lineWidth=1.3;c.strokeStyle=a.o===S.pl?'#fff':'rgba(0,0,0,.85)';c.stroke()}tokens.push({id:a.id,x:x-s/2,y:y-s/2,w:s,h:s,mx:hd==null?V.x+x/V.z:1e9,my:V.y+y/V.z})};
  const ln=S.armies.length+','+VIS.size+','+(sa?sa.id:0);if(now-layT>400||ln!==layN){layN=ln;layout(now)}
  const dtg=Math.min(100,now-offT),gl=1-Math.exp(-dtg/140);offT=now;
+ // planes attacking the same place share one circle around it, evenly spaced and wide enough to leave the units in the middle in view
+ const SW=new Map();{const G=[];for(const a of S.armies)if(a.pat&&a.ch&&a.st==='pat'&&(a.o===S.pl||VIS.has(a.id))){let g=G.find(g=>dist(g[0].tx,g[0].ty,a.tx,a.ty)<12);g?g.push(a):G.push(g=[a])}for(const g of G)g.forEach((a,i)=>SW.set(a,[i,g.length]))}
  for(const a of S.armies){if(a.o!==S.pl&&!VIS.has(a.id))continue;const m=amode(a);let ix=a.px+(a.x-a.px)*fr,iy=a.py+(a.y-a.py)*fr;
   // the way a flying group points; on patrol it circles the ring, or circles tightly over an enemy it is attacking
-  let hd=null;if(m==='air'&&a.st==='pat'){const f=a.pat&&a.ch,R=f?7:PR(a),t=now/(f?1700:6500)+a.id*2.4,q=a.pat&&!f?a.pat:{x:a.tx,y:a.ty};ix=q.x+Math.cos(t)*R;iy=q.y+Math.sin(t)*R;hd=t+Math.PI/2;orbiting=true}
+  let hd=null;if(m==='air'&&a.st==='pat'){const f=a.pat&&a.ch,sw=f&&SW.get(a),R=f?Math.min(PR(a),Math.max(7,S0*1.75/V.z)):PR(a),t=f?now/2600+sw[0]/sw[1]*Math.PI*2:now/6500+a.id*2.4,q=a.pat&&!f?a.pat:{x:a.tx,y:a.ty};ix=q.x+Math.cos(t)*R;iy=q.y+Math.sin(t)*R;hd=t+Math.PI/2;orbiting=true}
   else if(m==='air'&&a.st==='out')hd=Math.atan2(a.ty-iy,a.tx-ix);else if(m==='air'&&a.st==='back'){const b=basePos(a);hd=Math.atan2(b[1]-iy,b[0]-ix)}
   else if(m==='land'&&a.path.length&&heliOnly(a))hd=Math.atan2(a.path[0][1]-iy,a.path[0][0]-ix);
   if(m==='air'){if(a.st!=='base')SHOWN.set(a.id,[ix,iy]);else SHOWN.delete(a.id)}
@@ -1566,7 +1586,9 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  for(const[a,X,Y,s,,hd,rx,ry]of all)if(hd==null&&s>12&&Math.hypot(X-rx,Y-ry)>3){for(const[lw,k]of[[4,'rgba(0,0,0,.6)'],[1.8,col(a.o)]]){c.strokeStyle=c.fillStyle=k;c.lineWidth=lw;c.beginPath();c.moveTo(X,Y);c.lineTo(rx,ry);c.stroke();c.beginPath();c.arc(rx,ry,1.5+lw/2,0,7);c.fill()}}
  for(const[a,X,Y,s,on,hd]of all)icon(a,X,Y,s,on,hd);
  // how long each group still needs, at the end of its route; below any unit standing there, the selected one first, and none on top of another
- {const put=[];c.font='700 12px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';for(const[on,x,y,t,hue]of tags.sort((a,b)=>b[0]-a[0])){const w2=c.measureText(t).width+12,Y=y+S0/2+6;if(put.some(q=>Math.abs(q[0]-x)<(q[2]+w2)/2+2&&Math.abs(q[1]-Y)<20))continue;put.push([x,Y,w2]);c.fillStyle='rgba(6,12,16,.88)';rr(x-w2/2,Y,w2,18,6);c.fill();c.fillStyle=hue;c.fillText(t,x,Y+9.5)}}
+ {const put=[];c.font='700 12px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';for(const[on,x,y,t,hue]of tags.sort((a,b)=>b[0]-a[0])){const w2=c.measureText(t).width+12,free=(X,Y)=>!put.some(q=>Math.abs(q[0]-X)<(q[2]+w2)/2+2&&Math.abs(q[1]-Y)<20)&&!tokens.some(k=>k.w>12&&k.mx<1e8&&X+w2/2>k.x-3&&X-w2/2<k.x+k.w+3&&Y+18>k.y-(k.w>=26?17:8)&&Y<k.y+k.h+7),D=S0+w2/2;
+   // under the end of the route if there is room, or else around it. Only the selected group's is shown no matter what
+   const at=[[0,S0/2+6],[0,-S0/2-38],[D,-9],[-D,-9],[0,S0*1.5+22],[D,S0+4],[-D,S0+4],[0,-S0*1.5-56]].map(q=>[x+q[0],y+q[1]]),q=at.find(q=>free(...q))||(on?at[4]:null);if(!q)continue;const[X,Y]=q;put.push([X,Y,w2]);c.fillStyle='rgba(6,12,16,.88)';rr(X-w2/2,Y,w2,18,6);c.fill();c.fillStyle=hue;c.fillText(t,X,Y+9.5)}}
  battle(all,sc,now,far);
  if(pend){const e=pend.id&&S.armies.find(q=>q.id===pend.id),tk=e&&tokens.find(q=>q.id===e.id),a=S.armies.find(q=>q.id===pend.a);let[x,y]=e?sc(e.x,e.y):sc(pend.x,pend.y);if(tk){x=tk.x+tk.w/2;y=tk.y+tk.h/2}const hot=e||pend.tm&&/msl|atk/.test(pend.tm.t)?'#ff5a48':'#ffd54a',pu=2*Math.sin(now/200);wake(300);
   c.lineJoin=c.lineCap='round';if(a&&!(pend.tm&&pend.tm.t==='msl')){const L=[sc(a.x,a.y),...(pend.path||[]).map(q=>sc(...q))];if(!pend.path)L.push([x,y]);for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.4,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.setLineDash([8,7]);c.beginPath();L.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.stroke()}c.setLineDash([])}
@@ -1574,8 +1596,14 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   if(pend.R){c.beginPath();c.arc(x,y,Math.min(6000,pend.R*V.z),0,7);c.globalAlpha=.16;c.fillStyle=hot;c.fill();c.globalAlpha=1;c.lineWidth=2;c.strokeStyle=hot;c.stroke()}
   const r=(tk?tk.w*.72:13)+5+pu;for(const[lw,st]of[[6,'rgba(0,0,0,.65)'],[3,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);if(!tk){c.moveTo(x-4,y);c.lineTo(x+4,y);c.moveTo(x,y-4);c.lineTo(x,y+4)}c.stroke()}c.lineCap='butt'}
  if(tapMode&&tapMode.t==='atk'){const a=S.armies.find(q=>q.id===tapMode.a),pu=2*Math.sin(now/200);wake(300);if(a)for(const k of tokens){const b=S.armies.find(q=>q.id===k.id);if(!b||b.o===S.pl||!attackable(S.pl,b.o)||!canHit(a,b))continue;const x=k.x+k.w/2,y=k.y+k.h/2,r=k.w*.72+5+pu;for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.5,'#ff5a48']]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);for(let n=0;n<4;n++){const u=Math.cos(n*Math.PI/2),v=Math.sin(n*Math.PI/2);c.moveTo(x+u*(r-5),y+v*(r-5));c.lineTo(x+u*(r+6),y+v*(r+6))}c.stroke()}}}
- if(sa&&(inFight(sa)||sa.tg)){const k=tokens.find(t=>t.id===sa.id),f=attacking(sa)||S.armies.find(b=>b.id===sa.tg),q=f&&tokens.find(t=>t.id===f.id);if(k){const x=k.x+k.w/2,y=k.y+k.h/2;if(q){const X=q.x+q.w/2,Y=q.y+q.h/2,L=Math.hypot(X-x,Y-y)||1,u=(X-x)/L,v=(Y-y)/L;if(L>k.w){c.strokeStyle='#ff5a48';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.moveTo(x+u*k.w*.7,y+v*k.w*.7);c.lineTo(X-u*q.w*.7,Y-v*q.w*.7);c.stroke();c.setLineDash([])}}
-  if(inFight(sa)){const t=nextRound();c.font='700 12px Inter,sans-serif';c.fillStyle='rgba(120,20,12,.95)';rr(x-20,k.y-36,40,17,5);c.fill();c.fillStyle='#fff';c.fillText(t,x,k.y-27)}}}
+ if(sa&&(inFight(sa)||sa.tg)){const k=tokens.find(t=>t.id===sa.id),f=attacking(sa)||S.armies.find(b=>b.id===sa.tg),q=f&&tokens.find(t=>t.id===f.id);if(k){const x=k.x+k.w/2,y=k.y+k.h/2;if(q){const X=q.x+q.w/2,Y=q.y+q.h/2,L=Math.hypot(X-x,Y-y)||1,u=(X-x)/L,v=(Y-y)/L;if(L>k.w){c.strokeStyle='#ff5a48';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.moveTo(x+u*k.w*.7,y+v*k.w*.7);c.lineTo(X-u*q.w*.7,Y-v*q.w*.7);c.stroke();c.setLineDash([])}}}}
+ // one clock for each fight the player is in, over the group most of the others are hitting
+ if(V.z>=1.5){const g=new Map(),find=k=>{while(g.get(k)!==k)k=g.get(k);return k},F=S.armies.filter(a=>tokens.some(t=>t.id===a.id)&&inFight(a));F.forEach(a=>g.set(a.id,a.id));
+  for(const a of F)for(const i of[a.ft,...(a.by||[])])if(g.has(i)&&nowH()-(a.bt||0)<=LATE)g.set(find(i),find(a.id));
+  const L=new Map();for(const a of F){const k=find(a.id);(L.get(k)||L.set(k,[]).get(k)).push(a)}
+  const t=nextRound(),put=[];c.font='700 12px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';
+  for(const l of L.values()){if(!l.some(a=>a.o===S.pl))continue;const a=l.sort((p,q)=>(amode(p)==='air')-(amode(q)==='air')||(q.by||[]).length-(p.by||[]).length||p.id-q.id)[0],k=tokens.find(q=>q.id===a.id),x=k.x+k.w/2,y=k.y-37;
+   if(x<0||x>w||y<40||y>h||put.some(q=>Math.abs(q[0]-x)<70&&Math.abs(q[1]-y)<60))continue;put.push([x,y]);c.fillStyle='rgba(150,24,14,.96)';rr(x-20,y,40,17,5);c.fill();c.fillStyle='#fff';c.fillText(t,x,y+9)}}
  // radar: a dot for each echo, by kind. Its place is only known to within a few steps
  if(S.started)for(const{k,b}of BLIP){const[x,y]=sc(b.px+(b.x-b.px)*fr,b.py+(b.y-b.py)*fr);if(x<-20||y<-20||x>w+20||y>h+20)continue;const R2=far?3:4.5,q=(now/1400+b.id*.37)%1,l={j:'#ffd54a',h:'#7fe39b',n:'#6fc8ff'}[k];c.globalAlpha=.55*(1-q);c.strokeStyle=l;c.lineWidth=1.5;c.beginPath();c.arc(x,y,R2+q*11,0,7);c.stroke();c.globalAlpha=1;c.fillStyle=l;c.strokeStyle='rgba(0,0,0,.8)';c.lineWidth=1.5;c.beginPath();c.arc(x,y,R2,0,7);c.stroke();c.fill()}
  // missiles: a red line along the whole way, faint where it has already flown, with the time left until it hits
@@ -1593,11 +1621,12 @@ function mslCard(m,X,Y,t){const e=$('mslc'),p=provAt(m.x1,m.y1),b=m.tg&&VIS.has(
  const H=`<b>${MS[m.k].n}</b><br>${me?'Yours':'From '+S.nat[m.o].name}<br>Heading ${WAY[Math.round((Math.atan2(m.y1-m.y0,m.x1-m.x0)/Math.PI*4+8))%8]} to ${p>=0?MP[p].n:'the sea'}${b?`<br>Target: ${b.o===S.pl?'your ':S.nat[b.o].name+' '}${gname(b)}`:''}<br><span class="t">Hits in ${hms(h)}</span> · ${clockAt(h)}<br>${km(d)} to go<button aria-label="Close">×</button>`;
  if(H!==mslH){e.innerHTML=mslH=H}e.classList.remove('hide');const w=218,hh=e.offsetHeight,W1=cv.clientWidth,H1=cv.clientHeight-(DOCK||0);let x=X+26,y=Y-hh/2;if(x+w>W1-70)x=X-w-26;e.style.left=Math.max(6,Math.min(W1-w-6,x))+'px';e.style.top=Math.max(58,Math.min(H1-hh-8,y))+'px'}
 const WAY=['east','southeast','south','southwest','west','northwest','north','northeast'];
-function minZ(){return Math.min(cv.clientWidth/W,cv.clientHeight/H)}
+// zoomed all the way out the map still reaches from side to side
+function minZ(){return cv.clientWidth/W}
 function clampV(){const w=cv.clientWidth,h=cv.clientHeight;V.z=Math.max(minZ(),Math.min(10,V.z));const vw=w/V.z,vh=h/V.z;
- V.x=vw>=W?(W-vw)/2:Math.max(-vw*.2,Math.min(W-vw*.8,V.x));V.y=vh>=H?(H-vh)/2:Math.max(-vh*.25,Math.min(H-vh*.75,V.y))}
+ V.x=vw>=W?(W-vw)/2:Math.max(0,Math.min(W-vw,V.x));V.y=vh>=H?(H-vh)/2:Math.max(docked()?-60/V.z:-vh*.25,Math.min(H-vh+(docked()?(DOCK+8)/V.z:vh*.25),V.y))}
 function centerOn(x,y,z){wake(400);V.z=z;V.x=x-cv.clientWidth/2/z;V.y=y-(DOCK?(cv.clientHeight-DOCK+50)*.5:cv.clientHeight*.42)/z;clampV()}
-function fit(){V.z=minZ();V.x=0;V.y=0;clampV()}
+function fit(){V.z=minZ();V.x=0;V.y=Math.max(0,(H-cv.clientHeight/V.z)*.4);clampV()}
 
 // ---------- input ----------
 let hov=null;cv.addEventListener('pointermove',e=>{hov=e.pointerType==='mouse'?{x:e.offsetX,y:e.offsetY}:null});cv.addEventListener('pointerleave',()=>{hov=null});
@@ -1635,6 +1664,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  if(cur&&!FP&&m!=='air'&&(!t||t.t!=='msl'&&t.t!=='drop'&&t.t!=='land')&&!AD().tp){path=routeFor(u,x,y,60000);if(!path)return no(m==='sea'?'Ships cannot reach that point':t&&t.t==='pat'&&overSea(u,x,y)?'Patrols cannot cross the sea':'No road there. A peace treaty may block the way');if(path.length){txt=txt.slice(0,-1)+' · arrives in '+about(travel(u,path))+'?'}}
  if(cur&&!AD().tp&&(!t||t.t!=='msl'&&t.t!=='rebase')){const h=t&&t.t==='drop'?dist(cur.x,cur.y,x,y)/DROPV:m==='air'?flyT(u,x,y):-1;if(h>=0)txt=txt.slice(0,-1)+' · arrives in '+about(h)+'?'}
  if(cur&&foot(u)&&p>=0&&canTake(S.pl,p)&&!foe&&(!t||/go|atk|drop/.test(t.t)))txt=txt.slice(0,-1)+', then '+about(CAPT)+' to capture?';
+ if(foe&&cur&&(!t||t.t!=='msl')){const q=weakOn(u,foe);if(q)txt+=' Weak against '+q+'.'}
  pend={wx,wy,x,y,txt,path,R,id:foe?foe.id:k&&t?k.id:0,a:cur?cur.id:0,tm:t};view=null;sheet(true);ban();return true}
 function confirmTap(){const q=pend;if(!q)return;const t=tapMode;pend=null;if(q.a&&!S.armies.some(a=>a.id===q.a)){setTap(null);sel=null;toast('Those units are gone');return}
  if(q.id&&!S.armies.some(a=>a.id===q.id)){ban();toast('That unit is gone');if(!t){view='sel';sheet(true)}return}
@@ -1697,7 +1727,7 @@ function orderTo(a,wx,wy,exact){const m=amode(a),pi=provAt(wx,wy);let x=wx,y=wy;
 
 // ---------- UI ----------
 let pick=null;const picked=()=>{let s=0;for(const k in pick.n)s+=pick.n[k];return s};
-let prevSel=0,view=null,ptab='ov',pcat='Land',rcat='Land',lastSheetTouch=0;
+let helpOn=false,prevSel=0,view=null,ptab='ov',pcat='Land',rcat='Land',lastSheetTouch=0;
 const catOf=u=>u.c==='jet'?'Air':(u.c==='ship'||u.c==='sub')?'Naval':u.c==='heli'?'Helicopters':'Land';
 const fmt=n=>n>=10000?(n/1000).toFixed(0)+'k':n>=1000?(n/1000).toFixed(1)+'k':String(Math.floor(n));
 const costH=(c,n)=>Object.keys(c).map(k=>`<span style="white-space:nowrap;${n&&n[k]<c[k]?'color:var(--red)':''}">${ico(k,`color:${RCOL[k]};width:1em;height:1em`)} ${c[k]}</span>`).join(' ');
@@ -1707,6 +1737,8 @@ function stTable(u){const g=(T,ks)=>Math.max(0,...ks.map(k=>T[k]||0));const row=
 const perH=v=>(Math.abs(v)<10?Math.abs(v).toFixed(1):fmt(Math.round(Math.abs(v))));
 const SITEN={fuel:'Oil and gas',rare:'Mining',elec:'Electronics industry',comp:'Heavy industry',sup:'Farmland'};
 const makes=i=>{const o=cityOut(i);return RES.filter(r=>o[r]*SPEED>=.05).sort((a,b)=>(b===S.prov[i].res)-(a===S.prov[i].res)).map(r=>`<span>${ico(r,'color:'+RCOL[r])} ${RL[r]} <b>+${perH(o[r]*SPEED)}/h</b></span>`).join('')};
+// what the next level of a building brings in at this city
+function gains(i,k){if(k!=='ind'&&!YIELD[k])return'';const p=S.prov[i],a=cityOut(i),v=p.b[k]||0;p.b[k]=v+1;const b=cityOut(i);if(v)p.b[k]=v;else delete p.b[k];return'Here: '+RES.filter(r=>(b[r]-a[r])*SPEED>=.05).map(r=>'+'+perH((b[r]-a[r])*SPEED)+' '+RL[r]).join(', ')+' an hour'}
 function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me,on=S.nat[p.o];
  const head=`<span class="badge" style="background:${col(p.o)}">${ico(p.cap?'star':'city')}</span><h3>${q.n}<span class="sub">${on.name}${own?' (you)':on.major?(rel(me,p.o)==='war'?' · at war':' · peace'):' · minor nation'} · ${TERR[q.terr]}${p.core===p.o?'':' · occupied'}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`;
  let h='';
@@ -1726,7 +1758,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
  }else if(tab==='bld'){
   if(p.bq)h+=`<div class="card act"><div class="row1"><span class="ib">${ico(BIC[p.bq.k])}</span><b>Building ${BLD[p.bq.k].n} ${(p.b[p.bq.k]||0)+1}</b></div><div class="meter"><i style="width:${100-100*p.bq.l/p.bq.t}%"></i></div><small>${tl(p.bq.l)} left</small></div><div style="height:8px"></div>`;
   h+='<div class="cards">'+BK.filter(k=>!(BLD[k].coast&&!q.coast)).map(k=>{const B=BLD[k],lv=p.b[k]||0,mx=lv>=B.max,locked=B.tech&&!n.tech[B.tech];
-   return`<div class="card ${mx?'done':''} ${locked?'lock':''}"><div class="row1"><span class="ib">${ico(BIC[k])}</span><div><b>${B.n}</b><div class="pips">${Array.from({length:B.max},(_,j)=>`<i class="${j<lv?'on':''}"></i>`).join('')}</div></div></div><small>${B.d}</small>${mx?'<small class="up">Fully built</small>':locked?`<small>Needs ${TECH[B.tech].n}</small>`:`<small>${costH(B.c[lv],n)} · ${tl(B.t[lv])}</small><button class="btn" data-a="b:${k}" ${!p.bq&&afford(n,B.c[lv])?'':'disabled'}>${lv?'Upgrade':'Build'}</button>`}</div>`}).join('')+'</div>';
+   return`<div class="card ${mx?'done':''} ${locked?'lock':''}"><div class="row1"><span class="ib">${ico(BIC[k])}</span><div><b>${B.n}</b><div class="pips">${Array.from({length:B.max},(_,j)=>`<i class="${j<lv?'on':''}"></i>`).join('')}</div></div></div><small>${B.d}</small>${mx||locked?'':`<small class="up">${gains(i,k)}</small>`}${mx?'<small class="up">Fully built</small>':locked?`<small>Needs ${TECH[B.tech].n}</small>`:`<small>${costH(B.c[lv],n)} · ${tl(B.t[lv])}</small><button class="btn" data-a="b:${k}" ${!p.bq&&afford(n,B.c[lv])?'':'disabled'}>${lv?'Upgrade':'Build'}</button>`}</div>`}).join('')+'</div>';
  }else{
   if(p.q.length)h+=queueH(i);
   h+=`<div class="tabs">${['Land','Helicopters','Air','Naval','Missiles'].map(cc=>`<button data-a="pc:${cc}" class="${pcat===cc?'on':''}">${cc}</button>`).join('')}</div>`;
@@ -1742,7 +1774,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
 function queueH(i){const p=S.prov[i];return'<h4>PRODUCTION QUEUE</h4><div class="lst">'+p.q.map((x,j)=>{const u=(x.m?MS:U)[x.k];return`<div class="li"><span class="ib" style="background:${col(p.o)};width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:#fff">${art((x.m?'m_':'')+x.k)}</span><div class="g">${u.n}<small>${j?'Waiting':x.hold?'Paused: enemy troops in the city':tl(x.l)+' left'}</small>${j?'':`<div class="meter"><i style="width:${100-100*Math.max(0,x.l)/x.t}%"></i></div>`}</div></div>`}).join('')+'</div>'}
 const QM='<b style="font:700 24px Oswald">?</b>';
 function armyRow(a){const m=amode(a),p=provAt(a.x,a.y);if(!known(a))return`<div class="li"><span class="badge" style="background:${col(a.o)};width:34px;height:34px">${QM}</span><div class="g">${S.nat[a.o].name} · Unknown army<small>Needs a scout to see what it is</small></div></div>`;
- return`<div class="li"><span class="badge" style="background:${col(a.o)};width:34px;height:34px">${art(lead(a))}</span><div class="g">${a.o===S.pl?'':S.nat[a.o].name+' · '}${m==='air'?'Air wing':m==='sea'?'Fleet':'Army'} · ${cnt(a)} units<small>${statusOf(a)}<span style="float:right;color:var(--ink);font-weight:600">${Math.round(health(a)*100)}% health</span></small><div class="hb"><i style="width:${health(a)*100}%"></i></div></div>${a.o===S.pl?`<button class="btn alt" data-a="sa:${a.id}">Select</button>`:''}</div>`}
+ return`<div class="li"><span class="badge" style="background:${col(a.o)};width:34px;height:34px">${art(lead(a))}</span><div class="g">${a.o===S.pl?'':S.nat[a.o].name+' · '}${m==='air'?'Air wing':m==='sea'?'Fleet':'Army'} · ${cnt(a)} ${cnt(a)===1?'unit':'units'}<small>${statusOf(a)}<span style="float:right;color:var(--ink);font-weight:600">${Math.round(health(a)*100)}% health</span></small><div class="hb"><i style="width:${health(a)*100}%"></i></div></div>${a.o===S.pl?`<button class="btn alt" data-a="sa:${a.id}">Select</button>`:''}</div>`}
 function statusOf(a){const m=amode(a);if(a.pat&&m==='air')return a.st==='base'?(S.nat[a.o].fuel<=0?'Patrol waiting for fuel':'Refuelling'+(a.rf>0?' · '+about(a.rf):'')+', then back on patrol'):a.st==='out'?'Flying to patrol · '+about(eta(a)):a.st==='back'?'Going back to refuel · '+about(eta(a)):a.ch?'On patrol · attacking':'On patrol · refuels in '+Math.ceil(a.pt)+' h';
  if(a.pat&&!a.dr)return a.pw?'Patrol waiting for fuel':(a.ch?'On patrol · attacking':'On patrol'+(a.path.length?' · next point in '+about(eta(a)):''))+(inFight(a)?' · in combat':'');
  if(m==='air')return{base:'At base: '+(a.bc?'carrier':MP[a.bp]?.n),out:'Flying to mission · '+about(eta(a)),pat:'Patrolling · '+Math.ceil(a.pt)+' h left',back:'Returning to base · '+about(eta(a))}[a.st]||'';
@@ -1761,20 +1793,22 @@ function pickSheet(a){const L=Object.keys(a.u),hm=hpMul(a.o);for(const k in pick
 // what the last round of a fight did to both sides
 const lastR=a=>{const on=q=>q&&nowH()-q[0]<=LATE,g=on(a.gv),t=on(a.ls);return g||t?`<small style="flex-basis:100%;font-weight:600">Last round: ${[g?`dealt <b style="font-size:inherit;color:var(--ok)">${fmt(a.gv[1])}</b> damage`:'',t?`took <b style="font-size:inherit">${fmt(a.ls[1])}</b>`:''].filter(Boolean).join(', ')}</small>`:''};
 function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a))return[`<span class="badge" style="background:${col(a.o)}">${QM}</span><h3>Unknown army<span class="sub">${S.nat[a.o].name} · ${a.path.length?'moving':'holding'}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`,'<p class="tip">Your troops see an army here, but not what is in it. Bring a Recon Vehicle, Special Forces or an Infantry Officer close, or circle it with a UAV drone. Fighting it also shows what it is.</p>'+(attackable(S.pl,a.o)?'':`<div class="acts">${relBtn(a.o)}</div>`)];if(pick&&pick.id===a.id&&own&&!a.dr&&cnt(a)>1)return pickSheet(a);
- const head=`<span class="badge" style="background:${col(a.o)}">${art(lead(a))}</span><h3>${own?'Your ':S.nat[a.o].name+' '}${m==='air'?'air wing':m==='sea'?'fleet':'army'}<span class="sub">${statusOf(a)}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`;
- let at={s:0,a:0,air:0,sea:0},df={s:0,a:0,air:0,sea:0};for(const k in a.u){const u=U[k],n=a.u[k];at.s+=(u.d.s||0)*n;at.a+=(u.d.a||0)*n;at.air+=Math.max(u.d.h||0,u.d.j||0)*n;at.sea+=Math.max(u.d.n||0,u.d.u||0)*n;df.s+=(u.df.s||0)*n;df.a+=(u.df.a||0)*n;df.air+=Math.max(u.df.h||0,u.df.j||0)*n;df.sea+=Math.max(u.df.n||0,u.df.u||0)*n}
- const[H1,H2]=hpOf(a),hc=q=>q>.6?'var(--ok)':q>.3?'var(--acc)':'var(--red)';let h=`<div class="hpb"><div><span>Health</span><b>${H1} / ${H2} · ${Math.round(H1/H2*100)}%</b></div><div class="hb"><i style="width:${H1/H2*100}%;background:${hc(H1/H2)}"></i></div></div><div class="chips">${armed(a)?`<span>Strength vs inf <b>${Math.round(at.s)}/${Math.round(df.s)}</b></span><span>vs armor <b>${Math.round(at.a)}/${Math.round(df.a)}</b></span><span>vs air <b>${Math.round(at.air)}/${Math.round(df.air)}</b></span><span>vs sea <b>${Math.round(at.sea)}/${Math.round(df.sea)}</b></span>`:`<span>Unarmed</span>${m==='air'?`<span>Circle <b>${km(PR(a))}</b></span>`:''}`}<span>Speed <b>${spd(a).toFixed(1)}</b></span>${packLv(cnt(a))?`<span class="${packLv(cnt(a))>1?'dn':''}">Group size <b style="color:${['','#f2c94c','#f0913a','#ff6f5e'][packLv(cnt(a))]}">${['','crowded','too big','far too big'][packLv(cnt(a))]}</b></span>`:''}${own&&healOf(a)&&health(a)<1?`<span>Healing <b>+${healOf(a)}</b> a day each</span>`:''}${Object.keys(a.u).some(k=>RDR[k])?`<span>Radar <b>${Math.max(...Object.keys(a.u).filter(k=>RDR[k]).map(k=>RDR[k][0]))}</b></span>`:''}${m==='air'?`<span>Flies up to <b>${km(opRange(a))}</b></span>`:''}</div>${armed(a)?`<p class="tip" style="margin-top:-4px">Numbers are attack/defence. ${m==='air'?'Aircraft use attack.':dug(a)?'Dug in: they only defend here, and take 20% less damage.':'In the open both count every round. Holding a city, troops only defend but take 20% less damage.'}${packLv(cnt(a))?` Up to ${PACK[0]} units fight at full strength. Split bigger groups.`:''}</p>`:''}`;
+ const head=`<span class="badge" style="background:${col(a.o)}">${art(lead(a))}</span><h3>${own?'Your ':S.nat[a.o].name+' '}${m==='air'?'air wing':m==='sea'?'fleet':'army'}<span class="sub">${statusOf(a)}</span></h3><button class="xb qm${helpOn?' on':''}" data-a="qm" aria-label="Details and help" aria-pressed="${helpOn}">?</button><button class="xb" data-a="x" aria-label="Close">×</button>`;
+ const[H1,H2]=hpOf(a),hc=q=>q>.6?'var(--ok)':q>.3?'var(--acc)':'var(--red)';let h=`<div class="hpb"><div><span>Health</span><b>${H1} / ${H2} · ${Math.round(H1/H2*100)}%</b></div><div class="hb"><i style="width:${H1/H2*100}%;background:${hc(H1/H2)}"></i></div></div>${armed(a)?`<div class="rates">${KINDS.map(([n,q])=>{const r=rate(a,q);return`<span class="${r||'No'}">${n}<b>${r||'None'}</b></span>`}).join('')}</div>`:''}`;
+ {const P=packLv(cnt(a)),L=[!armed(a)?'<span>Unarmed</span>':'',P?`<span class="${P>1?'dn':''}">Group size <b style="color:${['','#f2c94c','#f0913a','#ff6f5e'][P]}">${['','crowded','too big','far too big'][P]}</b></span>`:'',own&&healOf(a)&&health(a)<1?`<span>Healing <b>+${healOf(a)}</b> a day each</span>`:''].filter(Boolean);if(L.length)h+='<div class="chips">'+L.join('')+'</div>'}
+ if(helpOn){let v=q=>[0,1].map(i=>Math.round(Object.keys(a.u).reduce((t,k)=>t+a.u[k]*Math.max(0,...q.map(z=>(i?U[k].df:U[k].d)[z]||0)),0))).join(' / ');
+  h+=`<div class="chips">${armed(a)?KINDS.map(([n,q])=>`<span>${n} <b>${v(q)}</b></span>`).join(''):m==='air'?`<span>Circle <b>${km(PR(a))}</b></span>`:''}<span>Speed <b>${km(spd(a))}/h</b></span>${Object.keys(a.u).some(k=>RDR[k])?`<span>Radar <b>${km(Math.max(...Object.keys(a.u).filter(k=>RDR[k]).map(k=>RDR[k][0])))}</b></span>`:''}${m==='air'?`<span>Flies up to <b>${km(opRange(a))}</b></span>`:''}</div>${armed(a)?`<p class="tip" style="margin-top:-4px">Numbers are attack / defence. ${m==='air'?'Aircraft use attack.':dug(a)?'Dug in: they only defend here, and take 20% less damage.':'In the open both count every round. Holding a city, troops only defend but take 20% less damage.'}${packLv(cnt(a))?` Up to ${PACK[0]} units fight at full strength. Split bigger groups.`:''}</p>`:''}`}
  h+='<div class="lst">'+Object.keys(a.u).map(k=>{const u=U[k],hp=Math.round(100-100*(a.dm[k]||0)/(u.hp*hm*a.u[k]));return`<div class="li">${ub(k,a.o)}<div class="g">${a.u[k]} × ${u.n}<small>${catOf(u)}${u.st?' · stealth':''}<span style="float:right;color:var(--ink);font-weight:600">${hpOf(a,k).join(' / ')} health</span></small><div class="hb"><i style="width:${hp}%;background:${hp>60?'var(--ok)':hp>30?'var(--acc)':'var(--red)'}"></i></div></div></div>`}).join('')+'</div>';
  if(own&&a.u.carr){const w=based(a);h+=`<h4>ABOARD · ${aboard(a)+w} OF ${seats(a)}</h4><div class="lst">`+((a.cg||[]).map(g=>Object.keys(g.u).map(k=>`<div class="li">${ub(k,a.o)}<div class="g">${g.u[k]} × ${U[k].n}</div></div>`).join('')).join('')||(w?'':'<p class="tip">Empty. Ground troops cross the sea on carriers, '+CARGO+' units on each.</p>'))+(w?`<div class="li"><div class="g">${w} aircraft based here</div></div>`:'')+'</div>'}
  if(own&&prevSel){const pv=S.armies.find(q=>q.id===prevSel);if(pv&&pv!==a&&joinPt(pv,a))h=`<button class="btn" style="width:100%;margin-bottom:10px" data-a="join">Send your other ${amode(pv)==='sea'?'fleet':'army'} here (${cnt(pv)} ${cnt(pv)===1?'unit':'units'})</button>`+h}
  if(own&&m!=='air'&&S.nat[a.o].starve)h='<p class="dn" style="margin:0 0 8px;font-weight:600">Out of supplies: your forces deal 35% less damage.</p>'+h;
  {const f=attacking(a),t=a.tg&&S.armies.find(b=>b.id===a.tg),nm=b=>(b.o===S.pl?'your ':S.nat[b.o].name+' ')+gname(b);
-  if(f||inFight(a))h=`<div class="fight"><span>${f?'Attacking '+nm(f):'Under attack'}</span><span>${f?'Next attack':'Next hit'} in <b class="nxt"></b></span>${lastR(a)}</div>`+h;else if(t&&own)h=`<div class="fight"><span>Target: ${nm(t)}</span><span>${a.path.length||amode(a)==='air'&&a.st!=='pat'?'Arrives in '+tl(eta(a)):'First attack in <b class="nxt"></b>'}</span></div>`+h}
+  if(f||inFight(a))h=`<div class="fight"><span>${f?'Attacking '+nm(f):'Under attack'}</span><span>${f?'Next attack':'Next hit'} in <b class="nxt"></b></span>${lastR(a)}${f&&own&&weakOn(a,f)?`<small class="wk">Weak against ${weakOn(a,f)}. Bring other units for this one</small>`:''}</div>`+h;else if(t&&own)h=`<div class="fight"><span>Target: ${nm(t)}</span><span>${a.path.length||amode(a)==='air'&&a.st!=='pat'?'Arrives in '+tl(eta(a)):'First attack in <b class="nxt"></b>'}</span></div>`+h}
  if(own&&a.tk!=null&&!a.brd){const i=a.tk,h1=fallsIn(i),here=dist(a.x,a.y,MP[i].x,MP[i].y)<=9;h=`<div class="eta"><span>${here&&h1&&S.prov[i].sb===S.pl?'Capturing':'Will capture'} ${MP[i].n}</span><span>${here&&h1&&S.prov[i].sb===S.pl?`<b>${tl(h1)}</b> left · ${clockAt(h1)}`:here||a.tg?'after the enemies near it are gone':'on arrival'}</span></div>`+h}
  {const e=own?eta(a):0;if(e){const q=a.dr?[a.dr.x,a.dr.y]:m==='air'?(a.st==='out'?[a.tx,a.ty]:basePos(a)):a.path[a.path.length-1],p=provAt(q[0],q[1]);h=`<div class="eta"><span>${m==='air'&&a.st==='back'?'Back at base':'Arrives'+(m==='air'&&a.pat?' at patrol area':p>=0?' at '+MP[p].n:'')}</span><span>in <b>${tl(e)}</b> · ${clockAt(e)}</span></div>`+h}}
  if(own&&!a.dr){
   h+='<div class="acts">'+(armed(a)?'<button class="btn red" data-a="atk">Attack</button>':'')+(a.pat?'<button class="btn" data-a="pat">Move patrol</button><button class="btn red" data-a="patx">Cancel patrol</button>':'<button class="btn" data-a="pat">Patrol</button>')+(a.u.abn&&dropBase(a)>=0?'<button class="btn" data-a="drop">Paradrop</button>':'')+(m==='air'?`<button class="btn alt" data-a="rebase">Rebase</button><button class="btn alt" data-a="home" ${a.st==='base'?'disabled':''}>Return to base</button><button class="btn" data-a="split" ${cnt(a)<2?'disabled':''}>Split units</button><button class="btn alt" data-a="merge">Merge at base</button>`:`${foot(a)&&!a.brd&&a.tk==null&&canTake(S.pl,provAt(a.x,a.y))?'<button class="btn red" data-a="take">Capture '+MP[provAt(a.x,a.y)].n+'</button>':''}<button class="btn" data-a="split" ${cnt(a)<2?'disabled':''}>Split units</button><button class="btn alt" data-a="merge">Merge nearby</button>${m==='land'&&!a.brd&&S.armies.some(f=>f.o===S.pl&&f.u.carr)?'<button class="btn" data-a="board">Board carrier</button>':''}${a.cg?'<button class="btn" data-a="land">Land troops</button>':''}${inFight(a)&&!a.rt&&m!=='air'?'<button class="btn red" data-a="retreat">Retreat</button>':''}<button class="btn alt" data-a="stop" ${a.path.length||a.go||a.brd||a.fy?'':'disabled'}>Stop</button>`)+(provAt(a.x,a.y)>=0&&S.prov[provAt(a.x,a.y)].o===S.pl?`<button class="btn alt" data-a="op:${provAt(a.x,a.y)}">Open city</button>`:'')+'</div>';
-  h+=`<p class="tip">${scouts(a)?'Drones are unarmed. Tap Patrol, then an area to circle: enemies show on the map only while they are inside that circle.':!armed(a)?'Unarmed. Tap Patrol, then an area to watch.':m==='air'?'Tap Patrol, then an area to circle. They attack enemies inside the ring, land to refuel, then go back out. Or tap a point inside the blue ring for a single 6-hour mission.':'Tap a city to move there, or tap an enemy unit to attack it, then tap Confirm. Patrol keeps them moving between two points and attacking enemies they spot.'+(m==='land'?(heliOnly(a)?' Helicopters fly straight there.':' Troops follow the roads. To cross the sea they board an aircraft carrier, '+CARGO+' units on each.'):'')+(a.u.abn&&dropBase(a)<0?' Airborne infantry can paradrop from a city with an Air Base.':'')}</p>`;
+  if(helpOn)h+=`<p class="tip">${scouts(a)?'Drones are unarmed. Tap Patrol, then an area to circle: enemies show on the map only while they are inside that circle.':!armed(a)?'Unarmed. Tap Patrol, then an area to watch.':m==='air'?'Tap Patrol, then an area to circle. They attack enemies inside the ring, land to refuel, then go back out. Or tap a point inside the blue ring for a single 6-hour mission.':'Tap a city to move there, or tap an enemy unit to attack it, then tap Confirm. Patrol keeps them moving between two points and attacking enemies they spot.'+(m==='land'?(heliOnly(a)?' Helicopters fly straight there.':' Troops follow the roads. To cross the sea they board an aircraft carrier, '+CARGO+' units on each.'):'')+(a.u.abn&&dropBase(a)<0?' Airborne infantry can paradrop from a city with an Air Base.':'')}</p>`;
   const sk=[...STK.values()].find(L=>L.includes(a)),by=S.armies.filter(b=>b!==a&&b.o===a.o&&!b.dr&&(dist(b.x,b.y,a.x,a.y)<6||sk&&sk.includes(b))).slice(0,60);if(by.length)h+='<h4>YOUR OTHER GROUPS HERE</h4><div class="lst">'+by.map(armyRow).join('')+'</div>';
   const ml=new Set();for(const k in a.u)(U[k].ml||[]).forEach(x=>ml.add(x));
   if(ml.size){const n=S.nat[S.pl];h+='<h4>LAUNCH MISSILE</h4><div class="cards">'+[...ml].map(k=>`<div class="card"><div class="row1"><span class="ib" style="background-color:var(--red)">${art('m_'+k)}</span><b>${MS[k].n}</b></div><small>${n.msl[k]} in stock · range ${km(rgOf(k))}</small><button class="btn red" data-a="fire:${k}" ${n.msl[k]>0?'':'disabled'}>Aim</button></div>`).join('')+'</div>'}}
@@ -1809,9 +1843,9 @@ function marketSheet(){const n=S.nat[S.pl],me=S.pl;let h=`<div class="tabs">${[[
  else{const{o,C}=budget(),row=r=>{const q=o[r],net=q.home+q.occ-q.use,left=net<0?n[r]/-net:0;return`<button class="li" data-a="er:${r}" style="width:100%;text-align:left;color:inherit;font:inherit;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer">${ico(r,`color:${RCOL[r]};width:26px;height:26px`)}<div class="g">${RL[r]} <b>${fmt(n[r])}</b><small>Cities +${perH(q.home+q.occ)} · units −${perH(q.use)}${net<0?` · <span class="dn">${n[r]>0?'runs out in '+(left>=48?Math.round(left/24)+' days':tl(left)):'used up'}</span>`:''}</small></div><b class="${net<0?'dn':'up'}">${net<0?'−':'+'}${perH(net)}/h</b></button>`+(ecoR===r?more(r):'')};
   const more=r=>{const cs=S.prov.map((p,i)=>i).filter(i=>S.prov[i].o===me).map(i=>[i,cityOut(i)[r]*SPEED]).filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]),us=Object.keys(C).map(k=>[k,C[k]*keepOf(me,k,r)*SPEED]).filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]);
    return`<div class="tip" style="margin:0 0 8px;padding:0 10px">${o[r].occ>=.05?`Home cities +${perH(o[r].home)}, captured cities +${perH(o[r].occ)}.<br>`:''}<b>Made in</b> ${cs.slice(0,5).map(([i,v])=>MP[i].n+' +'+perH(v)).join(', ')||'none of your cities'}${cs.length>5?` and ${cs.length-5} more`:''}.<br><b>Used by</b> ${us.slice(0,5).map(([k,v])=>`${C[k]} ${U[k].n} −${perH(v)}`).join(', ')||'none of your units'}${us.length>5?` and ${us.length-5} more kinds`:''}.<br>${WHY[r]}</div>`};
-  h+='<div class="lst">'+RES.map(row).join('')+'</div><p class="tip">Per hour. Tap a line to see where it comes from and what uses it.</p>'}
+  h+='<div class="lst">'+RES.map(row).join('')+'</div><p class="tip">Per hour. Tap a line to see where it comes from and what uses it. Almost every building raises what its city makes.</p>'}
  return[`<span class="badge" style="background:var(--pan3)">${ico('market')}</span><h3>Economy<span class="sub">You have ${fmt(n.money)} cash</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
-const WHY={money:'Taxes: big cities pay more, and rich countries pay more a head. Unpaid troops lose morale and stop healing.',sup:'Farmland makes the most. Without supplies, units deal 35% less damage.',comp:'Heavy industry, most in big cities. Vehicles, ships and buildings need it.',fuel:'Oil and gas fields, whatever the size of the city. Without fuel, units move at half speed.',elec:'Electronics industry, most in big cities. Aircraft, radar and missiles need it.',rare:'Mines, whatever the size of the city. Stealth, carriers and nuclear weapons need it.',man:'People join up, most in big cities. A Recruiting Office adds more.'};
+const WHY={money:'Taxes: big cities pay more, and rich countries pay more a head. Unpaid troops lose morale and stop healing.',sup:'Farmland makes the most. Without supplies, units deal 35% less damage.',comp:'Heavy industry, most in big cities. Vehicles, ships and buildings need it.',fuel:'Oil and gas fields, whatever the size of the city. Without fuel, units move at half speed.',elec:'Electronics industry, most in big cities. Aircraft, radar and missiles need it.',rare:'Mines, whatever the size of the city. Stealth, carriers and nuclear weapons need it.',man:'People join up, most in big cities. Recruiting Offices, Army Bases and hospitals add more.'};
 const relBtn=k=>{const me=S.pl,n=S.nat[k];if(k===me||!n.major||!n.alive)return'';if(rel(me,k)!=='war')return`<button class="btn red" data-a="war:${k}">Declare war</button>`;const cd=S.h-(S.po[k]||-99)<24;return`<button class="btn alt" data-a="peace:${k}" ${cd?'disabled':''}>${cd?'Refused':'Offer peace'}</button>`};
 function dipSheet(){const me=S.pl,tot=S.prov.length,goal=goalN(),cn=S.nat.map(()=>0),born=new Set(),near=new Set();
  S.prov.forEach((p,i)=>{cn[p.o]++;born.add(p.core);if(p.o===me)for(const b of MP[i].nb)near.add(S.prov[b].o)});const mine=cn[me];
@@ -1843,11 +1877,11 @@ function sheet1(force){if(!S||!S.started)return;const sh=$('sheet');if(pick&&!ta
  if(!force&&performance.now()-lastSheetTouch<600)return;
  let r;if(view==='sel')r=sel.t==='a'?armySheet(S.armies.find(a=>a.id===sel.id)):provSheet(sel.i);else r={res:resSheet,prod:prodSheet,army:forcesSheet,msl:mslSheet,dip:dipSheet,news:newsSheet,mkt:marketSheet,adm:adminSheet}[view]();
  sh.classList.remove('hide');sh.classList.toggle('tall',view==='res'||view==='news'||view==='adm');
- if(r[0]!==prevH||force){$('shd').innerHTML=r[0];prevH=r[0]}if(r[1]!==prevB||force){$('sbody').innerHTML='<div class="sc v-'+view+'">'+r[1]+'</div>';prevB=r[1];if(view==='sel'){const e=$('sbody').firstChild,q=e.querySelector(':scope>.acts');if(q&&sel&&sel.t==='a'){const l=[...e.children].filter(x=>x.matches('.eta,.fight')).pop();l?l.after(q):e.prepend(q)}}document.querySelectorAll('.nxt').forEach(e=>{e.textContent=nextRound()})}menuOn()}
+ if(r[0]!==prevH||force){$('shd').innerHTML=r[0];prevH=r[0]}if(r[1]!==prevB||force){$('sbody').innerHTML='<div class="sc v-'+view+'">'+r[1]+'</div>';prevB=r[1];if(view==='sel'){const e=$('sbody').firstChild,q=e.querySelector(':scope>.acts');if(q&&sel&&sel.t==='a'){const l=[...e.children].filter(x=>x.matches('.eta,.fight')).pop();l&&!docked()?l.after(q):e.prepend(q)}}document.querySelectorAll('.nxt').forEach(e=>{e.textContent=nextRound()})}menuOn()}
 const MENU=[['res','flask','Research'],['prod','factory','Cities'],['army','forces','Forces'],['msl','missile','Missiles'],['dip','flag','Diplomacy'],['news','news','News'],['mkt','market','Economy']];
 function menuOn(){document.querySelectorAll('#lmenu button').forEach(b=>b.classList.toggle('on',b.dataset.v===view))}
 
-function topbar(){if(!S||!S.started)return;const n=S.nat[S.pl];if(n.inc.money==null){const o=budget().o;RES.forEach(r=>n.inc[r]=o[r].home+o[r].occ-o[r].use)}$('flag').style.background=n.col;
+function topbar(){if(!S||!S.started)return;const n=S.nat[S.pl];{const o=budget().o;RES.forEach(r=>n.inc[r]=o[r].home+o[r].occ-o[r].use)}$('flag').style.borderColor=n.col;
  const t=RES.map(r=>{const i=n.inc?.[r]||0;return`<span class="chip" data-r="${r}"${n[r]<=0&&i<0?' style="border-color:var(--red);background:#4a1c18"':''}>${ico(r,`color:${RCOL[r]};width:18px;height:18px`)}<div>${fmt(n[r])}<small class="${i<0?'dn':'up'}">${i<0?'−':'+'}${Math.abs(i)<10?Math.abs(i).toFixed(1):Math.round(Math.abs(i))}</small></div></span>`}).join('');
  if(t!==prevTop){$('res').innerHTML=t;prevTop=t}
  $('clock').innerHTML=`DAY ${dayNow()}<small>You own ${pct(share(S.pl))}</small>`;
@@ -1861,7 +1895,8 @@ function wireUI(){
  $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||!S)return;const[a,v,w,x]=b.dataset.a.split(':'),me=S.pl;lastSheetTouch=0;
   const cur=sel&&sel.t==='a'?S.armies.find(y=>y.id===sel.id):null;
   if(a==='ad'){admin(v,w,x);sheet(true);return}
-  if(a==='x'){sel=null;view=null}
+  if(a==='qm')helpOn=!helpOn;
+  else if(a==='x'){sel=null;view=null}
   else if(a==='close'){view=null}
   else if(a==='pt')ptab=v;else if(a==='pc')pcat=v;else if(a==='rc')rcat=v;
   else if(a==='r'){if(recruit(me,sel.i,v,w==='1'))toast((w==='1'?MS:U)[v].n+' added to queue');else toast(w!=='1'&&room(me,sel.i,v)<=0?MP[sel.i].n+' already has '+MAXU+' × '+U[v].n+', the most for one city':'Not enough resources')}
