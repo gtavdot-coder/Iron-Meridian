@@ -1025,10 +1025,11 @@ const goalN=()=>Math.ceil(S.prov.length*WIN),share=k=>{let c=0;for(const p of S.
 // ---------- capturing cities ----------
 // Ground troops standing right on an enemy city (ONCITY) take it once no enemy troops are left near it. The player's only do so when told to: a.tk is the city a
 // group is out to capture, set by attacking a city or by its Capture button. They hunt down enemies close to it, then hold it until it falls.
-const ONCITY=1;
+const ONCITY=.3;
 const atCity=()=>{const m=new Map();for(const a of S.armies){if(a.path.length||a.dr||!foot(a))continue;const p=provAt(a.x,a.y);if(p<0||dist(a.x,a.y,MP[p].x,MP[p].y)>ONCITY)continue;const q=S.prov[p].o;if(!hostile(a.o,q)||hum(a.o)&&a.tk!==p)continue;(m.get(p)||m.set(p,[]).get(p)).push(a)}return m};
-// enemy troops near city i keep nation o from taking it: those in shooting distance of it, and those o can see within 65 miles
-const guards=(i,o)=>S.armies.some(a=>{if(a.o===o||!hostile(a.o,o)||amode(a)!=='land'||a.dr||a.dk)return false;const d=dist(a.x,a.y,MP[i].x,MP[i].y);return d<=MELEE||d<=7&&canSpot(o,a)});
+// enemy troops within NEARC (75 miles, the owner's rule) of city i keep nation o from taking it. Those across the sea don't count. Troops that
+// stand on the city see everything that near, hidden units too (buildSight), so nobody unseen can hold it up
+const NEARC=75*1.609/KM,guards=(i,o)=>S.armies.some(a=>a.o!==o&&hostile(a.o,o)&&dist(a.x,a.y,MP[i].x,MP[i].y)<=NEARC&&amode(a)==='land'&&!a.dr&&!a.dk&&RC[cityAt(a.x,a.y)]===RC[i]);
 let PULL=new Map();// how fast each city is falling right now
 // p.sg is how many hours the city has been held; CAPT of them take it, whatever its size
 function siege(dt){const m=atCity();PULL=new Map();const go=(i)=>{const p=S.prov[i],att=m.get(i)||[];if(p.sg>CAPT)p.sg=0;
@@ -1394,7 +1395,7 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
   // a siege or a city fight that can be won is carried through
   if(m==='land'&&!a.path.length&&!a.brd){const at=provAt(a.x,a.y);if(at>=0&&P[at].o!==k&&attackable(k,P[at].o)&&!landLock(at,k)&&dist(a.x,a.y,MP[at].x,MP[at].y)<=9&&!heliOnly(a)&&bel()[at]<=cnt(a)*1.6){
     // it goes after the defenders close to the city first, then right onto the city to take it
-    if(foot(a)&&!a.tg){let g=null,gd=1e9;for(const b of S.armies)if(hostile(k,b.o)&&amode(b)==='land'&&!b.dr&&!b.dk&&dist(b.x,b.y,MP[at].x,MP[at].y)<=7){const d=dist(a.x,a.y,b.x,b.y);if(d<gd&&canSpot(k,b)&&canHit(a,b)){gd=d;g=b}}
+    if(foot(a)&&!a.tg){let g=null,gd=1e9;for(const b of S.armies)if(hostile(k,b.o)&&amode(b)==='land'&&!b.dr&&!b.dk&&dist(b.x,b.y,MP[at].x,MP[at].y)<=NEARC&&RC[cityAt(b.x,b.y)]===RC[at]){const d=dist(a.x,a.y,b.x,b.y);if(d<gd&&canSpot(k,b)&&canHit(a,b)){gd=d;g=b}}
      if(g){if(gd>reachOn(a,g)*.94){a.tg=g.id;chase(a);orders++}}else if(dist(a.x,a.y,MP[at].x,MP[at].y)>ONCITY&&!inFight(a)&&order(a,MP[at].x,MP[at].y,2))orders++}
     continue}if(threat.length){const t=threat.map(i=>[i,dist(MP[i].x,MP[i].y,a.x,a.y)]).sort((x,y)=>x[1]-y[1])[0];if(t[1]<200&&t[1]>5&&!a.brd&&order(a,MP[t[0]].x,MP[t[0]].y,2)){orders++;continue}}
    if(cnt(a)<4)continue;if(cp>=0&&dist(a.x,a.y,MP[cp].x,MP[cp].y)<5&&cnt(a)<8&&!atWar)continue;
@@ -1438,6 +1439,7 @@ let ECHO=[],IDN=new Set(),BLIP=[];
 const SCOUTS=new Set(['recon','spec','oinf','uav','awacs']);
 function buildSight(){SRCM=S.nat.map(()=>[]);ECHO=S.nat.map(()=>[]);const rm=S.nat.map(n=>n.tech.g_radar?1.4:1);
  S.prov.forEach((p,i)=>{SRCM[p.o].push([MP[i].x,MP[i].y,SIGHT*rm[p.o],p.b.radar?'sju':'',0]);if(p.b.radar)ECHO[p.o].push([MP[i].x,MP[i].y,110*rm[p.o],'hjn'])});
+ for(const[i,L]of atCity())for(const o of new Set(L.map(a=>a.o)))SRCM[o].push([MP[i].x,MP[i].y,NEARC+.1,'sju',0]);
  for(const a of S.armies){const air=airborne(a);let v=air?a.st==='pat'?Math.max(FARSEE,PR(a)):FARSEE:orbits(a)?FARSEE:SIGHT,find='',sc=0;const h=air?-1:provAt(a.x,a.y),out=h>=0&&S.prov[h].o!==a.o;
   // a drone on patrol reveals exactly the circle drawn on the map and nothing on the way there or back
   if(a.u.uav&&(air||a.st==='base')){if(a.st==='pat'){const q=a.pat||{x:a.tx,y:a.ty};SRCM[a.o].push([q.x,q.y,PRAD.uav,'',1])}if(air&&scouts(a))continue}
@@ -1741,7 +1743,7 @@ const ACT={
   const e=launch(o,[s.x,s.y],k,b?b.x:x,b?b.y:y,s,b?b.id:0);return e?NO(e):OK},
  // the owner's panel. The server only lets the owner's account get here
  admin(o,c,w,t,n){if(!isOwner())return NO();if(isP(t))admT=t;if([1,5,20].includes(n))admN=n;admin(c,w);return OK}};
-function taking(o,p){captureTick();toast(guards(p,o)?'Clearing enemies near '+MP[p].n+' first':'Taking '+MP[p].n);return OK}
+function taking(o,p){captureTick();toast(guards(p,o)?'Clearing enemies within 75 miles of '+MP[p].n+' first':'Taking '+MP[p].n);return OK}
 
 // ---------- the shared war, run by the server ----------
 // tools/war loads this page's rules and works the war through warHost: start a war, open a saved one, play it up to now, take a player's
@@ -2300,7 +2302,7 @@ function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a)
  if(own&&m!=='air'&&S.nat[a.o].starve)h='<p class="dn" style="margin:0 0 8px;font-weight:600">Out of supplies: your forces deal 35% less damage.</p>'+h;
  {const f=attacking(a),t=a.tg&&S.armies.find(b=>b.id===a.tg),nm=b=>(b.o===S.pl?'your ':S.nat[b.o].name+' ')+gname(b);
   if(f||inFight(a))h=`<div class="fight"><span>${f?'Attacking '+nm(f):'Under attack'}</span><span>${f?'Next attack':'Next hit'} in <b class="nxt" data-id="${a.id}"></b></span>${lastR(a)}${f&&own&&weakOn(a,f)?`<small class="wk">Weak against ${weakOn(a,f)}. Bring other units for this one</small>`:''}</div>`+h;else if(t&&own)h=`<div class="fight"><span>Target: ${nm(t)}</span><span>${a.path.length||amode(a)==='air'&&a.st!=='pat'?'Arrives in '+tl(eta(a)):'First attack in <b class="nxt" data-id="'+a.id+'"></b>'}</span></div>`+h}
- if(own&&a.tk!=null&&!a.brd){const i=a.tk,h1=fallsIn(i),here=dist(a.x,a.y,MP[i].x,MP[i].y)<=ONCITY;h=`<div class="eta"><span>${here&&h1&&S.prov[i].sb===S.pl?'Capturing':'Will capture'} ${MP[i].n}</span><span>${here&&h1&&S.prov[i].sb===S.pl?`<b>${tl(h1)}</b> left · ${clockAt(h1)}`:here||a.tg?'after the enemies near it are gone':'on arrival'}</span></div>`+h}
+ if(own&&a.tk!=null&&!a.brd){const i=a.tk,h1=fallsIn(i),here=dist(a.x,a.y,MP[i].x,MP[i].y)<=ONCITY;h=`<div class="eta"><span>${here&&h1&&S.prov[i].sb===S.pl?'Capturing':'Will capture'} ${MP[i].n}</span><span>${here&&h1&&S.prov[i].sb===S.pl?`<b>${tl(h1)}</b> left · ${clockAt(h1)}`:here||a.tg?'after no enemies are left within 75 miles':'on arrival'}</span></div>`+h}
  {const e=own?eta(a):0;if(e){const q=a.dr?[a.dr.x,a.dr.y]:m==='air'?(a.st==='out'?[a.tx,a.ty]:basePos(a)):a.path[a.path.length-1],p=provAt(q[0],q[1]);h=`<div class="eta"><span>${m==='air'&&a.st==='back'?'Back at base':'Arrives'+(a.pat&&a.pat.ax==null?' at patrol area':p>=0?' at '+MP[p].n:'')}</span><span>in <b>${tl(e)}</b> · ${clockAt(e)}</span></div>`+h}}
  if(own&&cargo(a)){const base=a.st==='base',c=base?a.bp:-1,n=loadPool(a).reduce((t,b)=>t+cnt(b),0),free=freeSeats(a);
   h+='<div class="acts"><button class="btn" data-a="fly">Fly to…</button>'+(base&&free>0?`<button class="btn" data-a="load" ${n?'':'disabled'}>Load troops</button>`:'')+(base&&a.cg?'<button class="btn" data-a="unload">Unload here</button>':'')+`<button class="btn alt" data-a="home" ${base?'disabled':''}>Return to base</button><button class="btn alt" data-a="split" ${cnt({u:poolU(poolOf(a))})<2?'style="opacity:.5"':''}>Split units</button>${base?'<button class="btn alt" data-a="merge">Merge at base</button>':''}${base&&S.prov[c].o===S.pl?`<button class="btn alt" data-a="op:${c}">Open city</button>`:''}</div>`;
