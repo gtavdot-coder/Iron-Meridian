@@ -726,6 +726,7 @@ function capture(i,o){const p=S.prov[i],old=p.o,n=S.nat;if(landLock(i)){p.sg=0;p
  if(!S.prov.some(q=>q.o===old)){n[old].alive=0;n[old].rs=[];S.armies=S.armies.filter(a=>a.o!==old);if(n[old].major){log(n[old].name+' has been defeated.');toast(n[old].name+' has fallen')}}
  setCaps()}
 function sgThr(i){const p=S.prov[i],P=MP[i];return 8+Math.min(20,P.pop/150)+(p.b.bunk||0)*12+(p.cap?20:0)}
+function health(a){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u){hp+=U[k].hp*hm*a.u[k];dm+=a.dm[k]||0}return hp?Math.max(0,1-dm/hp):1}
 function hurt(a,cls,d){if(a.o===S.pl&&AD().god)return;if(a.rt)d*=.5;// distribute damage d over units of class cls
  const boat=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0,ks=Object.keys(a.u).filter(k=>a.u[k]&&((boat&&U[k].c!=='heli'?'n':DK[U[k].c])===cls||a.dr&&cls==='j'));if(!ks.length)return;const tot=ks.reduce((s,k)=>s+a.u[k]*U[k].ec,0),hm=hpMul(a.o);
  for(const k of ks){a.dm[k]=(a.dm[k]||0)+d*a.u[k]*U[k].ec/tot;const hp=U[k].hp*hm;while(a.u[k]>0&&a.dm[k]>=hp){a.dm[k]-=hp;a.u[k]--}if(!a.u[k]){delete a.u[k];delete a.dm[k]}}}
@@ -1330,7 +1331,6 @@ function glyph(n,x,y,s,col){c.save();c.translate(x-s/2,y-s/2);c.scale(s/24,s/24)
 function lead(a){let best=null,bv=-1;for(const k in a.u){const v=a.u[k]*U[k].hp;if(v>bv){bv=v;best=k}}return best}
 // health left and full health, for the whole group or for one kind of unit in it
 function hpOf(a,t){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u)if(!t||k===t){hp+=U[k].hp*hm*a.u[k];dm+=a.dm[k]||0}return[Math.max(0,Math.ceil(hp-dm)),Math.round(hp)]}
-function health(a){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u){hp+=U[k].hp*hm*a.u[k];dm+=a.dm[k]||0}return hp?Math.max(0,1-dm/hp):1}
 // where too many groups share one spot, one icon stands for all of them: first group's id -> every group in the stack
 let STK=new Map();
 // how far each group's icon stands from its real place, in map distance and never in screen distance: dx, dy where it should be, cx, cy where it is
@@ -1715,7 +1715,7 @@ function sheet1(force){if(!S||!S.started)return;const sh=$('sheet');if(pick&&!ta
  if(!force&&performance.now()-lastSheetTouch<600)return;
  let r;if(view==='sel')r=sel.t==='a'?armySheet(S.armies.find(a=>a.id===sel.id)):provSheet(sel.i);else r={res:resSheet,prod:prodSheet,army:forcesSheet,msl:mslSheet,dip:dipSheet,news:newsSheet,mkt:marketSheet,adm:adminSheet}[view]();
  sh.classList.remove('hide');sh.classList.toggle('tall',view==='res'||view==='news'||view==='adm');
- if(r[0]!==prevH||force){$('shd').innerHTML=r[0];prevH=r[0]}if(r[1]!==prevB||force){$('sbody').innerHTML='<div class="sc v-'+view+'">'+r[1]+'</div>';prevB=r[1];if(view==='sel'&&docked()){const e=$('sbody').firstChild,q=e.querySelector(':scope>.acts');if(q&&sel&&sel.t==='a'){const l=[...e.children].filter(x=>x.matches('.eta,.fight')).pop();l?l.after(q):e.prepend(q)}}document.querySelectorAll('.nxt').forEach(e=>{e.textContent=nextRound()})}menuOn()}
+ if(r[0]!==prevH||force){$('shd').innerHTML=r[0];prevH=r[0]}if(r[1]!==prevB||force){$('sbody').innerHTML='<div class="sc v-'+view+'">'+r[1]+'</div>';prevB=r[1];if(view==='sel'){const e=$('sbody').firstChild,q=e.querySelector(':scope>.acts');if(q&&sel&&sel.t==='a'){const l=[...e.children].filter(x=>x.matches('.eta,.fight')).pop();l?l.after(q):e.prepend(q)}}document.querySelectorAll('.nxt').forEach(e=>{e.textContent=nextRound()})}menuOn()}
 const MENU=[['res','flask','Research'],['prod','factory','Cities'],['army','forces','Forces'],['msl','missile','Missiles'],['dip','flag','Diplomacy'],['news','news','News'],['mkt','market','Market']];
 function menuOn(){document.querySelectorAll('#lmenu button').forEach(b=>b.classList.toggle('on',b.dataset.v===view))}
 
