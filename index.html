@@ -1149,7 +1149,7 @@ function health(a){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u){hp+=U[k
 let STK=new Map();
 // how far each group's icon stands from its real place, in map distance and never in screen distance: dx, dy where it should be, cx, cy where it is
 // now, gliding there. So icons stay fixed to the map while it is dragged or pinched, may lie over each other from far away, and part as you zoom in.
-let OFF=new Map(),offT=0,layT=0,layN='';const GAP=12,CROWD=9,HID=new Set();
+let OFF=new Map(),offT=0,layT=0,layN='';const GAP=7,CROWD=9,HID=new Set();
 function layout(now){const seenNow=new Set(),L=[],cells=new Map();STK=new Map();HID.clear();layT=now;
  for(const a of S.armies){if(a.o!==S.pl&&!VIS.has(a.id))continue;const m=amode(a),fly=m==='air'&&a.st!=='base';if(fly&&a.st==='pat')continue;L.push([a,fly,m]);
   const k=a.o+m+fly+Math.floor(a.x/8)+','+Math.floor(a.y/8);cells.has(k)?cells.get(k).push(a):cells.set(k,[a])}
@@ -1162,21 +1162,24 @@ function layout(now){const seenNow=new Set(),L=[],cells=new Map();STK=new Map();
   else if(!clear(f,a.x,a.y,GAP*.97)){let bd=1e9;for(let r=1;r<24&&bd>1e8;r++)for(let k=0,n=r*8;k<n;k++){const t=k/n*Math.PI*2-.8,u=Math.cos(t)*r*GAP*.55,v=Math.sin(t)*r*GAP*.55,d=Math.hypot(u,v);if(d<bd-.01&&clear(f,a.x+u,a.y+v,GAP)){bd=d;X=u;Y=v}}}
   if(!o)OFF.set(a.id,o={cx:X,cy:Y});o.dx=X;o.dy=Y;const k=key(f,Math.floor((a.x+X)/GAP),Math.floor((a.y+Y)/GAP));grid.has(k)?grid.get(k).push([a.x+X,a.y+Y]):grid.set(k,[[a.x+X,a.y+Y]])}
  for(const id of OFF.keys())if(!seenNow.has(id))OFF.delete(id)}
+// how wide a unit icon is on the screen at this zoom
+const iconW=()=>Math.max(15,Math.min(31,13+V.z*2));
 function badge(x,y,a,on,s,hd){const col0=col(a.o),k0=lead(a);
- if(ART&&hd!=null){c.globalAlpha=.5;c.fillStyle=col0;c.beginPath();c.arc(x,y,s*.62,0,7);c.fill();c.globalAlpha=1;c.lineWidth=on?3:2;c.strokeStyle=on?'#ffd54a':col0;c.stroke();sprite(k0+'^',x+2,y+4,s*1.9,hd);sprite(k0+'^',x,y,s*1.9,hd)}
- else if(ART){c.fillStyle='rgba(0,0,0,.4)';rr(x-s/2+2,y-s/2+3,s,s,7);c.fill();const g=c.createLinearGradient(0,y-s/2,0,y+s/2);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(.5,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,.4)');c.fillStyle=col0;rr(x-s/2,y-s/2,s,s,7);c.fill();c.fillStyle=g;c.fill();c.lineWidth=on?3:1.6;c.strokeStyle=on?'#ffd54a':'rgba(0,0,0,.8)';c.stroke();sprite(k0,x,y-1,s*1.24,0,a.path.length&&a.path[0][0]<a.x-.5)}
+ if(ART&&hd!=null){c.globalAlpha=.5;c.fillStyle=col0;c.beginPath();c.arc(x,y,s*.62,0,7);c.fill();c.globalAlpha=1;c.lineWidth=on?2.5:1.5;c.strokeStyle=on?'#ffd54a':col0;c.stroke();sprite(k0+'^',x+1,y+2,s*1.9,hd);sprite(k0+'^',x,y,s*1.9,hd)}
+ else if(ART){c.fillStyle='rgba(0,0,0,.4)';rr(x-s/2+1,y-s/2+2,s,s,4);c.fill();const g=c.createLinearGradient(0,y-s/2,0,y+s/2);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(.5,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,.4)');c.fillStyle=col0;rr(x-s/2,y-s/2,s,s,4);c.fill();c.fillStyle=g;c.fill();c.lineWidth=on?2.5:1.2;c.strokeStyle=on?'#ffd54a':'rgba(0,0,0,.8)';c.stroke();sprite(k0,x,y-1,s*1.24,0,a.path.length&&a.path[0][0]<a.x-.5)}
  else{
  c.fillStyle='rgba(0,0,0,.45)';rr(x-s/2+2,y-s/2+2,s,s,5);c.fill();
  const g=c.createLinearGradient(0,y-s/2,0,y+s/2);g.addColorStop(0,col0);g.addColorStop(1,'rgba(0,0,0,.35)');
  c.fillStyle=col0;rr(x-s/2,y-s/2,s,s,5);c.fill();c.fillStyle=g;c.fill();
  c.lineWidth=on?3:1.5;c.strokeStyle=on?'#ffd54a':'rgba(0,0,0,.85)';c.stroke();
  glyph(U[k0].ic,x,y,s*.74,'#fff')}
- const n=STK.has(a.id)?STK.get(a.id).reduce((t,b)=>t+cnt(b),0):cnt(a);if(n>1){c.font='700 10px Inter,sans-serif';const t=String(n),tw=Math.max(14,c.measureText(t).width+7);c.fillStyle='#0c151c';rr(x+s/2-tw+5,y+s/2-7,tw,13,6);c.fill();c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;c.stroke();c.fillStyle='#fff';c.fillText(t,x+s/2-tw/2+5,y+s/2-.3)}
- const h=health(a),bt=y-s/2-13;c.fillStyle='rgba(8,14,18,.92)';rr(x-s/2-1,bt,s+2,11,3);c.fill();if(h>0){c.fillStyle=h>.6?'#2f8f50':h>.3?'#b8741a':'#c23a2d';rr(x-s/2,bt+1,Math.max(4,s*h),9,2);c.fill()}c.font='700 9px Inter,sans-serif';c.fillStyle='#fff';c.fillText(Math.max(1,Math.round(h*100))+'%',x,bt+6)
- if(STK.has(a.id)){c.font='700 10px Inter,sans-serif';const t='×'+STK.get(a.id).length,tw=c.measureText(t).width+8;c.fillStyle='#ffd54a';rr(x-s/2-4,y-s/2+1,tw,13,6);c.fill();c.fillStyle='#14100a';c.fillText(t,x-s/2-4+tw/2,y-s/2+7.7)}
- else if(a.pat&&a.o===S.pl){c.fillStyle='#0c151c';c.beginPath();c.arc(x-s/2+1,y+s/2-1,7,0,7);c.fill();c.strokeStyle='#78dcff';c.lineWidth=1.2;c.stroke();c.fillStyle='#78dcff';c.font='700 9px Inter,sans-serif';c.fillText('P',x-s/2+1,y+s/2-.5)}
+ const n=STK.has(a.id)?STK.get(a.id).reduce((t,b)=>t+cnt(b),0):cnt(a);if(n>1){c.font='700 9px Inter,sans-serif';const t=String(n),tw=Math.max(11,c.measureText(t).width+5);c.fillStyle='#0c151c';rr(x+s/2-tw+5,y+s/2-5,tw,11,5);c.fill();c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;c.stroke();c.fillStyle='#fff';c.fillText(t,x+s/2-tw/2+5,y+s/2+.8)}
+ // health: a bar, with the number in it once the icon is wide enough to hold it or is selected
+ const h=health(a),big=on||s>=26,bw=big?Math.max(27,s):s,bh=big?11:5,bt=y-s/2-bh-2;c.fillStyle='rgba(8,14,18,.92)';rr(x-bw/2-1,bt,bw+2,bh,big?3:2);c.fill();if(h>0){c.fillStyle=h>.6?big?'#2f8f50':'#46c46f':h>.3?big?'#b8741a':'#f0a33a':big?'#c23a2d':'#ff5a48';rr(x-bw/2,bt+1,Math.max(3,bw*h),bh-2,1);c.fill()}if(big){c.font='700 9px Inter,sans-serif';c.fillStyle='#fff';c.fillText(Math.max(1,Math.round(h*100))+'%',x,bt+6)}
+ if(STK.has(a.id)){c.font='700 9px Inter,sans-serif';const t='×'+STK.get(a.id).length,tw=c.measureText(t).width+5;c.fillStyle='#ffd54a';rr(x-s/2-7,y-s/2-1,tw,11,5);c.fill();c.fillStyle='#14100a';c.fillText(t,x-s/2-7+tw/2,y-s/2+4.8)}
+ else if(a.pat&&a.o===S.pl){c.fillStyle='#0c151c';c.beginPath();c.arc(x-s/2,y+s/2,5,0,7);c.fill();c.strokeStyle='#78dcff';c.lineWidth=1.2;c.stroke();c.fillStyle='#78dcff';c.font='700 7px Inter,sans-serif';c.fillText('P',x-s/2,y+s/2+.5)}
  if(inFight(a)){c.strokeStyle='rgba(229,73,58,.9)';c.lineWidth=2;c.beginPath();c.arc(x,y,s*.85+2*Math.sin(performance.now()/150),0,7);c.stroke()}
- if(amode(a)==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0)glyph('ship',x-s/2,y+s/2,12,'#bfe3ff')}
+ if(amode(a)==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0)glyph('ship',x-s/2,y+s/2,9,'#bfe3ff')}
 let routesOn=true;try{routesOn=localStorage.getItem('wn-routes')!=='0'}catch(e){}
 // ---------- battle effects ----------
 // Never saved. Each time a round of a fight lands (every 5 minutes) the groups in it fire at their targets (shots) and the health lost
@@ -1211,7 +1214,7 @@ function volley(q,x,y,X,Y,s,d,far){const w=q.w,[fly,gap,sz,mx]=SHOT[w],L=Math.hy
   boom(tx,ty,big*(.85+h*.4),(e-(far?0:fly))/750,q.sea&&(w==='torp'||h>.6))}}
 function battle(all,sc,now,far){if(!shots.length&&!blasts.length)return;shots=shots.filter(q=>now-q.t<SHOW);blasts=blasts.filter(q=>now-q.t<SHOW);if(!shots.length&&!blasts.length)return;wake(200);
  const at=new Map(all.map(e=>[e[0].id,e]));STK.forEach((l,k)=>{const e=at.get(k);if(e)for(const a of l)if(!at.has(a.id))at.set(a.id,e)});
- const w=cv.clientWidth,h=cv.clientHeight,Z=far?12:Math.min(62,26+V.z*4),done=new Set(),pos=(id,x,y)=>{const e=at.get(id);return e?[e[1],e[2],e[3],e[0].id]:[...sc(x,y),Z,id]};let n=0;
+ const w=cv.clientWidth,h=cv.clientHeight,Z=far?12:iconW()*1.5,done=new Set(),pos=(id,x,y)=>{const e=at.get(id);return e?[e[1],e[2],far?e[3]:e[3]*1.5,e[0].id]:[...sc(x,y),Z,id]};let n=0;
  // many groups in one stack fire as one, and never more than 40 at a time. With reduced motion only the health lost is shown
  if(!CALM)for(const q of shots){const[X,Y,s,ib]=pos(q.b,q.X,q.Y);if(X<-60||Y<-60||X>w+60||Y>h+60)continue;const[x,y,,ia]=pos(q.a,q.x,q.y),k=ia+'>'+ib;if(done.has(k))continue;done.add(k);if(++n>40)break;volley(q,x,y,X,Y,s,now-q.t,far)}
  for(const q of blasts){const[x,y,z]=pos(q.id,q.x,q.y),d=now-q.t;if(x<-80||y<-80||x>w+80||y>h+80)continue;
@@ -1251,7 +1254,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  const ring=(X,Y,R,mine,hot)=>{const[x,y]=sc(X,Y);c.beginPath();c.arc(x,y,R*V.z,0,7);c.fillStyle=mine?`rgba(110,190,255,${hot?.13:.07})`:'rgba(229,73,58,.08)';c.fill();c.strokeStyle=mine?`rgba(140,210,255,${hot?.95:.6})`:'rgba(229,73,58,.7)';c.lineWidth=hot?2.2:1.5;c.setLineDash([7,5]);c.stroke();c.setLineDash([]);c.beginPath();c.arc(x,y,2.5,0,7);c.fillStyle=mine?'#8fd2ff':'#e5493a';c.fill()};
  for(const a of S.armies)if(amode(a)==='air'){const me=a.o===S.pl;if(me&&a.pat)ring(a.pat.x,a.pat.y,PR(a),1,sa===a);else if(a.st==='pat'&&(me||VIS.has(a.id))||me&&a.st==='out')ring(a.tx,a.ty,PR(a),me,sa===a)}
  if(tapMode&&!pend&&hov&&(tapMode.t==='pat'||tapMode.t==='go')&&tapMode.rg){const a=S.armies.find(q=>q.id===tapMode.a);if(a)ring(V.x+hov.x/V.z,V.y+hov.y/V.z,PR(tapMode.n?{u:tapMode.n}:a),1,1)}
- tokens=[];orbiting=false;const all=[],far=V.z<1,S0=ART?Math.max(29,Math.min(62,26+V.z*4)):Math.max(22,Math.min(30,20+V.z*2));
+ tokens=[];orbiting=false;const all=[],far=V.z<1,S0=iconW();
  const icon=(a,x,y,s,on,hd)=>{if(s>12||on)badge(x,y,a,on,s,hd);else{const r=s/2-1,m=amode(a);c.fillStyle=col(a.o);c.beginPath();if(m==='sea'){c.moveTo(x,y-r-1);c.lineTo(x+r+1,y);c.lineTo(x,y+r+1);c.lineTo(x-r-1,y);c.closePath()}else c.arc(x,y,r,0,7);c.fill();c.lineWidth=1.3;c.strokeStyle=a.o===S.pl?'#fff':'rgba(0,0,0,.85)';c.stroke()}tokens.push({id:a.id,x:x-s/2,y:y-s/2,w:s,h:s})};
  const ln=S.armies.length+','+VIS.size+','+(sa?sa.id:0);if(now-layT>400||ln!==layN){layN=ln;layout(now)}
  const dtg=Math.min(100,now-offT),gl=1-Math.exp(-dtg/140);offT=now;
@@ -1263,7 +1266,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   if(m==='air'){if(a.st!=='base')SHOWN.set(a.id,[ix,iy]);else SHOWN.delete(a.id)}
   const on=sa===a,base=m==='air'&&a.st==='base';if(!on&&(far&&base||HID.has(a.id)))continue;
   const o=a.st==='pat'&&m==='air'?null:OFF.get(a.id);let ox=0,oy=0;if(o){o.cx+=(o.dx-o.cx)*gl;o.cy+=(o.dy-o.cy)*gl;if(Math.abs(o.dx-o.cx)+Math.abs(o.dy-o.cy)<.05){o.cx=o.dx;o.cy=o.dy}else wake(150);ox=o.cx;oy=o.cy}
-  const[x,y]=sc(ix+ox,iy+oy);if(x<-250||y<-250||x>w+250||y>h+250)continue;const[rx,ry]=sc(ix,iy);all.push([a,x,y,far&&!on?a.o===S.pl?12:10:base?S0*.8:S0,on,hd,rx,ry,on?9:hd!=null?3:base?2:1])}
+  const[x,y]=sc(ix+ox,iy+oy);if(x<-250||y<-250||x>w+250||y>h+250)continue;const[rx,ry]=sc(ix,iy);all.push([a,x,y,far&&!on?a.o===S.pl?10:8:base?Math.max(13,S0*.85):S0,on,hd,rx,ry,on?9:hd!=null?3:base?2:1])}
  // aircraft float over ground groups, lower ones over higher ones, and the selected group over everything
  all.sort((p,q)=>p[8]-q[8]||p[7]-q[7]||p[0].id-q[0].id);
  for(const[a,X,Y,s,,hd,rx,ry]of all)if(hd==null&&s>12&&Math.hypot(X-rx,Y-ry)>3){for(const[lw,k]of[[4,'rgba(0,0,0,.6)'],[1.8,col(a.o)]]){c.strokeStyle=c.fillStyle=k;c.lineWidth=lw;c.beginPath();c.moveTo(X,Y);c.lineTo(rx,ry);c.stroke();c.beginPath();c.arc(rx,ry,1.5+lw/2,0,7);c.fill()}}
@@ -1337,7 +1340,9 @@ function tap(sx,sy){if(!S||!S.started||S.over)return;const wx=V.x+sx/V.z,wy=V.y+
 function cancelTap(){if(pend){const t=tapMode;pend=null;if(!t){view='sel';sheet(true)}ban();return}const n=tapMode&&tapMode.n;setTap(null);if(n){view='sel';sheet(true)}}
 // right-click, a two-finger tap or Esc: first drops the order being placed, then closes the panel and lets go of the unit
 function cancelAll(){if(!S||!S.started||S.over)return;if(tapMode||pend)cancelTap();else if(sel||view){sel=null;view=null;pick=null;sheet(true)}wake(400)}
-const hitTok=(sx,sy,no)=>{if(forced!==undefined)return forced;let b=null,bd=1e9;for(const k of tokens){const dx=Math.abs(sx-k.x-k.w/2),dy=Math.abs(sy-k.y-k.h/2),r=k.w/2+6;if(k.id!==no&&dx<=r&&dy<=r&&dx+dy<=bd){bd=dx+dy;b=k}}return b};
+// small icons still have a finger-sized area to tap
+const FINGER=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches?21:13;
+const hitTok=(sx,sy,no)=>{if(forced!==undefined)return forced;let b=null,bd=1e9;for(const k of tokens){const dx=Math.abs(sx-k.x-k.w/2),dy=Math.abs(sy-k.y-k.h/2),r=Math.max(FINGER,k.w/2+6);if(k.id!==no&&dx<=r&&dy<=r&&dx+dy<=bd){bd=dx+dy;b=k}}return b};
 function doTap(sx,sy,wx,wy){
  if(tapMode){const t=tapMode;if(t.t==='msl'){const src=launchers(S.pl,t.k).find(s=>(s.a&&s.a===t.a)||(s.p!=null&&s.p===t.p));if(!src){toast('Launcher lost');setTap(null);return}
    const k=hitTok(sx,sy),b=k&&S.armies.find(q=>q.id===k.id),foe=b&&b.o!==S.pl?b:null,er=launch(S.pl,[src.x,src.y],t.k,foe?foe.x:wx,foe?foe.y:wy,src,foe?foe.id:0);if(er)toast(er);else setTap(null)}
