@@ -2,9 +2,9 @@ import * as T from 'three';import {RoomEnvironment} from 'three/examples/jsm/env
 const W=960,H=720;const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setClearColor(0,0);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.25;document.body.append(r.domElement);
 const env=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;
 const VIEW={air:[.75,1.5,1],ground:[1,.62,1.25],sea:[1.3,.78,.98]};
-const AIR=new Set('uav asf sf nsf awacs bmb stf stb npa ojet c17'.split(' ')),SEA=new Set('corv frig dest cru carr asub bsub onav'.split(' '));
+const AIR=new Set('uav asf sf nsf awacs bmb stf stb npa ojet c17 f22 f35'.split(' ')),SEA=new Set('corv frig dest cru carr asub bsub onav'.split(' '));
 window.keys=Object.keys(U);
-window.TOP='ahel ashel uav asf sf nsf awacs bmb stf stb gun npa ohel ojet c17'.split(' ');
+window.TOP='ahel ashel uav asf sf nsf awacs bmb stf stb gun npa ohel ojet c17 f22 f35'.split(' ');
 window.shot=(k,top)=>{const s=new T.Scene();s.environment=env;s.environmentIntensity=.55;const u=U[k]();const g=new T.Group();g.add(u);if(AIR.has(k)&&!top)g.rotation.x=.12;if(k.startsWith('m_'))g.rotation.z=.5;s.add(g);g.updateMatrixWorld(true);
  u.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
  const v=new T.Vector3(...(top?[0,1,0]:k==='stb'?[.75,1.9,.32]:k==='bmb'||k==='awacs'||k==='uav'||k==='npa'||k==='c17'?[.95,1.6,.75]:AIR.has(k)?VIEW.air:SEA.has(k)?VIEW.sea:/^(ahel|ashel|gun|ohel)$/.test(k)?[.9,.8,1.25]:VIEW.ground)).normalize();const cam=new T.OrthographicCamera(-1,1,1,-1,.1,4000);const bb=new T.Box3().setFromObject(g),c=bb.getCenter(new T.Vector3()),R=bb.getSize(new T.Vector3()).length();cam.position.copy(c).addScaledVector(v,R*2);if(top)cam.up.set(0,0,-1);cam.lookAt(c);cam.updateMatrixWorld();

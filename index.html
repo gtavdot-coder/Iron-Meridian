@@ -100,7 +100,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 .card .row1 b{font-size:14px;line-height:1.15}
 .ib{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;background:#2d4458;color:#fff;flex:none;border:2px solid #0008}
 .ib svg.i{width:22px;height:22px}
-.ua{display:block;height:100%;aspect-ratio:4/3;background:url(units.webp?v=3) 0 0/800% 800% no-repeat;margin:auto;filter:drop-shadow(0 2px 2px #0007)}.ib:has(.ua),.badge:has(.ua){width:56px!important;height:42px!important;overflow:visible;background:none!important;border-color:transparent;box-shadow:none}
+.ua{display:block;height:100%;aspect-ratio:4/3;background:url(units.webp?v=4) 0 0/800% 900% no-repeat;margin:auto;filter:drop-shadow(0 2px 2px #0007)}.ib:has(.ua),.badge:has(.ua){width:56px!important;height:42px!important;overflow:visible;background:none!important;border-color:transparent;box-shadow:none}
 .ib.bn:has(.ua){width:100%!important;height:104px!important;background-image:linear-gradient(#ffffff22,#0006)}.ib.bn:not(:has(.ua)){width:34px}
 .card small{color:var(--mut);font-size:12px;line-height:1.3}
 .card.lock{opacity:.5}
@@ -227,7 +227,7 @@ const DOC={W:'Western: aircraft deal +15% damage, +20% electronics output. Start
 const DK={inf:'s',veh:'a',arty:'a',aa:'a',heli:'h',jet:'j',ship:'n',sub:'u'},dkOf=k=>U[k].cap?'g':DK[U[k].c];
 const C=(m,o)=>Object.assign({money:m},o);
 // op: how far a plane can fly from its base and come back, on the map, where one step is about 15 km. They follow the real aircraft:
-// F-15, F-15E, F/A-18, F-35, MQ-9. Nothing, bombers and missiles included, reaches further than FAR, a quarter of the United States.
+// F-15, F-15E, F/A-18, F-22, F-35, MQ-9. Nothing, bombers and missiles included, reaches further than FAR, a quarter of the United States.
 // Only an ICBM does.
 const KM=15,FAR=75;
 const U={
@@ -267,6 +267,10 @@ const U={
  c17:{n:'C-17 Globemaster',c:'jet',hp:60,sp:68,cap:20,d:{},cost:C(300,{comp:60,fuel:50,elec:30,man:6}),t:24,b:['air',2],tech:2,req:'asf'},
  bmb:{n:'Heavy Bomber',c:'jet',hp:45,sp:35,op:55,d:{s:26,a:22,n:10},ml:['cm','bm','chem','nbm'],cost:C(270,{comp:80,fuel:60,elec:40,man:6}),t:30,b:['air',2],tech:2,req:'sf'},
  stf:{n:'Stealth Fighter',c:'jet',hp:30,sp:48,op:70,st:1,d:{j:18,h:12,s:7,a:9},cost:C(400,{comp:60,fuel:40,elec:60,rare:40,man:4}),t:32,b:['air',2],tech:3,req:'asf'},
+ // the two best planes of the war (the owner's wish): nothing hits harder, and each takes as much as an aircraft carrier. The F-22 rules the
+ // sky, the F-35 hits everything
+ f22:{n:'F-22 Raptor',c:'jet',hp:150,sp:60,op:70,st:1,d:{j:24,h:22,s:12,a:12,n:8},cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
+ f35:{n:'F-35 Lightning II',c:'jet',hp:150,sp:50,op:75,st:1,d:{s:24,a:24,n:22,j:17,h:17,u:6},cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
  stb:{n:'Stealth Bomber',c:'jet',hp:40,sp:38,op:75,st:1,d:{s:30,a:28,n:14},cost:C(520,{comp:80,fuel:60,elec:70,rare:60,man:6}),t:40,b:['air',3],tech:3,req:'bmb'},
  corv:{n:'Corvette',c:'ship',hp:40,sp:7,d:{n:6,u:4,h:3,j:3,s:2,a:2},cost:C(120,{comp:40,fuel:20,man:8}),t:16,b:['naval',1]},
  frig:{n:'Frigate',c:'ship',hp:60,sp:6.5,v:50,d:{n:7,u:16,h:6,j:6,s:2,a:2},cost:C(160,{comp:55,fuel:25,elec:15,man:8}),t:20,b:['naval',1],tech:1},
@@ -276,12 +280,12 @@ const U={
  carr:{n:'Aircraft Carrier',c:'ship',hp:150,sp:5.5,d:{h:4,j:4},car:1,cost:C(600,{comp:150,fuel:60,elec:60,rare:40,man:15}),t:56,b:['naval',2],tech:3,req:'dest'},
  bsub:{n:'Ballistic Missile Sub',c:'sub',hp:70,sp:5,st:1,d:{n:6,u:6},ml:['cm','bm','chem','nbm'],cost:C(480,{comp:100,fuel:40,elec:50,rare:30,man:10}),t:48,b:['naval',2],tech:3,req:'asub'}};
 const UK=Object.keys(U);
-const DF={minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:8,a:6,h:3},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:11,h:1},td:{s:4,a:14},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},stb:{j:4},corv:{n:5,u:4,h:4,j:4},frig:{n:7,u:18,h:8,j:8},asub:{n:6,u:12},dest:{n:17,u:12,h:10,j:10},cru:{n:27,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8},tart:{s:2,a:1},mar:{s:7,a:4,h:2},radr:{},gun:{s:5,a:2,h:4},npa:{},oinf:{s:7,a:3,h:2},otnk:{s:8,a:12,h:1},ohel:{s:5,a:5,h:5},ojet:{j:14,h:10},onav:{n:18,u:13,h:10,j:10}};
-const IC_U={minf:'inf',natg:'inf',spec:'inf',abn:'para',recon:'recon',mech:'afv',afv:'afv',mbt:'tank',td:'tank',arty:'arty',mlrs:'mlrs',maa:'aa',sam:'sam',tds:'sam',mml:'mml',ahel:'heli',ashel:'heli',uav:'uav',asf:'jet',sf:'jet',nsf:'jet',awacs:'awacs',c17:'cargo',bmb:'bomber',stf:'jet',stb:'bomber',corv:'ship',frig:'ship',dest:'ship',cru:'ship',carr:'carrier',asub:'sub',bsub:'sub',tart:'arty',mar:'inf',radr:'aa',gun:'heli',npa:'awacs',oinf:'inf',otnk:'tank',ohel:'heli',ojet:'jet',onav:'ship'};
+const DF={minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:8,a:6,h:3},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:11,h:1},td:{s:4,a:14},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},f22:{j:24,h:20},f35:{j:20,h:18},stb:{j:4},corv:{n:5,u:4,h:4,j:4},frig:{n:7,u:18,h:8,j:8},asub:{n:6,u:12},dest:{n:17,u:12,h:10,j:10},cru:{n:27,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8},tart:{s:2,a:1},mar:{s:7,a:4,h:2},radr:{},gun:{s:5,a:2,h:4},npa:{},oinf:{s:7,a:3,h:2},otnk:{s:8,a:12,h:1},ohel:{s:5,a:5,h:5},ojet:{j:14,h:10},onav:{n:18,u:13,h:10,j:10}};
+const IC_U={minf:'inf',natg:'inf',spec:'inf',abn:'para',recon:'recon',mech:'afv',afv:'afv',mbt:'tank',td:'tank',arty:'arty',mlrs:'mlrs',maa:'aa',sam:'sam',tds:'sam',mml:'mml',ahel:'heli',ashel:'heli',uav:'uav',asf:'jet',sf:'jet',nsf:'jet',awacs:'awacs',c17:'cargo',bmb:'bomber',stf:'jet',f22:'jet',f35:'jet',stb:'bomber',corv:'ship',frig:'ship',dest:'ship',cru:'ship',carr:'carrier',asub:'sub',bsub:'sub',tart:'arty',mar:'inf',radr:'aa',gun:'heli',npa:'awacs',oinf:'inf',otnk:'tank',ohel:'heli',ojet:'jet',onav:'ship'};
 // How hard units hit: land the least, then helicopters, planes and ships, and every tier harder than the one below. A unit's best number is brought
 // to its step on this ladder and its others move along, so each keeps its specialty. Planes and helicopters keep at least a quarter of it against
 // ground troops, and ships half, because they shell the coast. Carriers and missile submarines only defend themselves with guns: they fight with what they carry.
-const LADDER={land:[6,10,14,20],heli:[18,18,24,30],jet:[24,24,32,42],sea:[28,36,48,64]};
+const LADDER={land:[6,10,14,20],heli:[18,18,24,30],jet:[24,24,32,42,70],sea:[28,36,48,64]};
 const branch=u=>u.c==='ship'||u.c==='sub'?'sea':u.c==='heli'||u.c==='jet'?u.c:'land';
 UK.forEach(k=>{const u=U[k];u.df=DF[k]||{};u.ic=IC_U[k];u.k=k;const all=[...Object.values(u.d),...Object.values(u.df)],b=branch(u);if(!all.length||k==='mml'||k==='awacs')return;
  const best=k==='carr'||k==='bsub'?LADDER.sea[0]:LADDER[b][u.tech||0],m=u.c==='aa'?Math.max(1,best/Math.max(...all)):best/Math.max(...all);
@@ -291,11 +295,11 @@ UK.forEach(k=>{const u=U[k];u.df=DF[k]||{};u.ic=IC_U[k];u.k=k;const all=[...Obje
 // g is a C-17: only what a plane has against other planes can hit it. Nothing on the ground or at sea, no helicopter and no missile
 UK.forEach(k=>{const u=U[k];if(u.c==='jet'&&u.d.j)u.d.g=u.d.j});
 // Who stands where in a group that is hit: the front line takes three shares of the damage for every one of the rear guard, the middle takes two
-'mbt otnk td mech afv asf ahel gun dest'.split(' ').forEach(k=>U[k].ec=3);'arty mlrs mar abn natg maa ashel sf nsf stf bmb cru corv asub frig'.split(' ').forEach(k=>U[k].ec=2);UK.forEach(k=>U[k].ec=U[k].ec||1);
+'mbt otnk td mech afv asf f22 ahel gun dest'.split(' ').forEach(k=>U[k].ec=3);'arty mlrs mar abn natg maa ashel sf nsf stf f35 bmb cru corv asub frig'.split(' ').forEach(k=>U[k].ec=2);UK.forEach(k=>U[k].ec=U[k].ec||1);
 // Radar: how far, and what it picks up (land, h helicopters, j planes, n ships). Stealth units give no echo
 const RDR={maa:[45,'hj'],sam:[70,'hj'],tds:[95,'hj'],radr:[95,'hj'],awacs:[130,'hjn'],npa:[80,'n'],ashel:[60,'n'],corv:[45,'hjn'],frig:[60,'hjn'],dest:[75,'hjn'],cru:[90,'hjn'],carr:[90,'hjn'],onav:[75,'hjn']};
 // Which stealth units a unit can uncover within its sight: s ground, j air, u submarines
-const FIND={recon:'s',spec:'s',oinf:'s',asf:'j',stf:'j',ojet:'j',awacs:'j',sam:'j',radr:'j',frig:'u',dest:'u',asub:'u',ashel:'u',npa:'u',onav:'u',corv:'u'};
+const FIND={recon:'s',spec:'s',oinf:'s',asf:'j',stf:'j',f22:'j',f35:'js',ojet:'j',awacs:'j',sam:'j',radr:'j',frig:'u',dest:'u',asub:'u',ashel:'u',npa:'u',onav:'u',corv:'u'};
 const OFFB=1.15,LVB=.15,DUG=.8;
 const WIN=.7; // a war has no time limit: the first nation to own this share of the world wins it
 // How fast the world runs. Everything goes by it: movement, income and upkeep, morale, healing and missiles, and each timer
@@ -941,7 +945,7 @@ function absorb(a,b){if(b.em){if(!a.em)a.em=1;if(a.st==='base'||b.rf!=null)a.rf=
 // A patrol only attacks enemies it can see and is at war with, and never starts a war.
 const PSEE=30,PLEASH=45,PSTAY=12,PFUEL=3;
 // radius of the circle each kind of aircraft flies around its patrol point: about how far its missiles reach, 120 to 210 km (AWACS: its radar)
-const AREACH=13,PRAD={uav:10,asf:11,sf:8,nsf:14,awacs:24,npa:14,ojet:12,bmb:9,stf:11,stb:9},PR=a=>{if(cargo(a))return 0;let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||10};
+const AREACH=13,PRAD={uav:10,asf:11,sf:8,nsf:14,awacs:24,npa:14,ojet:12,bmb:9,stf:11,f22:13,f35:12,stb:9},PR=a=>{if(cargo(a))return 0;let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||10};
 // how well a group does against a kind of enemy, as a share of its best: 'Good', 'OK', 'Weak', or '' when it can't hit it at all
 const rate=(a,cl)=>{let v=0,m=0;for(const k in a.u){const u=U[k],n=a.u[k];if(!Object.keys(u.d).length)continue;v+=n*Math.max(0,...cl.map(q=>u.d[q]||0));m+=n*Math.max(...Object.values(u.d),...Object.values(u.df))}return!v?'':v/m>=.65?'Good':v/m>=.42?'OK':'Weak'};
 const KINDS=[['Infantry',['s']],['Vehicles',['a']],['Aircraft',['h','j','g']],['Ships',['n','u']]];
@@ -1743,9 +1747,9 @@ const cv=$('cv'),c=cv.getContext('2d');let TEX=null,NCOL=null;
 const P2={};const ip=n=>P2[n]||(P2[n]=new Path2D(IC[n]));
 const ico=(n,st='')=>`<svg class="i" viewBox="0 0 24 24" ${st?`style="${st}"`:''}><path d="${IC[n]}"/></svg>`;
 // unit pictures: one sheet, 8 across, 256x192 each. A ^ marks the view from above, used in flight. Made by tools/unit-art.
-const ARO={};'minf natg spec abn mech recon mbt afv td arty mlrs maa sam tds mml tart mar radr oinf otnk ahel ashel asf sf nsf stf uav awacs bmb stb gun npa c17 ohel ojet corv frig dest cru carr onav asub bsub m_cm m_bm m_chem m_nbm m_icbm ahel^ ashel^ uav^ asf^ sf^ nsf^ awacs^ bmb^ stf^ stb^ gun^ npa^ ohel^ ojet^ c17^'.split(' ').forEach((k,i)=>ARO[k]=i);let ART=null;
-if(typeof Image!=='undefined'){const im=new Image();im.onload=()=>{ART=im;wake()};im.src='units.webp?v=3'}
-const art=(k,alt)=>ART&&ARO[k]!=null?`<i class="ua" style="background-position:${ARO[k]%8/7*100}% ${(ARO[k]>>3)/7*100}%"></i>`:ico(alt||(k.startsWith('m_')?'missile':U[k].ic));
+const ARO={};'minf natg spec abn mech recon mbt afv td arty mlrs maa sam tds mml tart mar radr oinf otnk ahel ashel asf sf nsf stf uav awacs bmb stb gun npa c17 f22 f35 ohel ojet corv frig dest cru carr onav asub bsub m_cm m_bm m_chem m_nbm m_icbm ahel^ ashel^ uav^ asf^ sf^ nsf^ awacs^ bmb^ stf^ stb^ gun^ npa^ ohel^ ojet^ c17^ f22^ f35^'.split(' ').forEach((k,i)=>ARO[k]=i);let ART=null;
+if(typeof Image!=='undefined'){const im=new Image();im.onload=()=>{ART=im;wake()};im.src='units.webp?v=4'}
+const art=(k,alt)=>ART&&ARO[k]!=null?`<i class="ua" style="background-position:${ARO[k]%8/7*100}% ${(ARO[k]>>3)/8*100}%"></i>`:ico(alt||(k.startsWith('m_')?'missile':U[k].ic));
 // pictures are shrunk once per size and kept, which is much faster than shrinking them on every frame
 const SPR=new Map();
 function sprite(k,x,y,w,rot,flip){const W2=Math.ceil(w*Math.min(2,devicePixelRatio||1)/32)*32,key=k+W2;let q=SPR.get(key);

@@ -20,6 +20,7 @@ export const P={
  gls:mat(0x0d1a24,{r:.08,m:.9,d:0}),gold:mat(0x5a4310,{r:.1,m:.95,d:0}),lens:mat(0x7a1f12,{r:.2,m:.6}),
  navy:mat(0x8d979e,{r:.6,m:.2,p:0,d:.14}),navd:mat(0x6d777e,{r:.65}),deck:mat(0x4b5357,{r:.9}),foam:mat(0xe9f2f5,{r:1,m:0,d:.1}),red:mat(0x7b2a22,{r:.7}),wht:mat(0xdfe2e2,{r:.5}),
  air:mat(0x8b959d,{c2:0x747f88,s:.16,r:.5,m:.25,p:2.6,d:.1}),aird:mat(0x5d666e,{c2:0x4d565e,s:.16,r:.5,m:.25,p:2.6,d:.1}),stea:mat(0x4c5258,{c2:0x434a50,s:.12,r:.38,m:.45,p:2.4,d:.08}),b2:mat(0x363b41,{r:.42,m:.4,p:4,d:.06}),
+ rap:mat(0x737e86,{c2:0x57626b,c3:0x65717a,s:.2,r:.34,m:.42,p:2.2,d:.07}),rape:mat(0x98a3a9,{r:.4,m:.35,d:.06}),lit:mat(0x5b6268,{c2:0x535a60,s:.14,r:.42,m:.4,p:1.9,d:.07}),lite:mat(0x8e979c,{r:.5,m:.25,d:.06}),
  msl:mat(0xc9cdcb,{r:.45,m:.2}),orn:mat(0xd2622a,{r:.5}),sub:mat(0x24282b,{r:.5,m:.3,d:.12}),skin:mat(0xb98a68,{r:.8,m:0}),
  uni:mat(0x7d7a58,{c2:0x55593c,c3:0x4a3f2e,s:9,r:.95,m:0}),vest:mat(0x57583f,{c2:0x45472f,s:7,r:.95,m:0}),helm:mat(0x6d6a4c,{c2:0x4d5035,s:8,r:.9,m:0}),
  ops:mat(0x3b4044,{c2:0x2a2e31,s:9,r:.95,m:0}),opv:mat(0x23272a,{r:.95,m:0}),boot:mat(0x5a4936,{r:.9,m:0}),sand:mat(0xb09a72,{r:1,m:0,c2:0x9c8761,s:3}),chute:mat(0x6b7050,{c2:0x5b6044,s:1,r:.9,m:0}),cord:mat(0xcfcab8,{r:1,m:0})};
