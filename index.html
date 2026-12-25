@@ -862,7 +862,8 @@ function patFoe(a,ok){let best=null,bd=1e9;for(const b of S.armies){if(!hostile(
 function setPatrol(a,x,y){callOff(a);delete a.tg;if(amode(a)==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a))return'Out of range ('+miles(opRange(a))+')';// a patrol that is out already goes straight to the new area, with the fuel it has left
   const left=a.pat&&(a.st==='pat'?a.pt:a.st==='out'?a.left:0);a.pat={x,y};if(left>0)a.left=left;else delete a.left;if(a.em){delete a.bk;if(a.st!=='base')a.st='back';return''}if(a.st==='base'&&a.rf>0)return'';a.rf=0;a.st='out';a.tx=x;a.ty=y;a.pt=0;return''}
  if(heliOnly(a)){if(a.em){a.pat={x,y};delete a.bk;a.ch=a.pw=0;return''}if(dist(a.x,a.y,x,y)<3)a.path=[];else{const e=patGo(a,x,y);if(e)return e}a.pat={x,y};a.ch=a.pw=0;if(AD().tp&&a.o===S.pl){a.x=a.px=x;a.y=a.py=y;a.path=[]}return''}
- const sea=amode(a)==='sea',q0=sea?laneSpot(a.x,a.y).q:a;if(sea){const q=laneSpot(x,y).q;x=q.x;y=q.y}if(dist(a.x,a.y,x,y)<4)return'Pick a spot further away';const e=patGo(a,x,y);if(e)return e;const L=a.path[a.path.length-1];a.pat={ax:q0.x,ay:q0.y,bx:L[0],by:L[1],leg:1};if(AD().tp&&a.o===S.pl){a.x=a.px=L[0];a.y=a.py=L[1];a.path=[]}return''}
+ const sea=amode(a)==='sea',q0=sea?laneSpot(a.x,a.y).q:a;if(sea){const q=laneSpot(x,y).q;x=q.x;y=q.y}const e=patGo(a,x,y);if(e)return e;const L=a.path[a.path.length-1]||[q0.x,q0.y];if(dist(q0.x,q0.y,...L)<.5&&dist(a.x,a.y,...L)<.5)a.path=[];// right where they stand is fine too: they guard that spot
+  a.pat={ax:q0.x,ay:q0.y,bx:L[0],by:L[1],leg:1};if(AD().tp&&a.o===S.pl){a.x=a.px=L[0];a.y=a.py=L[1];a.path=[]}return''}
 function endPatrol(a,why){const air=amode(a)==='air';delete a.bk;delete a.pat;a.ch=a.pw=0;if(air){if(a.st!=='base')a.st='back'}else a.path=[];if(why&&who(a.o))toast('Patrol ended: '+why,a.o)}
 // Helicopters on their own patrol like planes: they fly to the spot and circle it until the patrol is cancelled. orbits: circling right now
 const orbits=a=>!!a.pat&&a.pat.ax==null&&!a.st&&!a.path.length&&dist(a.x,a.y,a.pat.x,a.pat.y)<3;
@@ -873,7 +874,7 @@ function patrolTick(){for(const a of S.armies){const p=a.pat;if(!p||a.dr||a.em||
   const f=patFoe(a,(b,d)=>d<=PSEE&&amode(b)!=='air'&&segD(b.x,b.y,p)<=PLEASH&&(sea?!NL[nidx(b.x,b.y)]:heliOnly(a)||NL[nidx(b.x,b.y)]));
   if(f){if(dist(a.x,a.y,f.x,f.y)<=8){a.path=[];a.ch=1;continue}if(!patGo(a,f.x,f.y)){a.ch=1;continue}}
   if(a.ch){a.ch=0;a.path=[]}
-  if(!a.path.length){if(dist(a.x,a.y,p.leg?p.bx:p.ax,p.leg?p.by:p.ay)<3)p.leg=p.leg?0:1;const e=patGo(a,p.leg?p.bx:p.ax,p.leg?p.by:p.ay);if(e)endPatrol(a,e)}}}
+  if(!a.path.length){if(dist(p.ax,p.ay,p.bx,p.by)<.5&&dist(a.x,a.y,p.ax,p.ay)<.5)continue;if(dist(a.x,a.y,p.leg?p.bx:p.ax,p.leg?p.by:p.ay)<Math.min(3,.1+dist(p.ax,p.ay,p.bx,p.by)/2))p.leg=p.leg?0:1;const e=patGo(a,p.leg?p.bx:p.ax,p.leg?p.by:p.ay);if(e)endPatrol(a,e)}}}
 
 // ---------- simulation ----------
 // owner's switch: nobody can take land the owner holds
@@ -1523,7 +1524,7 @@ const ACT={
  split(o,id,n){const a=ownG(o,id),g=a&&peelAny(a,someU(n));if(!g)return NO(GONE);toast('New group ready. Give it any order');return{ok:1,id:g.id}},
  patrol(o,id,x,y,n){const a0=ownG(o,id),a=a0&&(n?peelAny(a0,someU(n)):a0);if(!a||!isXY(x,y))return NO(GONE);const bad=t=>{undoSplit(a0,a);return NO(t)},m=amode(a),p=provAt(x,y);
   if(m==='land'&&!heliOnly(a)&&p<0)return bad('Pick a spot on land');
-  if(m==='land'&&!heliOnly(a)&&p>=0){const q=landSpot(o,x,y);if(q.rd||p!==provAt(a.x,a.y)){x=q.x;y=q.y}}if(m==='sea'&&p>=0&&MP[p].port)[x,y]=MP[p].port;
+  if(m==='land'&&!heliOnly(a)&&p>=0){const q=landSpot(o,x,y,.3);if(q.rd||p!==provAt(a.x,a.y)){x=q.x;y=q.y}}if(m==='sea'&&p>=0&&MP[p].port)[x,y]=MP[p].port;
   const was=!!a.pat,e=setPatrol(a,x,y);if(e)return bad(e);toast(was?'Patrol moved':'On patrol until you cancel it');return{ok:1,id:a.id}},
  patrolEnd(o,id){const a=ownG(o,id);if(!a)return NO(GONE);endPatrol(a);toast('Patrol cancelled');return OK},
  drop(o,id,x,y){const a=ownG(o,id),p=isXY(x,y)?provAt(x,y):-1;if(!a||!a.u.abn)return NO(GONE);if(p<0)return NO('Pick a target on land');const q=paradrop(a,MP[p].x,MP[p].y);if(q.er)return NO(q.er);toast('Airborne troops on the way to '+MP[p].n);return{ok:1,id:q.g.id}},
@@ -1913,7 +1914,9 @@ function ban(){const b=$('banner');b.classList.toggle('hide',!tapMode&&!pend);b.
 function setTap(t){tapMode=t;pend=null;ban()}
 function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a):sel&&sel.t==='a'&&S.armies.find(q=>q.id===sel.id);if(t?t.t==='adm':!cur||cur.o!==S.pl)return false;
  const k=hitTok(sx,sy,cur?cur.id:0),b=k&&S.armies.find(q=>q.id===k.id),foe=b&&b.o!==S.pl?b:null;if(!t&&(k||hitTok(sx,sy))&&!foe)return false;
- const no=m=>{toast(m);return true},p=provSeen(wx,wy),nm=p>=0?MP[p].n:'',u=t&&t.n?{...cur,u:t.n}:cur,m=cur?amode(u):'',near=nm?' near '+nm:'';let x=wx,y=wy,txt='',path=null,R=0;const ls=m==='land'&&!foe?landSpot(S.pl,wx,wy,Math.max(2,16/V.z)):null;
+ const no=m=>{toast(m);return true},p=provSeen(wx,wy),nm=p>=0?MP[p].n:'',u=t&&t.n?{...cur,u:t.n}:cur,m=cur?amode(u):'',near=nm?' near '+nm:'';let x=wx,y=wy,txt='',path=null,R=0;let ls=m==='land'&&!foe?landSpot(S.pl,wx,wy,Math.max(2,16/V.z)):null;
+ // a patrol may start right next to the city the group stands in
+ if(ls&&!ls.rd&&t&&t.t==='pat'&&dist(u.x,u.y,ls.x,ls.y)<4&&dist(wx,wy,ls.x,ls.y)*V.z>6)ls=landSpot(S.pl,wx,wy,.3);
  if(t&&t.rg&&t.t!=='atk'&&t.t!=='rebase'&&dist(t.x,t.y,x,y)>t.rg)return no('Out of range. Pick a spot inside the ring');
  if(foe&&(!t||t.t==='go'||t.t==='atk')){if(!attackable(S.pl,foe.o))return no('You are at peace with '+S.nat[foe.o].name+'. Declare war in Diplomacy first');if(!armed(u))return no(NOATK);if(!canHit(u,foe))return no('These units cannot hit that target');x=foe.x;y=foe.y;txt='Attack '+S.nat[foe.o].name+' '+gname(foe)+'?'}
  else if(t&&t.t==='msl'){if(foe){x=foe.x;y=foe.y}if(dist(t.x,t.y,x,y)>rgOf(t.k))return no('Out of range. Pick a target inside the ring');const to=foe?foe.o:p>=0?S.prov[p].o:-1;txt='Launch '+MS[t.k].n+(foe?' at '+S.nat[foe.o].name+' '+gname(foe):nm?' at '+nm:' here')+'? '+(to>=0&&to!==S.pl&&S.nat[to].major&&rel(S.pl,to)!=='war'?'This declares war on '+S.nat[to].name+'. ':'')+(AD().tp?'Hits right away':'Arrives in '+tl(flyH(t.k,dist(t.x,t.y,x,y),(launchers(S.pl,t.k).find(q=>q.a&&q.a===t.a)||{}).air)));R=MS[t.k].r}
@@ -1926,7 +1929,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
   else{if(m==='land'&&p<0&&!heliOnly(u))return no('Land units need a land destination');if(ls){x=ls.x;y=ls.y}else if(m==='sea'&&p>=0&&MP[p].port)[x,y]=MP[p].port;else if(m==='sea'&&p>=0&&nearSea(nidx(x,y))<0)return no('Ships need water');txt=(p>=0&&m==='land'&&S.prov[p].o!==S.pl?(hostile(S.pl,S.prov[p].o)?'Attack ':'Invade ')+S.nat[S.prov[p].o].name+' at ':cur.pat?'End the patrol and move to ':'Move to ')+(m==='sea'&&!(p>=0&&MP[p].port)?'the closest spot on a sea route':ls?spotName(ls):nm||'this spot')+'?'}}
  let FP=null;if(cur&&m==='land'&&(!t||/go|atk/.test(t.t))&&overSea(u,x,y)){FP=ferryPlan(u,x,y);if(FP.er)return no(FP.er);path=[];txt=txt.slice(0,-1)+' by aircraft carrier from '+MP[FP.from].n+(AD().tp?'':' · arrives in '+about(FP.h))+'?'}
  if(cur&&!FP&&m!=='air'&&(!t||t.t!=='msl'&&t.t!=='drop'&&t.t!=='land')&&!AD().tp){path=routeFor(u,x,y,60000);if(!path)return no(m==='sea'?'Ships cannot reach that point':t&&t.t==='pat'&&overSea(u,x,y)?'Patrols cannot cross the sea':'No road there. A peace treaty may block the way');if(path.length){txt=txt.slice(0,-1)+' · arrives in '+about(travel(u,path))+'?'}}
- if(cur&&m==='sea'&&(!t||/go|pat|atk/.test(t.t))){const q=laneSpot(x,y).q;if(foe){if(dist(q.x,q.y,x,y)>reachOn(u,foe)*.94&&dist(u.x,u.y,x,y)>reachOn(u,foe)*.94)return no('That target is too far from the sea routes for these ships')}else{x=q.x;y=q.y;if(path&&!path.length)return no('Your ships are already at the closest spot on a sea route')}}
+ if(cur&&m==='sea'&&(!t||/go|pat|atk/.test(t.t))){const q=laneSpot(x,y).q;if(foe){if(dist(q.x,q.y,x,y)>reachOn(u,foe)*.94&&dist(u.x,u.y,x,y)>reachOn(u,foe)*.94)return no('That target is too far from the sea routes for these ships')}else{x=q.x;y=q.y;if(path&&!path.length&&!(t&&t.t==='pat'))return no('Your ships are already at the closest spot on a sea route')}}
  if(cur&&!AD().tp&&(!t||t.t!=='msl'&&t.t!=='rebase')){const h=t&&t.t==='drop'?dist(cur.x,cur.y,x,y)/DROPV:m==='air'?flyT(u,x,y):-1;if(h>=0)txt=txt.slice(0,-1)+' · arrives in '+about(h)+'?'}
  if(cur&&foot(u)&&p>=0&&canTake(S.pl,p)&&!foe&&(!t||/go|atk|drop/.test(t.t)))txt=txt.slice(0,-1)+', then '+about(CAPT)+' to capture?';
  if(foe&&cur&&(!t||t.t!=='msl')){const q=weakOn(u,foe);if(q)txt+=' Weak against '+q+'.'}
