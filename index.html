@@ -842,9 +842,10 @@ function shareCargo(a,b){if(hauls(b))for(let over=aboard(a)-seats(a);over>0&&a.c
 const ONLYJ='Only fighter planes can shoot down a C-17';
 // silent: 1 for a computer nation's order, 2 for one that may also use a C-17
 function order(a,x,y,silent){if(a.dr){if(!silent)toast('Airborne troops are in the air');return false}if(cargo(a))return flyTo(a,x,y,silent);callOff(a);if(overSea(a,x,y)&&silent!==1){const P=liftPlan(a,x,y);if(P.er){if(!silent)toast(P.er);return false}startFerry(a,P);return true}
- if(a.em){if(amode(a)==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a)){if(!silent)toast('Out of range ('+miles(opRange(a))+')');return false}if(a.st!=='base')a.st='back'}a.bk={x,y};const p=provAt(x,y);if(p>=0)invade(a.o,S.prov[p].o);return true}
+ if(a.em){if(amode(a)==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a)){if(!silent)toast('Out of range ('+miles(opRange(a))+')');return false}if(a.st!=='base')a.st='back'}else{const e=heliFar(a,x,y);if(e){if(!silent)toast(e);return false}}a.bk={x,y};const p=provAt(x,y);if(p>=0)invade(a.o,S.prov[p].o);return true}
  if(ADo(a.o).tp)return warp(a,x,y);const m=amode(a),dp=provAt(x,y),inv=()=>{if(dp>=0)invade(a.o,S.prov[dp].o)};
  if(m==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a)){if(!silent)toast('Out of range ('+miles(opRange(a))+')');return false}a.st='out';a.tx=x;a.ty=y;a.pt=0;inv();return true}
+ if(heliOnly(a)){const e=heliFar(a,x,y);if(e){if(!silent)toast(e);return false}}
  const p=routeFor(a,x,y,silent?15000:60000);if(!p){if(!silent)toast(m==='sea'?'Ships cannot reach that point':'No route — a peace treaty blocks the way');return false}
  a.path=p;inv();return true}
 const DROP=250,DROPF=5,DROPV=30*SPEED; // paradrop range, fuel per unit, flight speed
@@ -947,7 +948,7 @@ function launch(o,src,k,x,y,by,tg){if(!hum(o)&&(provAt(x,y)>=0&&isOwn(S.prov[pro
 function peel(a,n){const u={};let m=0;for(const k in n){const c=Math.min(n[k],a.u[k]||0);if(c>0){u[k]=c;m+=c}}if(!m||m>=cnt(a))return null;
  const g=add(a.o,a.x,a.y,u);g.px=a.px;g.py=a.py;if(a.at!=null)g.at=a.at;for(const k of['em','hs'])if(a[k]!=null)g[k]=a[k];if(a.em&&a.rf!=null)g.rf=a.rf;for(const k in u){const d=(a.dm[k]||0)*u[k]/a.u[k];if(d){g.dm[k]=d;a.dm[k]-=d}moveHomes(a,g,k,u[k]);a.u[k]-=u[k];if(!a.u[k]){delete a.u[k];delete a.dm[k]}}
  if(amode(g)==='air')for(const k of['st','bp','bc','tx','ty','to','pt','rf'])if(a[k]!=null)g[k]=a[k];
- if(heliOnly(g))for(const k of['bc','dk','ho','hm'])if(a[k])g[k]=a[k];
+ if(heliOnly(g))for(const k of['bc','dk','ho','hm','hs'])if(a[k]!=null)g[k]=a[k];
  if(g.u.carr&&!a.u.carr)wings(a,g);else if(g.u.carr)for(const w of S.armies){if(based(a)<=seats(a))break;if(w.bc===a.id&&based(g)+cnt(w)<=seats(g))w.bc=g.id}if(a.cg)shareCargo(a,g);return g}
 // aircraft based on group a's carriers follow the carriers to group b
 // everything a new group can be picked from: the group itself and the player's other groups of its branch at the same spot, or at the same base.
@@ -984,7 +985,7 @@ function patGo(a,x,y){const m=amode(a),dp=provAt(x,y);if(m==='land'&&dp>=0&&bloc
 function patFoe(a,ok){let best=null,bd=1e9;for(const b of S.armies){if(!hostile(a.o,b.o)||!cnt(b)||b.dk||amode(b)==='air'&&!airborne(b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d<bd&&ok(b,d)&&canHit(a,b)&&(canSpot(a.o,b)||a.o===S.pl&&AD().rev)){bd=d;best=b}}return best}
 function setPatrol(a,x,y){if(cargo(a))return'A C-17 only carries troops';callOff(a);delete a.tg;if(amode(a)==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a))return'Out of range ('+miles(opRange(a))+')';// a patrol that is out already goes straight to the new area, with the fuel it has left
   const left=a.pat&&(a.st==='pat'?a.pt:a.st==='out'?a.left:0);a.pat={x,y};if(left>0)a.left=left;else delete a.left;if(a.em){delete a.bk;if(a.st!=='base')a.st='back';return''}if(a.st==='base'&&a.rf>0)return'';a.rf=0;a.st='out';a.tx=x;a.ty=y;a.pt=0;return''}
- if(heliOnly(a)){delete a.ho;if(a.em){a.pat={x,y};delete a.bk;a.ch=a.pw=0;return''}if(dist(a.x,a.y,x,y)<3)a.path=[];else{const e=patGo(a,x,y);if(e)return e}a.pat={x,y};delete a.dk;a.ch=a.pw=0;if(ADo(a.o).tp){a.x=a.px=x;a.y=a.py=y;a.path=[]}return''}
+ if(heliOnly(a)){const e=heliFar(a,x,y,1);if(e)return e;delete a.ho;if(a.em){a.pat={x,y};delete a.bk;a.ch=a.pw=0;return''}if(dist(a.x,a.y,x,y)<3)a.path=[];else{const e=patGo(a,x,y);if(e)return e}a.pat={x,y};delete a.dk;a.ch=a.pw=0;if(ADo(a.o).tp){a.x=a.px=x;a.y=a.py=y;a.path=[]}return''}
  const sea=amode(a)==='sea',q0=sea?laneSpot(a.x,a.y).q:a;if(sea){const q=laneSpot(x,y).q;x=q.x;y=q.y}const e=patGo(a,x,y);if(e)return e;const L=a.path[a.path.length-1]||[q0.x,q0.y];if(dist(q0.x,q0.y,...L)<.5&&dist(a.x,a.y,...L)<.5)a.path=[];// right where they stand is fine too: they guard that spot
   a.pat={ax:q0.x,ay:q0.y,bx:L[0],by:L[1],leg:1};if(ADo(a.o).tp){a.x=a.px=L[0];a.y=a.py=L[1];a.path=[]}return''}
 function endPatrol(a,why){const air=amode(a)==='air';delete a.bk;delete a.pat;a.ch=a.pw=0;if(air){if(a.st!=='base')a.st='back'}else a.path=[];if(why&&who(a.o))toast('Patrol ended: '+why,a.o)}
@@ -1095,16 +1096,25 @@ function struck(a,b){a.em=1;delete a.ho;const air=amode(a)==='air',L=!air&&a.pat
  if(a.pat)a.ch=0;else a.bk=a.tg===b.id?{x:a.x,y:a.y,id:b.id,lx:b.x,ly:b.y}:L?{x:L[0],y:L[1]}:{x:a.x,y:a.y};
  delete a.tg;delete a.go;if(air)goHome(a);else{a.path=[];delete a.rf}}
 // weapons are loaded again: back out
-function backOut(a){const k=a.bk,air=amode(a)==='air';delete a.em;delete a.rf;delete a.bk;if(!k||a.pat)return;const b=k.id&&byId(k.id),in_=q=>!air||dist(...basePos(a),q.x,q.y)<=opRange(a),t=b&&cnt(b)&&hostile(a.o,b.o)&&canSpot(a.o,b)&&in_(b)?b:null,
-  // helicopters whose target is out of sight look for it where they last hit it
-  hunt=!t&&!air&&b&&cnt(b)&&hostile(a.o,b.o)&&k.lx!=null,q=t||(hunt?{x:k.lx,y:k.ly}:k);
+function backOut(a){const k=a.bk,air=amode(a)==='air';delete a.em;delete a.rf;delete a.bk;if(!k||a.pat)return;const b=k.id&&byId(k.id),in_=q=>air?dist(...basePos(a),q.x,q.y)<=opRange(a):!heliFar(a,q.x,q.y),t=b&&cnt(b)&&hostile(a.o,b.o)&&canSpot(a.o,b)&&in_(b)?b:null,
+  // helicopters whose target is out of sight look for it where they last hit it, when that is in range
+  hunt=!t&&!air&&b&&cnt(b)&&hostile(a.o,b.o)&&k.lx!=null&&in_({x:k.lx,y:k.ly}),q=t||(hunt?{x:k.lx,y:k.ly}:k);
  if(t||hunt)a.tg=b.id;if(air){if(!in_(q)){if(who(a.o))toast('Your '+gname(a)+' cannot reach the last target from this base',a.o);return}a.st='out';a.tx=q.x;a.ty=q.y;a.pt=0}
+ else if(!in_(q)){if(who(a.o))toast('Your '+gname(a)+' cannot reach the last target from this base',a.o)}
  else if(dist(a.x,a.y,q.x,q.y)>1){const p=routeFor(a,q.x,q.y,20000);if(p)a.path=p}}
 // where a helicopter group rearms: the carrier it belongs to, or else the city it left from. When that one is lost or further off than planes ever fly, the closest own city
 const HELIR=75;
 function heliHome(a){const P=S.prov,c=deckOf(a),D=c?dist(a.x,a.y,c.x,c.y):1e9;if(D<=HELIR)return c;if(a.hs!=null&&P[a.hs].o===a.o&&dist(a.x,a.y,MP[a.hs].x,MP[a.hs].y)<=HELIR)return MP[a.hs];const i=nearestOwn(a.o,a.x,a.y);return i<0||D<dist(a.x,a.y,MP[i].x,MP[i].y)?c:MP[i]}
+// Helicopters follow the planes' rule: a move, a patrol or an attack has to be within HELIR of their base, the carrier or city they rearm at.
+// Flying to another own city is changing bases and goes three times as far, unless strict (attacks and patrols). Returns what is wrong, or ''
+const heliBase=a=>{const h=heliHome(a);return h?[h.x,h.y]:[a.x,a.y]};
+function heliFar(a,x,y,strict){const d=dist(...heliBase(a),x,y);if(d<=HELIR)return'';const i=strict?-1:provAt(x,y);
+ return i>=0&&S.prov[i].o===a.o&&dist(x,y,MP[i].x,MP[i].y)<=6?d<=hopR(a)?'':'That city is out of range ('+miles(hopR(a))+')':'Out of range ('+miles(HELIR)+')'}
+// those left out of range, because their city fell or their carrier sailed off, end the patrol and fly to the closest city or carrier
+function heliBack(a){const p=a.pat;if(p?!orbits(a):a.path.length||a.tg||a.go||inFight(a))return;if(!heliFar(a,p?p.x:a.x,p?p.y:a.y,1))return;
+ if(p)endPatrol(a,'out of range of the closest base');const[x,y]=heliBase(a),L=routeFor(a,x,y,20000);delete a.ho;if(L&&L.length)a.path=L}
 function rearmTick(){for(const a of S.armies){if(a.dr||a.brd||a.rt||!heliOnly(a))continue;if(a.bc&&deckTick(a))continue;
-  if(!a.em){if(!a.path.length&&!a.tg&&!a.pat){const i=provAt(a.x,a.y);if(i>=0&&S.prov[i].o===a.o&&dist(a.x,a.y,MP[i].x,MP[i].y)<=6)a.hs=i}continue}
+  if(!a.em){if(!a.path.length&&!a.tg&&!a.pat){const i=provAt(a.x,a.y);if(i>=0&&S.prov[i].o===a.o&&dist(a.x,a.y,MP[i].x,MP[i].y)<=6)a.hs=i}if((S.m+a.id)%5===0)heliBack(a);continue}
   if(a.rf!=null){if(ADo(a.o).inst)a.rf=0;if((a.rf-=1/60)<=1e-6&&S.nat[a.o].fuel>0)backOut(a);continue}
   const h=heliHome(a);if(!h){a.rf=REARM;continue}
   if(dist(a.x,a.y,h.x,h.y)<=(1)){a.path=[];a.rf=REARM;continue}
@@ -1125,8 +1135,8 @@ function moveStep(dt){const DV=DROPV*dt;
   if(!a.path.length)return;let s=spd(a);if(m==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0)s=Math.min(s,5*SPEED);s*=dt;
   while(s>0&&a.path.length){const[tx,ty]=a.path[0],d=dist(a.x,a.y,tx,ty);if(d<=s){a.x=tx;a.y=ty;a.path.shift();s-=d}else{a.x+=(tx-a.x)/d*s;a.y+=(ty-a.y)/d*s;s=0}}
   if(m==='land'){const p=a.path.length&&!NL[nidx(a.x,a.y)]?-1:provAt(a.x,a.y);const shut=i=>i>=0&&blocked(a.o,S.prov[i].o);
-   // clipping the corner of a closed border on the way past is fine, heading into it is not
-   if(shut(p)){if(!a.path.length||shut(provAt(...a.path[0]))){a.x=a.px;a.y=a.py;a.path=[]}}else if(p>=0)invade(a.o,S.prov[p].o)}});
+   // clipping the corner of a closed border on the way past is fine, heading into it is not. Helicopters fly on when they are headed for a place they may go to
+   if(shut(p)){if((!a.path.length||shut(provAt(...a.path[0])))&&!(heliOnly(a)&&a.path.length&&!shut(provAt(...a.path[a.path.length-1])))){a.x=a.px;a.y=a.py;a.path=[]}}else if(p>=0)invade(a.o,S.prov[p].o)}});
  S.armies=S.armies.filter(a=>!a.dead);
  // missiles in flight
 }
@@ -1226,7 +1236,7 @@ const attacking=a=>{const b=a.at>=nowH()-LATE&&byId(a.ft);return b&&canGoOn(a,b)
 const reachOn=(a,b)=>{if(amode(a)==='air')return reachR(a);let r=0;const cl=classesOf(b);for(const k in a.u){const u=U[k];for(const c of cl)if(u.d[c]||u.df[c])r=Math.max(r,hitTo(u,c))}return r};
 function chase(a){const b=S.armies.find(q=>q.id===a.tg),me=who(a.o),end=t=>{delete a.tg;if(amode(a)!=='air')a.path=[];if(me&&t)toast(t,a.o)};if(a.dr||a.brd)return;if(!armed(a)){end('');return}if(!b||!cnt(b)){end('Target destroyed');return}if(!hostile(a.o,b.o)){end('');return}if(b.dk){const c=byId(b.bc);if(c&&canHit(a,c))a.tg=c.id;else end('They landed on their carrier');return}
  const sees=canSpot(a.o,b);if(amode(a)==='air'){if(a.st==='base'||a.st==='back'){delete a.tg;return}if(!sees)return;const[bx,by]=basePos(a);if(dist(bx,by,b.x,b.y)>opRange(a)){a.st='back';end('Target flew or moved out of range');return}a.tx=b.x;a.ty=b.y;if(a.st==='pat'){a.x=b.x;a.y=b.y}return}
- const d=dist(a.x,a.y,b.x,b.y);if(sees&&d<=reachOn(a,b)*.94){a.path=[];return}if(!sees){if(!a.path.length)end('Lost sight of the target');return}
+ const d=dist(a.x,a.y,b.x,b.y);if(sees&&d<=reachOn(a,b)*.94){a.path=[];return}if(sees&&heliOnly(a)&&heliFar(a,b.x,b.y,1)){end('Target flew or moved out of range');return}if(!sees){if(!a.path.length)end('Lost sight of the target');return}
  const e=a.path[a.path.length-1],w=amode(a)==='sea'?laneSpot(b.x,b.y).q:b;if(!e||dist(e[0],e[1],w.x,w.y)>6){const p=routeFor(a,b.x,b.y,20000);if(p&&p.length)a.path=p;else if(p)end('The target is too far from the sea routes to hit');else end('No way to reach the target')}}
 // A group of the player's that had to stop and fight on its way (a.go is where it was going) carries on once nobody close by is
 // fighting it any more. A new order, or Stop, makes it forget the old one.
@@ -1238,7 +1248,7 @@ const NOATK='Unarmed: these units can only scout';
 function attack(a,b){if(b.o===a.o){toast('Those are your own units');return false}if(!attackable(a.o,b.o)){toast(peaceT(b.o));return false}
  if(!armed(a)){toast(cargo(a)?'A C-17 only carries troops':NOATK);return false}
  if(!canHit(a,b)){toast(cargo(b)?ONLYJ:'These units cannot hit that target');return false}
- const near=amode(a)!=='air'&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)*.94;if(near&&!a.em){callOff(a);offDeck(a);a.path=[];delete a.pat;a.ch=a.pw=0}else if(!orderTo(a,b.x,b.y,true))return false;
+ const near=amode(a)!=='air'&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)*.94;if(!near&&heliOnly(a)&&!ADo(a.o).tp){const e=heliFar(a,b.x,b.y,1);if(e){toast(e);return false}}if(near&&!a.em){callOff(a);offDeck(a);a.path=[];delete a.pat;a.ch=a.pw=0}else if(!orderTo(a,b.x,b.y,true))return false;
  {const p=provAt(b.x,b.y);if(foot(a)&&canTake(a.o,p)&&dist(b.x,b.y,MP[p].x,MP[p].y)<=16)a.tk=p}invade(a.o,b.o);if(a.em){a.bk={x:b.x,y:b.y,id:b.id};return true}a.tg=b.id;if(!AD().tp||near)chase(a);toast('Attacking '+S.nat[b.o].name+(near?'. First hit in '+nextHit(a):''));return true}
 // the owner's switches work for every owner account in an online war
 function asOwners(f){if(!S.hu||S.vw){f();return}const was=S.pl;for(const k of people())if(S.hu[k].own&&S.hu[k].ad){S.pl=k;f()}S.pl=was}
@@ -2004,7 +2014,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  if(routesOn)for(const a of S.armies)if(a.pat&&a.pat.ax!=null&&a.o===S.pl&&amode(a)!=='air'){const q=a.pat,A=sc(q.ax,q.ay),B=sc(q.bx,q.by);c.strokeStyle='rgba(120,220,255,.75)';c.lineWidth=1.6;for(const e of[A,B]){c.beginPath();c.arc(e[0],e[1],7,0,7);c.stroke()}}
  if(sel&&sel.t==='p'){const q=MP[sel.i],[x,y]=sc(q.x,q.y);c.strokeStyle='#ffd54a';c.lineWidth=2.5;c.beginPath();c.arc(x,y,15+2*Math.sin(now/250),0,7);c.stroke()}
  const sa=sel&&sel.t==='a'?S.armies.find(a=>a.id===sel.id):null;
- if(sa&&amode(sa)==='air'&&sa.st==='base'&&!cargo(sa)){const[bx,by]=basePos(sa),[x,y]=sc(bx,by);c.strokeStyle='rgba(120,200,255,.7)';c.setLineDash([6,6]);c.lineWidth=1.5;c.beginPath();c.arc(x,y,opRange(sa)*V.z,0,7);c.stroke();c.setLineDash([])}
+ const hl=sa&&sa.o===S.pl&&heliOnly(sa);if(sa&&(hl||amode(sa)==='air'&&sa.st==='base'&&!cargo(sa))){const[bx,by]=hl?heliBase(sa):basePos(sa),[x,y]=sc(bx,by);c.strokeStyle='rgba(120,200,255,.7)';c.setLineDash([6,6]);c.lineWidth=1.5;c.beginPath();c.arc(x,y,(hl?HELIR:opRange(sa))*V.z,0,7);c.stroke();c.setLineDash([])}
  if(tapMode&&(tapMode.t==='msl'||tapMode.t==='drop'||tapMode.rg)){if(tapMode.t==='msl'&&tapMode.a){const q=S.armies.find(q=>q.id===tapMode.a);if(q){tapMode.x=q.x;tapMode.y=q.y}}const[x,y]=sc(tapMode.x,tapMode.y);c.strokeStyle='rgba(229,73,58,.85)';c.setLineDash([8,6]);c.lineWidth=2;c.beginPath();c.arc(x,y,Math.min(6000,(tapMode.rg||rgOf(tapMode.k))*V.z),0,7);c.stroke();c.setLineDash([])}
  const tags=[];S.armies.forEach(a=>{if(a.o!==S.pl||!routesOn)return;let pts=null;if(a.dr)pts=[[a.dr.x,a.dr.y]];else if(a.path&&a.path.length)pts=a.path;else if(amode(a)==='air'&&a.st==='out')pts=[[a.tx,a.ty]];if(!pts)return;const on=sa===a;
   // route line: dark edge, bright line, arrow head, and a ring with the arrival time where it ends
@@ -2124,6 +2134,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  else if(t&&t.t==='atk'){if(p<0||S.prov[p].o===S.pl)return no('Tap an enemy');if(m!=='land')return no('Only ground troops can take a city. Tap an enemy unit');if(!attackable(S.pl,S.prov[p].o))return no(peaceT(S.prov[p].o));x=MP[p].x;y=MP[p].y;txt='Attack '+nm+'?'}
  else{if(cur.dr)return no('Airborne troops are in the air');if(m==='air'){const[bx,by]=basePos(cur);if(dist(bx,by,x,y)>opRange(u))return no('Out of range ('+miles(opRange(u))+')');txt='Fly a 6-hour mission here?';R=PR(u)}
   else{if(m==='land'&&p<0&&!heliOnly(u))return no('Land units need a land destination');if(ls){x=ls.x;y=ls.y}else if(m==='sea'&&p>=0&&MP[p].port)[x,y]=MP[p].port;else if(m==='sea'&&p>=0&&nearSea(nidx(x,y))<0)return no('Ships need water');txt=(p>=0&&m==='land'&&S.prov[p].o!==S.pl&&!ally(S.pl,S.prov[p].o)?(hostile(S.pl,S.prov[p].o)?'Attack ':'Invade ')+S.nat[S.prov[p].o].name+' at ':cur.pat?'End the patrol and move to ':'Move to ')+(m==='sea'&&!(p>=0&&MP[p].port)?'the closest spot on a sea route':ls?spotName(ls):nm||'this spot')+'?'}}
+ if(cur&&heliOnly(u)&&(!t||/go|pat|atk/.test(t.t))&&!(foe&&dist(cur.x,cur.y,x,y)<=reachOn(u,foe)*.94)){const e=heliFar(cur,x,y,!!foe||!!t&&t.t==='pat');if(e)return no(e)}
  let FP=null;if(cur&&m==='land'&&(!t||/go|atk/.test(t.t))&&overSea(u,x,y)){FP=liftPlan(u,x,y);if(FP.er)return no(FP.er);path=[];txt=txt.slice(0,-1)+' by C-17 from '+MP[FP.from].n+(AD().tp?'':' · arrives in '+about(FP.h))+'?'}
  if(cur&&!FP&&m!=='air'&&(!t||t.t!=='msl'&&t.t!=='drop'&&t.t!=='land'&&t.t!=='board')&&!AD().tp){path=routeFor(u,x,y,60000);if(!path)return no(m==='sea'?'Ships cannot reach that point':t&&t.t==='pat'&&overSea(u,x,y)?'Patrols cannot cross the sea':'No road there. A peace treaty may block the way');if(path.length){txt=txt.slice(0,-1)+' · arrives in '+about(travel(u,path))+'?'}}
  if(cur&&m==='sea'&&(!t||/go|pat|atk/.test(t.t))){const q=laneSpot(x,y).q;if(foe){if(dist(q.x,q.y,x,y)>reachOn(u,foe)*.94&&dist(u.x,u.y,x,y)>reachOn(u,foe)*.94)return no('That target is too far from the sea routes for these ships')}else{x=q.x;y=q.y;if(path&&!path.length&&!(t&&t.t==='pat'))return no('Your ships are already at the closest spot on a sea route')}}
@@ -2226,7 +2237,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
   h+='<div class="cards">'+list.map(([k,isM])=>{const u=(isM?MS:U)[k],ok=recruitOK(me,i,k,isM),cst=ucost(me,k,isM),tk=(isM?'m_':'u_')+k;
    const why=!isM&&u.off&&hasOff(me,k)?'You already have one. A new one can be trained if it falls':u.tech&&!n.tech[tk]?'Research '+u.n+' first':(!isM&&(u.c==='ship'||u.c==='sub')&&!q.coast)?'Needs a coastal city':'Needs '+BLD[u.b[0]].n+' '+u.b[1];
    const icn=ub((isM?'m_':'')+k,me,1);
-   const info=isM?`<small>Range ${u.rg>9000?'global':miles(u.rg)} · blast ${miles(u.r)}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${mph(u.sp*SPEED)}${Object.keys(u.d).length?' · range '+miles(hitR(u)):''}${u.op?' · flies '+miles(u.op):''}${u.cap?' · carries '+u.cap+' land units · no distance limit · only planes can shoot it down':''}${u.para?' · paradrop '+miles(DROP):''}${u.st?' · stealth':''}${u.ml?' · fires missiles':''}${u.off?' · makes its kind in the group 15% stronger':''}${RDR[k]?' · radar '+miles(RDR[k][0]):''}</small>`;
+   const info=isM?`<small>Range ${u.rg>9000?'global':miles(u.rg)} · blast ${miles(u.r)}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${mph(u.sp*SPEED)}${Object.keys(u.d).length?' · range '+miles(hitR(u)):''}${u.op||u.c==='heli'?' · flies '+miles(u.op||HELIR):''}${u.cap?' · carries '+u.cap+' land units · no distance limit · only planes can shoot it down':''}${u.para?' · paradrop '+miles(DROP):''}${u.st?' · stealth':''}${u.ml?' · fires missiles':''}${u.off?' · makes its kind in the group 15% stronger':''}${RDR[k]?' · radar '+miles(RDR[k][0]):''}</small>`;
    return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>From this city: <b style="color:var(--ink)">${cntU[k]||0} of ${MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small>${isM?'':`<small>Upkeep ${RES.filter(r=>keepOf(me,k,r)*SPEED>=.05).map(r=>`<span style="white-space:nowrap">${ico(r,`color:${RCOL[r]};width:1em;height:1em`)} ${(keepOf(me,k,r)*SPEED).toFixed(1)}</span>`).join(' ')} an hour</small>`}<button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6&&(isM||(cntU[k]||0)<MAXU)?'':'disabled'}>${!isM&&(cntU[k]||0)>=MAXU?'Limit reached':'Mobilize'}</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>';
  }
  return[head,h]}
@@ -2275,7 +2286,7 @@ function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a)
  const[H1,H2]=hpOf(a),hc=q=>q>.6?'var(--ok)':q>.3?'var(--acc)':'var(--red)';let h=`<div class="hpb"><div><span>Health</span><b>${H1} / ${H2} · ${Math.round(H1/H2*100)}%</b></div><div class="hb"><i style="width:${H1/H2*100}%;background:${hc(H1/H2)}"></i></div></div>${armed(a)?`<div class="rates">${KINDS.map(([n,q])=>{const r=rate(a,q);return`<span class="${r||'No'}">${n}<b>${r||'None'}</b></span>`}).join('')}</div>`:''}`;
  {const L=[!armed(a)?'<span>Unarmed</span>':'',own&&healOf(a)&&health(a)<1?`<span>Healing <b>+${healOf(a)}</b> a day each</span>`:''].filter(Boolean);if(L.length)h+='<div class="chips">'+L.join('')+'</div>'}
  if(helpOn){let v=q=>[0,1].map(i=>Math.round(Object.keys(a.u).reduce((t,k)=>t+a.u[k]*Math.max(0,...q.map(z=>(i?U[k].df:U[k].d)[z]||0)),0))).join(' / ');
-  h+=`<div class="chips">${armed(a)?KINDS.map(([n,q])=>`<span>${n} <b>${v(q)}</b></span>`).join(''):m==='air'&&!cargo(a)?`<span>Circle <b>${miles(PR(a))}</b></span>`:''}<span>Speed <b>${mph(spd(a))}</b></span>${Object.keys(a.u).some(k=>RDR[k])?`<span>Radar <b>${miles(Math.max(...Object.keys(a.u).filter(k=>RDR[k]).map(k=>RDR[k][0])))}</b></span>`:''}${m==='air'?`<span>Flies up to <b>${cargo(a)?'any distance':miles(opRange(a))}</b></span>`:''}</div>${armed(a)?`<p class="tip" style="margin-top:-4px">Numbers are attack / defence. ${m==='air'?'Aircraft use attack.':dug(a)?'Dug in: they only defend here, and take 20% less damage.':'In the open both count every round. Holding a city, troops only defend but take 20% less damage.'} Every unit in the group adds its full damage, however big the group is.</p>`:''}`}
+  h+=`<div class="chips">${armed(a)?KINDS.map(([n,q])=>`<span>${n} <b>${v(q)}</b></span>`).join(''):m==='air'&&!cargo(a)?`<span>Circle <b>${miles(PR(a))}</b></span>`:''}<span>Speed <b>${mph(spd(a))}</b></span>${Object.keys(a.u).some(k=>RDR[k])?`<span>Radar <b>${miles(Math.max(...Object.keys(a.u).filter(k=>RDR[k]).map(k=>RDR[k][0])))}</b></span>`:''}${m==='air'||heliOnly(a)?`<span>Flies up to <b>${cargo(a)?'any distance':miles(m==='air'?opRange(a):HELIR)}</b></span>`:''}</div>${armed(a)?`<p class="tip" style="margin-top:-4px">Numbers are attack / defence. ${m==='air'?'Aircraft use attack.':dug(a)?'Dug in: they only defend here, and take 20% less damage.':'In the open both count every round. Holding a city, troops only defend but take 20% less damage.'} Every unit in the group adds its full damage, however big the group is.</p>`:''}`}
  h+='<div class="lst">'+Object.keys(a.u).map(k=>{const u=U[k],hp=Math.round(100-100*(a.dm[k]||0)/(u.hp*hm*a.u[k]));return`<div class="li">${ub(k,a.o)}<div class="g">${a.u[k]} × ${u.n}<small>${catOf(u)}${u.st?' · stealth':''}<span style="float:right;color:var(--ink);font-weight:600">${hpOf(a,k).join(' / ')} health</span></small><div class="hb"><i style="width:${hp}%;background:${hp>60?'var(--ok)':hp>30?'var(--acc)':'var(--red)'}"></i></div></div></div>`}).join('')+'</div>';
  if(own&&hauls(a)){const w=based(a);h+=`<h4>ABOARD · ${aboard(a)+w} OF ${seats(a)}</h4><div class="lst">`+((a.cg||[]).map(g=>Object.keys(g.u).map(k=>`<div class="li">${ub(k,a.o)}<div class="g">${g.u[k]} × ${U[k].n}</div></div>`).join('')).join('')||(w?'':'<p class="tip">'+(cargo(a)?'Empty. Each C-17 takes '+U.c17.cap+' land units.':'Empty. A carrier takes '+CARGO+' planes and helicopters.')+'</p>'))+(w?S.armies.filter(b=>b.bc===a.id).map(armyRow).join(''):'')+'</div>'}
  if(own&&prevSel){const pv=S.armies.find(q=>q.id===prevSel);if(pv&&pv!==a&&fits(a,pv)&&amode(pv)!=='sea'&&!pv.dr&&pv.bc!==a.id&&pv.brd!==a.id)h=`<button class="btn" style="width:100%;margin-bottom:10px" data-a="joinc">Send your ${cnt(pv)} ${(amode(pv)==='air'?'plane':heliOnly(pv)?'helicopter':'unit')+(cnt(pv)===1?'':'s')} aboard</button>`+h;else if(pv&&pv!==a&&joinPt(pv,a))h=`<button class="btn" style="width:100%;margin-bottom:10px" data-a="join">Send your other ${amode(pv)==='sea'?'fleet':'army'} here (${cnt(pv)} ${cnt(pv)===1?'unit':'units'})</button>`+h}
