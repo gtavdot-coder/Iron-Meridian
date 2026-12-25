@@ -301,7 +301,7 @@ const WIN=.7; // a war has no time limit: the first nation to own this share of 
 const SPEED=4;
 const JOB=2/SPEED;    // hours that every build, unit, research and annexing takes: 2 hours at normal speed, 30 minutes at 4x
 const CAPT=1/3/SPEED; // hours to capture a city: 20 minutes at normal speed, 5 at 4x
-const AIRT=1/SPEED;   // hours a missile fired from an aircraft flies: 1 hour at normal speed, 15 minutes at 4x
+const AIRT=.25/SPEED; // hours a missile fired from an aircraft flies: 15 minutes at normal speed, just under 4 at 4x
 const TDAY=[0,1,2,3,4];
 const TERR=['Plains','Forest','Desert','Mountains','Arctic','Urban'];
 const TERRD=['Open ground: vehicles +10% attack.','Forest: infantry takes 25% less damage, vehicles −20% attack, movement −20%.','Desert: vehicles +10% attack, movement −10%.','Mountains: infantry takes 30% less damage, vehicles −25% attack, movement −40%.','Arctic: movement −30%.','City: infantry takes 30% less damage, vehicles −20% attack.'];
@@ -493,7 +493,7 @@ function newGame(pick,doc,diff){
    n.tech={u_mech:1,u_maa:1,u_frig:1,u_uav:1,u_asf:1,...({W:{u_sf:1},E:{u_afv:1},R:{u_arty:1}}[n.doc]||{})};
    {const has=new Set(S.armies.filter(a=>a.o===k).map(a=>provAt(a.x,a.y)));let i=0;for(const p of halfOf(mine,cap)){if(!has.has(p.i))add(k,p.x,p.y,GARR[i++%GARR.length]);if(p.port&&p!==port&&i%3===0&&laneSpot(...p.port).q.d<3)add(k,p.port[0],p.port[1],{corv:1})}}
   }else{const g=Math.max(2,Math.round(2+Math.sqrt(cap.pop/150)));add(k,cap.x,cap.y,{natg:g,minf:Math.floor(mine.length/4)});for(const p of halfOf(mine,cap).slice(1))add(k,p.x,p.y,{natg:2});n.money=0}});
- S.armies.forEach(a=>{a.px=a.x;a.py=a.y});rebuildWar();giveHomes();
+ S.m4=1;S.armies.forEach(a=>{a.px=a.x;a.py=a.y});rebuildWar();giveHomes();
  dirty=true;
 }
 function add(o,x,y,u){const a={id:S.nid++,o,x,y,px:x,py:y,u:{},dm:{},path:[]};for(const k in u)if(u[k])a.u[k]=u[k];S.armies.push(a);return a}
@@ -832,10 +832,12 @@ function setRel(a,b,r){if(r==='war'&&(spare(a,b)||ally(a,b)))return;S.rel[relKey
 // troops in each other's land go back to their own
 function goHome(a,b){S.armies.forEach(x=>{if(x.o!==a&&x.o!==b)return;const other=x.o===a?b:a;if(amode(x)==='land'){const p=provAt(x.x,x.y);if(p>=0&&S.prov[p].o===other){const h=nearestOwn(x.o,x.x,x.y);if(h>=0){x.x=x.px=MP[h].x;x.y=x.py=MP[h].y;x.path=[];delete x.dr}}}})}
 function nearestOwn(o,x,y){let b=-1,bd=1e9;S.prov.forEach((p,i)=>{if(p.o===o){const d=dist(MP[i].x,MP[i].y,x,y);if(d<bd){bd=d;b=i}}});return b}
-// hours a missile flies: 15 minutes to anywhere in range when an aircraft fires it, otherwise by distance and at least 15 minutes
+// hours a missile flies: AIRT to anywhere in range when an aircraft fires it, otherwise by distance and at least that long
 // how far a missile goes: the same from a truck, ship, plane or silo
 const rgOf=k=>MS[k].rg;
-const flyH=(k,d,air)=>air?AIRT:Math.max(1,d/MS[k].sp)/SPEED;
+const flyH=(k,d,air)=>air?AIRT:Math.max(1,d/MS[k].sp)/4/SPEED;
+// missiles fly 4 times as fast as they used to: the ones already in the air speed up too
+function quickMs(){if(S.m4)return;S.m4=1;for(const m of S.ms)m.dur/=4}
 // tg: the enemy group it is aimed at. The missile follows it for as long as the launching side can see it.
 function launch(o,src,k,x,y,by,tg){if(!hum(o)&&(provAt(x,y)>=0&&isOwn(S.prov[provAt(x,y)].o)||S.armies.some(b=>isOwn(b.o)&&(b.id===tg||dist(b.x,b.y,x,y)<=MS[k].r))))return'Not at the owner';{const p=provAt(x,y),b=tg&&byId(tg),f=b?b.o:p>=0?S.prov[p].o:-1;if(f>=0&&ally(o,f))return S.nat[f].name+' is your ally. Allies can not attack each other'}const from=by&&by.at,air=!!(by&&by.air);const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>rgOf(k))return'Target out of range';
  n.msl[k]--;const d=dist(sx,sy,x,y);S.ms.push({k,o,x0:from?from[0]:sx,y0:from?from[1]:sy,x1:x,y1:y,p:0,dur:flyH(k,d,air),...(tg?{tg}:{})});
@@ -1598,7 +1600,7 @@ const warHost={
   newGame(list,'',diff);S.started=1;S.t0=Date.now();for(const p of list)for(const k of people())if(S.hu[k].id===p.id&&p.own)S.hu[k].own=1;setCaps();
   POST=null;log('The world war begins. '+list.map(p=>p.n+' leads '+MAJ[p.a2][0]).join(', ')+'.');if(team&&people().length>1){const m=people(),t=newTeam(m[0],'United Players');t.m=m;log('All players fight together as one alliance.')}const s=S;this.open(s,L)},
  // P: the players as the database knows them now
- open(s,P){S=s;quiet=true;fx=[];sel=null;host.say=[];host.ring=[];me=null;rebuildWar();setCaps();this.own=-1;
+ open(s,P){S=s;quickMs();quiet=true;fx=[];sel=null;host.say=[];host.ring=[];me=null;rebuildWar();setCaps();this.own=-1;
   for(const k of people()){const u=S.hu[k],p=P.find(p=>p.id===u.id);if(p&&p.own)u.own=1;if(u.own&&this.own<0)this.own=k;if(!p)continue;u.n=p.n;u.seen=Math.max(u.seen||0,p.seen||0);if(p.gone&&!u.left){u.left=1;POST=null;log(u.n+' left the war. The computer leads '+S.nat[k].name+' now.')}u.ban=p.ban?1:0;u.ai=u.left||u.ban||warNow()-u.seen>AWAYH*3600000?1:0}
   POST=(kind,o,t,x)=>{if(kind==='l'&&o===ALL){S.log.unshift({h:S.h,t});if(S.log.length>80)S.log.pop();return}
    for(const k of o===ALL?people():[o]){const u=S.hu[k];if(!u)continue;if(kind==='l'){(u.lg=u.lg||[]).unshift({h:S.h,t});if(u.lg.length>80)u.lg.pop();continue}
@@ -2467,6 +2469,7 @@ function load(d){S=d;if(!S.eco){S.eco=1;S.prov.forEach((p,i)=>p.res=siteOf(i))}S
  if(!S.cap2){S.cap2=1;for(const a of S.armies)if(a.o===S.pl&&foot(a)&&!a.pat){const e=a.path.length?a.path[a.path.length-1]:[a.x,a.y],p=provAt(...e);if(canTake(a.o,p)&&hostile(a.o,S.prov[p].o)&&dist(...e,MP[p].x,MP[p].y)<=9)a.tk=p}}
  // wars from before the world ran this fast: missiles already up fly on at the new speed
  {const was=S.sp||(S.x2?2:1);if(was!==SPEED){for(const m of S.ms)if(m.dur>.25)m.dur=Math.max(.25,m.dur*was/SPEED);S.sp=SPEED}}
+ quickMs();
  NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;delete S.spd;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
 function loop(t){last=t;
  if(S&&S.started&&!S.over&&!hold){if(S.vw)netClock();else runClock()}
