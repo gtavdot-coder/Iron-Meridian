@@ -258,11 +258,13 @@ const FIND={recon:'s',spec:'s',oinf:'s',asf:'j',stf:'j',ojet:'j',awacs:'j',sam:'
 // Full strength up to this many units in one group; from there each further one counts half, then nothing, then the group gets weaker
 const PACK=[20,35,50],packed=n=>n<=PACK[0]?n:n<=PACK[1]?PACK[0]+(n-PACK[0])/2:Math.max(PACK[0],27.5-Math.max(0,n-PACK[2])*.1),packLv=n=>n<=PACK[0]?0:n<=PACK[1]?1:n<=PACK[2]?2:3;
 const OFFB=1.15,LVB=.15,DUG=.8;
-const JOB=.5; // hours that every build, unit and research takes
 const WIN=.7; // a war has no time limit: the first nation to own this share of the world wins it
-// How fast the world runs: movement, income and upkeep, morale, sieges and missiles.
-// Build and research time, attack rounds and aircraft missiles have real-time rules of their own.
+// How fast the world runs. Everything goes by it: movement, income and upkeep, morale, healing and missiles, and each timer
+// below is its length at normal speed divided by SPEED. At 4x: 20 minutes to capture a city becomes 5.
 const SPEED=4;
+const JOB=2/SPEED;    // hours that every build, unit, research and annexing takes: 2 hours at normal speed, 30 minutes at 4x
+const CAPT=1/3/SPEED; // hours to capture a city: 20 minutes at normal speed, 5 at 4x
+const AIRT=1/SPEED;   // hours a missile fired from an aircraft flies: 1 hour at normal speed, 15 minutes at 4x
 const TDAY=[0,1,2,3,4];
 const TERR=['Plains','Forest','Desert','Mountains','Arctic','Urban'];
 const TERRD=['Open ground: vehicles +10% attack.','Forest: infantry takes 25% less damage, vehicles −20% attack, movement −20%.','Desert: vehicles +10% attack, movement −10%.','Mountains: infantry takes 30% less damage, vehicles −25% attack, movement −40%.','Arctic: movement −30%.','City: infantry takes 30% less damage, vehicles −20% attack.'];
@@ -673,7 +675,7 @@ function setRel(a,b,r){S.rel[relKey(a,b)]=r;rebuildWar();S.rs=S.rs||{};S.rs[relK
  if(r==='peace')S.armies.forEach(x=>{if(x.o!==a&&x.o!==b)return;const other=x.o===a?b:a;if(amode(x)==='land'){const p=provAt(x.x,x.y);if(p>=0&&S.prov[p].o===other){const h=nearestOwn(x.o,x.x,x.y);if(h>=0){x.x=x.px=MP[h].x;x.y=x.py=MP[h].y;x.path=[];delete x.dr}}}})}
 function nearestOwn(o,x,y){let b=-1,bd=1e9;S.prov.forEach((p,i)=>{if(p.o===o){const d=dist(MP[i].x,MP[i].y,x,y);if(d<bd){bd=d;b=i}}});return b}
 // hours a missile flies: 15 minutes to anywhere in range when an aircraft fires it, otherwise by distance and at least 15 minutes
-const flyH=(k,d,air)=>air?.25:Math.max(1,d/MS[k].sp)/SPEED;
+const flyH=(k,d,air)=>air?AIRT:Math.max(1,d/MS[k].sp)/SPEED;
 // tg: the enemy group it is aimed at. The missile follows it for as long as the launching side can see it.
 function launch(o,src,k,x,y,by,tg){const from=by&&by.at,air=!!(by&&by.air);const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>m.rg)return'Target out of range';
  n.msl[k]--;const d=dist(sx,sy,x,y);S.ms.push({k,o,x0:from?from[0]:sx,y0:from?from[1]:sy,x1:x,y1:y,p:0,dur:flyH(k,d,air),...(tg?{tg}:{})});
@@ -725,7 +727,6 @@ function capture(i,o){const p=S.prov[i],old=p.o,n=S.nat;if(landLock(i)){p.sg=0;p
  if(o===S.pl){log('Captured '+MP[i].n+'.');snd('win')}else if(old===S.pl){log('Lost '+MP[i].n+' to '+n[o].name+'.');toast('Lost '+MP[i].n+'!');alertMe('lost','You lost '+MP[i].n+' to '+n[o].name)}
  if(!S.prov.some(q=>q.o===old)){n[old].alive=0;n[old].rs=[];S.armies=S.armies.filter(a=>a.o!==old);if(n[old].major){log(n[old].name+' has been defeated.');toast(n[old].name+' has fallen')}}
  setCaps()}
-function sgThr(i){const p=S.prov[i],P=MP[i];return 8+Math.min(20,P.pop/150)+(p.b.bunk||0)*12+(p.cap?20:0)}
 function health(a){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u){hp+=U[k].hp*hm*a.u[k];dm+=a.dm[k]||0}return hp?Math.max(0,1-dm/hp):1}
 function hurt(a,cls,d){if(a.o===S.pl&&AD().god)return;if(a.rt)d*=.5;// distribute damage d over units of class cls
  const boat=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0,ks=Object.keys(a.u).filter(k=>a.u[k]&&((boat&&U[k].c!=='heli'?'n':DK[U[k].c])===cls||a.dr&&cls==='j'));if(!ks.length)return;const tot=ks.reduce((s,k)=>s+a.u[k]*U[k].ec,0),hm=hpMul(a.o);
@@ -738,19 +739,19 @@ const goalN=()=>Math.ceil(S.prov.length*WIN),share=k=>{let c=0;for(const p of S.
 // ---------- capturing cities ----------
 // Ground troops at an enemy city take it once no enemy troops are left there. The player's only do so when told to: a.tk is the city a
 // group is out to capture, set by attacking a city or by its Capture button. They hunt down enemies close to it, then hold it until it falls.
-const pull=(i,o,att)=>(Math.min(12,att.reduce((s,a)=>s+(a.o===o?cnt(a):0),0))*.8+.5)*SPEED;
 const atCity=()=>{const m=new Map();for(const a of S.armies){if(a.path.length||a.dr||!foot(a))continue;const p=provAt(a.x,a.y);if(p<0||dist(a.x,a.y,MP[p].x,MP[p].y)>9)continue;const q=S.prov[p].o;if(!hostile(a.o,q)||a.o===S.pl&&a.tk!==p)continue;(m.get(p)||m.set(p,[]).get(p)).push(a)}return m};
 const guards=(i,o)=>S.armies.some(a=>a.o!==o&&hostile(a.o,o)&&dist(a.x,a.y,MP[i].x,MP[i].y)<=10&&amode(a)==='land'&&!a.dr);
 let PULL=new Map();// how fast each city is falling right now
-function siege(dt){const m=atCity();PULL=new Map();const go=(i)=>{const p=S.prov[i],att=m.get(i)||[];
+// p.sg is how many hours the city has been held; CAPT of them take it, whatever its size
+function siege(dt){const m=atCity();PULL=new Map();const go=(i)=>{const p=S.prov[i],att=m.get(i)||[];if(p.sg>CAPT)p.sg=0;
   // any attacker with no enemy troops of its own in the way can take the city; whoever is already at it goes on
   const free=landLock(i)||!att.length?[]:[...new Set(att.map(a=>a.o))].filter(o=>!guards(i,o));
-  if(free.length){const o=free.includes(p.sb)?p.sb:free[0];if(p.sb!==o){p.sg=0;p.sb=o;if(p.o===S.pl)alertMe('siege',S.nat[o].name+' is taking '+MP[i].n,'s'+i,3)}const v=pull(i,o,att);
-   if(!p.sg&&o===S.pl)toast('Capturing '+MP[i].n+': '+tl(sgThr(i)/v));PULL.set(i,v);p.sg+=v*dt;hurt(att.find(a=>a.o===o),'s',(2+(p.b.bunk||0)*3)*.5*SPEED*dt);if(p.sg>=sgThr(i)-1e-6)capture(i,o)}
-  else if(p.sg){p.sg=Math.max(0,p.sg-1.5*SPEED*dt);if(!p.sg)p.sb=-1}};
+  if(free.length){const o=free.includes(p.sb)?p.sb:free[0];if(p.sb!==o){p.sg=0;p.sb=o;if(p.o===S.pl)alertMe('siege',S.nat[o].name+' is taking '+MP[i].n,'s'+i,3)}
+   if(!p.sg&&o===S.pl)toast('Capturing '+MP[i].n+': '+tl(CAPT));PULL.set(i,1);p.sg+=dt;hurt(att.find(a=>a.o===o),'s',(2+(p.b.bunk||0)*3)*2*dt/CAPT);if(p.sg>=CAPT-1e-6)capture(i,o)}
+  else if(p.sg){p.sg=Math.max(0,p.sg-dt);if(!p.sg)p.sb=-1}};
  S.prov.forEach((p,i)=>{if(p.sg||m.has(i))go(i)});if(m.size)S.armies=S.armies.filter(a=>{if(!cnt(a))sunk(a);return cnt(a)>0})}
 // hours until city i falls, or 0 when nobody is taking it right now
-const fallsIn=i=>PULL.has(i)?Math.max(1/60,(sgThr(i)-S.prov[i].sg)/PULL.get(i)):0;
+const fallsIn=i=>PULL.has(i)?Math.max(1/60,CAPT-S.prov[i].sg):0;
 const canTake=(o,i)=>i>=0&&S.prov[i].o!==o&&attackable(o,S.prov[i].o);
 function takeCity(a,i){callOff(a);delete a.go;delete a.pat;delete a.tg;a.path=[];invade(a.o,S.prov[i].o);a.tk=i}
 function captureTick(){for(const a of S.armies){if(a.tk==null||a.brd||a.dr)continue;const i=a.tk;if(!canTake(a.o,i)||a.pat){delete a.tk;continue}if(a.tg||a.go||a.path.length)continue;const P=MP[i];
@@ -849,7 +850,7 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
  S.armies=S.armies.filter(a=>cnt(a)>0);
  if(sel&&sel.t==='a'&&!S.armies.some(a=>a.id===sel.id))sel=null;
  updVis()}
-const RND=5,LATE=RND*1.1/60;// minutes between rounds; what happened in the last one counts until the next
+const RND=Math.max(1,Math.round(20/SPEED)),LATE=RND*1.1/60;// minutes between rounds; what happened in the last one counts until the next
 const nowH=()=>S.h+(S.m||0)/60,byId=id=>S.armies.find(b=>b.id===id),
  // can a still hit b where they both are now? Not once one is dead, gone, out of reach or sight, back at base, or at peace
  canGoOn=(a,b)=>!!(a&&b&&cnt(a)&&cnt(b)&&!a.dr&&hostile(a.o,b.o)&&(amode(a)!=='air'||a.st==='pat')&&(amode(b)!=='air'||airborne(b))&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)&&canSpot(a.o,b));
@@ -1437,7 +1438,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   if(p.cap&&S.nat[p.o].major){glyph('star',x,y,V.z<2?13:17,'#ffd54a')}else{c.fillStyle='rgba(10,18,24,.85)';rr(x-6,y-6,12,12,3);c.fill();c.strokeStyle=p.cap?'#ffd54a':col(p.o);c.lineWidth=1.5;c.stroke();glyph('city',x,y,9,'#fff')}
   let dn=0;for(const t of onMap){const u=Math.abs(t.mx-q.x)*V.z,v=(t.my-q.y)*V.z;if(u<t.w*.75&&v<t.w/2+18&&v>-t.w/2-9)dn=Math.max(dn,v+t.w/2-3)}
   if(V.z>=3||(V.z>=1.5&&big)){c.font='600 11px Inter,sans-serif';const hw=(q.tw=q.tw||c.measureText(q.n).width)/2+2;if(!named.some(b=>Math.abs(b[0]-x)<b[2]+hw&&Math.abs(b[1]-y-dn)<13)){named.push([x,y+dn,hw]);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.7)';c.strokeText(q.n,x,y+14+dn);c.fillStyle='#fff';c.fillText(q.n,x,y+14+dn)}}
-  if(p.sg>0&&(p.sb===S.pl||seen(q.x,q.y))){c.fillStyle='rgba(0,0,0,.75)';c.fillRect(x-16,y-17,32,5);c.fillStyle=col(p.sb);c.fillRect(x-16,y-17,32*Math.min(1,p.sg/sgThr(i)),5);const h=fallsIn(i);if(h){const t=(p.sb===S.pl?'Captured in ':'Falls in ')+tl(h);c.font='700 11px Inter,sans-serif';const w2=c.measureText(t).width+10;c.fillStyle='rgba(6,12,16,.9)';rr(x-w2/2,y+dn+(V.z<2.2&&!big?9:22),w2,16,5);c.fill();c.fillStyle=p.sb===S.pl?'#7fe39b':'#ff8a7a';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+dn+(V.z<2.2&&!big?17.5:30.5))}}});
+  if(p.sg>0&&(p.sb===S.pl||seen(q.x,q.y))){c.fillStyle='rgba(0,0,0,.75)';c.fillRect(x-16,y-17,32,5);c.fillStyle=col(p.sb);c.fillRect(x-16,y-17,32*Math.min(1,p.sg/CAPT),5);const h=fallsIn(i);if(h){const t=(p.sb===S.pl?'Captured in ':'Falls in ')+tl(h);c.font='700 11px Inter,sans-serif';const w2=c.measureText(t).width+10;c.fillStyle='rgba(6,12,16,.9)';rr(x-w2/2,y+dn+(V.z<2.2&&!big?9:22),w2,16,5);c.fill();c.fillStyle=p.sb===S.pl?'#7fe39b':'#ff8a7a';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+dn+(V.z<2.2&&!big?17.5:30.5))}}});
  if(routesOn)for(const a of S.armies)if(a.pat&&a.o===S.pl&&amode(a)!=='air'){const q=a.pat,A=sc(q.ax,q.ay),B=sc(q.bx,q.by);c.strokeStyle='rgba(120,220,255,.75)';c.lineWidth=1.6;for(const e of[A,B]){c.beginPath();c.arc(e[0],e[1],7,0,7);c.stroke()}}
  if(sel&&sel.t==='p'){const q=MP[sel.i],[x,y]=sc(q.x,q.y);c.strokeStyle='#ffd54a';c.lineWidth=2.5;c.beginPath();c.arc(x,y,15+2*Math.sin(now/250),0,7);c.stroke()}
  const sa=sel&&sel.t==='a'?S.armies.find(a=>a.id===sel.id):null;
@@ -1532,7 +1533,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  let FP=null;if(cur&&m==='land'&&(!t||/go|atk/.test(t.t))&&overSea(u,x,y)){FP=ferryPlan(u,x,y);if(FP.er)return no(FP.er);path=[];txt=txt.slice(0,-1)+' by aircraft carrier from '+MP[FP.from].n+(AD().tp?'':' · arrives in '+about(FP.h))+'?'}
  if(cur&&!FP&&m!=='air'&&(!t||t.t!=='msl'&&t.t!=='drop'&&t.t!=='land')&&!AD().tp){path=routeFor(u,x,y,60000);if(!path)return no(m==='sea'?'Ships cannot reach that point':t&&t.t==='pat'&&overSea(u,x,y)?'Patrols cannot cross the sea':'No road there. A peace treaty may block the way');if(path.length){txt=txt.slice(0,-1)+' · arrives in '+about(travel(u,path))+'?'}}
  if(cur&&!AD().tp&&(!t||t.t!=='msl'&&t.t!=='rebase')){const h=t&&t.t==='drop'?dist(cur.x,cur.y,x,y)/DROPV:m==='air'?flyT(u,x,y):-1;if(h>=0)txt=txt.slice(0,-1)+' · arrives in '+about(h)+'?'}
- if(cur&&foot(u)&&p>=0&&canTake(S.pl,p)&&!foe&&(!t||/go|atk|drop/.test(t.t)))txt=txt.slice(0,-1)+', then '+about(sgThr(p)/pull(p,S.pl,[u]))+' to capture?';
+ if(cur&&foot(u)&&p>=0&&canTake(S.pl,p)&&!foe&&(!t||/go|atk|drop/.test(t.t)))txt=txt.slice(0,-1)+', then '+about(CAPT)+' to capture?';
  pend={wx,wy,x,y,txt,path,R,id:foe?foe.id:k&&t?k.id:0,a:cur?cur.id:0,tm:t};view=null;sheet(true);ban();return true}
 function confirmTap(){const q=pend;if(!q)return;const t=tapMode;pend=null;if(q.a&&!S.armies.some(a=>a.id===q.a)){setTap(null);sel=null;toast('Those units are gone');return}
  if(q.id&&!S.armies.some(a=>a.id===q.id)){ban();toast('That unit is gone');if(!t){view='sel';sheet(true)}return}
@@ -1613,7 +1614,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
   h+=`<div class="meter"><i style="width:${Math.round(p.mo??70)}%;background:${(p.mo??70)>60?'var(--ok)':(p.mo??70)>35?'var(--acc)':'var(--red)'}"></i></div><p class="tip">${TERRD[q.terr]}</p>`;
   if(own&&p.core!==me)h+=p.an===me?'<p class="tip">Annexed: makes 50% of its resources.</p>':p.ax?`<p class="tip">Being annexed · ${tl(p.ax)} left</p>`:`<p class="tip">Occupied: makes 25% of its resources. Annexed cities make 50%.</p><div class="acts"><button class="btn" data-a="annex:${i}" ${n.money>=annexCost(i)?'':'disabled'}>Annex for ${annexCost(i)} cash</button></div>`;
   const bl=own||seen(q.x,q.y)?BK.filter(k=>p.b[k]):[];if(bl.length)h+=`<div class="chips">${bl.map(k=>`<span>${ico(BIC[k])} ${BLD[k].n} <b>${p.b[k]}</b></span>`).join('')}</div>`;
-  const near=own||seen(q.x,q.y);if(p.sg>0&&near)h+=`<h4>UNDER SIEGE</h4><div class="tip">${S.nat[p.sb]?.name||''} is taking the city: ${Math.min(99,Math.floor(100*p.sg/sgThr(i)))}%${fallsIn(i)?` · <b>${tl(fallsIn(i))} left</b>`:' · stopped, enemy troops are in the way or the attackers left'}</div><div class="meter"><i style="width:${Math.min(100,100*p.sg/sgThr(i))}%;background:var(--red)"></i></div>`;
+  const near=own||seen(q.x,q.y);if(p.sg>0&&near)h+=`<h4>UNDER SIEGE</h4><div class="tip">${S.nat[p.sb]?.name||''} is taking the city: ${Math.min(99,Math.floor(100*p.sg/CAPT))}%${fallsIn(i)?` · <b>${tl(fallsIn(i))} left</b>`:' · stopped, enemy troops are in the way or the attackers left'}</div><div class="meter"><i style="width:${Math.min(100,100*p.sg/CAPT)}%;background:var(--red)"></i></div>`;
   if(!own&&!near)h+='<p class="tip">Too far away to see what is here. Move a unit close to scout it.</p>';
   if(!own)h+=`<p class="tip">${on.major?(rel(me,p.o)==='war'?'Attack this city with ground troops, or tap Capture once they are in it. They clear out enemies close by, then hold the city until it falls.':'You are at peace with '+on.name+'. Declare war to attack.'):'Minor nation — moving troops in starts an invasion, no declaration needed.'}</p>${on.major?'<div class="acts">'+relBtn(p.o)+'</div>':''}${canTake(me,i)&&S.armies.some(a=>a.o===me&&foot(a)&&!a.brd&&!a.dr&&a.tk!==i&&provAt(a.x,a.y)===i)?`<div class="acts"><button class="btn red" data-a="takec:${i}">Capture ${q.n}</button></div>`:''}`;
   if(own&&p.q.length)h+=queueH(i);
@@ -1688,7 +1689,7 @@ function forcesSheet(){const L=S.armies.filter(a=>a.o===S.pl);const g=m=>L.filte
  let h='';for(const[m,l]of[['land','ARMIES'],['air','AIR WINGS'],['sea','FLEETS']]){const A=g(m);if(A.length)h+=`<h4>${l}</h4><div class="lst">${A.map(armyRow).join('')}</div>`}
  return[`<span class="badge" style="background:var(--pan3)">${ico('forces')}</span><h3>Forces<span class="sub">${L.reduce((s,a)=>s+cnt(a),0)} units in ${L.length} groups</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h||'<p class="tip">No forces.</p>']}
 function mslSheet(){const n=S.nat[S.pl];
- let h=`<p class="tip">Missiles are mobilized in cities with Army Base 3 (ICBMs need a Missile Silo). Fire them from Mobile Missile Launchers, Destroyers, Cruisers, Ballistic Missile Subs, Heavy Bombers or silos. The missile leaves from where the unit is. Fired from an aircraft, it lands in 15 minutes.</p><div class="cards">${MK.map(k=>`<div class="card ${n.tech['m_'+k]?'':'lock'}"><span class="ib bn" style="background-color:${MS[k].nuke?'#7a3d0e':'var(--red)'}">${art('m_'+k)}</span><div class="row1"><b>${MS[k].n}</b></div><small>Stock <b style="color:var(--ink);font-size:15px">${n.msl[k]}</b> · range ${MS[k].rg>9000?'global':MS[k].rg} · blast ${MS[k].r}</small></div>`).join('')}</div>`;
+ let h=`<p class="tip">Missiles are mobilized in cities with Army Base 3 (ICBMs need a Missile Silo). Fire them from Mobile Missile Launchers, Destroyers, Cruisers, Ballistic Missile Subs, Heavy Bombers or silos. The missile leaves from where the unit is. Fired from an aircraft, it lands in ${Math.round(AIRT*60)} minutes.</p><div class="cards">${MK.map(k=>`<div class="card ${n.tech['m_'+k]?'':'lock'}"><span class="ib bn" style="background-color:${MS[k].nuke?'#7a3d0e':'var(--red)'}">${art('m_'+k)}</span><div class="row1"><b>${MS[k].n}</b></div><small>Stock <b style="color:var(--ink);font-size:15px">${n.msl[k]}</b> · range ${MS[k].rg>9000?'global':MS[k].rg} · blast ${MS[k].r}</small></div>`).join('')}</div>`;
  const up=S.ms.filter(m=>m.o===S.pl||seen(m.x1,m.y1));if(up.length)h+='<h4>IN FLIGHT</h4><div class="lst">'+up.map(m=>{const p=provAt(m.x1,m.y1);const b=m.o===S.pl&&m.tg&&S.armies.find(a=>a.id===m.tg);return`<div class="li"><div class="g"><b>${MS[m.k].n}</b><small class="${m.o===S.pl?'':'dn'}">${m.o===S.pl?'Yours':'From '+S.nat[m.o].name}${b?' · following '+S.nat[b.o].name+' '+gname(b):p>=0?' · to '+MP[p].n:' · to sea'}</small></div><b>${tl(mslLeft(m))}</b></div>`}).join('')+'</div>';
  for(const k of MK){const L=launchers(S.pl,k);if(!n.msl[k]||!L.length)continue;h+=`<h4>${MS[k].n.toUpperCase()} LAUNCHERS</h4><div class="lst">`+L.map(s=>`<div class="li"><div class="g">${s.n}<small>${nearCity(s.x,s.y)}</small></div><button class="btn red" data-a="fire2:${k}:${s.a||''}:${s.p??''}">Aim</button></div>`).join('')+'</div>'}
  return[`<span class="badge" style="background:var(--red)">${ico('missile')}</span><h3>Missiles<span class="sub">Strategic arsenal</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
@@ -1808,7 +1809,7 @@ const TUT=[
  {t:'Mobilize units',b:()=>'Open the Mobilize tab, pick a unit and tap Mobilize. Every unit, building and research takes 30 real minutes, and each city can have up to 20 of each unit. Your resources are at the top of the screen.',ok:()=>S.prov.some(p=>p.o===S.pl&&p.q.length)},
  {t:'Research',el:'#lmenu [data-v=res]',b:()=>'Research unlocks tanks, jets, ships and missiles. Tap Research and start one.',ok:()=>S.nat[S.pl].rs.length>0},
  {t:'Move an army',shut:1,b:()=>'Tap one of your units on the map, tap where it should go, then tap Confirm. Nothing moves until you confirm. Land units follow the roads.',ok:()=>S.armies.some(a=>a.o===S.pl&&(a.path.length||a.st==='out'))},
- {t:'Attack and capture',el:'#lmenu [data-v=dip]',shut:1,b:()=>'Smaller countries can be invaded right away. For a world power, first declare war in Diplomacy. Then select a unit, tap Attack and choose the target. Fights hit every 5 minutes. Once your ground troops are in a city, tap Capture: they clear out enemies nearby, then a timer shows when it is yours.'},
+ {t:'Attack and capture',el:'#lmenu [data-v=dip]',shut:1,b:()=>'Smaller countries can be invaded right away. For a world power, first declare war in Diplomacy. Then select a unit, tap Attack and choose the target. Fights hit every '+RND+' minutes. Once your ground troops are in a city, tap Capture: they clear out enemies nearby, then a timer shows when it is yours.'},
  {t:'Fight smart',b:()=>'Troops holding a city take less damage and heal there, so leave some in your cities before you go. In the open both sides hit each other every round. Groups over '+PACK[0]+' units get weaker for their size. If a fight goes badly, tap Retreat.'},
  {t:'Scouts and radar',b:()=>'A ? on the map is an army you see but do not know. Recon Vehicles, Special Forces and UAV drones show what is in it. Colored dots are radar echoes: yellow planes, green helicopters, blue ships. Planes circle an area when you tap Patrol.'},
  {t:'Money and the Market',el:'#lmenu [data-v=mkt]',b:()=>'Your cities make resources every hour, and units use some up. Short of something? Buy it in the Market. Captured cities make 25%. Open one and tap Annex to get 50%.'},
