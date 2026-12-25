@@ -66,11 +66,18 @@ grant select on public.leaderboard to authenticated;
 
 -- ---------- owner and admin panel ----------
 -- The FIRST account made becomes the owner. After that, new accounts are closed
--- until the owner opens them in the admin panel.
+-- until the owner opens them in the admin panel. A co-owner is added by hand:
+-- insert into public.game_owner select id from public.players where nickname = '...';
 create table if not exists public.game_owner (
-  one boolean primary key default true check (one),
-  player uuid not null references public.players(id) on delete cascade
+  player uuid primary key references public.players(id) on delete cascade
 );
+-- there can be more than one owner account (the first version of this table held only one)
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'game_owner' and column_name = 'one') then
+    alter table public.game_owner drop column one;
+    alter table public.game_owner add primary key (player);
+  end if;
+end $$;
 create table if not exists public.game_settings (
   one boolean primary key default true check (one),
   signups boolean not null default false
@@ -92,7 +99,7 @@ end $$;
 create or replace function public.first_player_owns() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.game_owner (player) values (new.id) on conflict do nothing;
+  if not exists (select 1 from public.game_owner) then insert into public.game_owner (player) values (new.id); end if;
   return new;
 end $$;
 drop trigger if exists gate_new_player on public.players;
@@ -238,6 +245,7 @@ create table if not exists public.wars (
   created_at timestamptz not null default now(),
   ended_at timestamptz
 );
+alter table public.wars add column if not exists team boolean not null default false; -- all players start as one alliance
 create table if not exists public.war_players (
   war uuid not null references public.wars(id) on delete cascade,
   player uuid not null references public.players(id) on delete cascade,
@@ -411,7 +419,7 @@ declare u uuid := public.net_me(); w uuid := public.net_in(u, game); r json; beg
   if w is null then return null; end if;
   update public.war_players set seen = now() where war = w and player = u;
   update public.social set seen = now() where player = u;
-  select json_build_object('id', g.id, 'code', g.code, 'diff', g.diff, 'status', g.status, 'host', g.host = u,
+  select json_build_object('id', g.id, 'code', g.code, 'diff', g.diff, 'team', g.team, 'status', g.status, 'host', g.host = u,
     'left', extract(epoch from g.start_at - now()),
     'players', (select json_agg(json_build_object('id', p.id, 'nick', p.nickname, 'a2', q.a2, 'doc', q.doc, 'host', p.id = g.host, 'me', p.id = u,
         'here', q.seen > now() - interval '20 seconds') order by q.joined)
@@ -461,6 +469,11 @@ create or replace function public.lobby_level(level int, game uuid default null)
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := public.net_me(); begin
   update public.wars set diff = level where host = u and status = 'lobby' and id = public.net_in(u, game);
+end $$;
+create or replace function public.lobby_team(together boolean, game uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := public.net_me(); begin
+  update public.wars set team = coalesce(together, false) where host = u and status = 'lobby' and id = public.net_in(u, game);
 end $$;
 create or replace function public.lobby_kick(who uuid, game uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -513,7 +526,7 @@ create or replace function public.admin_ban(who uuid, hours int) returns void
 language plpgsql security definer set search_path = '' as $$
 declare g uuid; begin
   if not public.is_owner() then raise exception 'Owner only' using errcode = '42501'; end if;
-  if exists (select 1 from public.game_owner where player = who) then raise exception 'That is you' using errcode = 'P0001'; end if;
+  if exists (select 1 from public.game_owner where player = who) then raise exception 'That is an owner' using errcode = 'P0001'; end if;
   if hours = 0 then delete from public.bans where player = who; return; end if;
   insert into public.bans (player, until) values (who, now() + hours * interval '1 hour') on conflict (player) do update set until = excluded.until, at = now();
   for g in select w.id from public.wars w join public.war_players p on p.war = w.id where p.player = who and w.status = 'lobby' loop perform public.net_out(who, g); end loop;
@@ -529,7 +542,7 @@ declare r json; mine boolean := true; begin
     if not mine then return json_build_object('wait_turn', true); end if;
   end if;
   if p is not null then update public.war_players set seen = now() where war = g and player = p and not gone; update public.social set seen = now() where player = p; end if;
-  select json_build_object('status', w.status, 'diff', w.diff, 'wait', extract(epoch from w.start_at - now()), 'ver', s.ver, 'data', case when s.ver is distinct from have then s.data end,
+  select json_build_object('status', w.status, 'diff', w.diff, 'team', w.team, 'wait', extract(epoch from w.start_at - now()), 'ver', s.ver, 'data', case when s.ver is distinct from have then s.data end,
     'players', (select json_agg(json_build_object('id', q.player, 'n', y.nickname, 'a2', q.a2, 'doc', q.doc, 'gone', q.gone, 'seen', extract(epoch from q.seen) * 1000,
         'own', exists (select 1 from public.game_owner o where o.player = q.player),
         'ban', exists (select 1 from public.bans b where b.player = q.player and (b.until is null or b.until > now()))) order by q.joined)

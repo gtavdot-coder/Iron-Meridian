@@ -32,7 +32,7 @@ async function getGame() {
 }
 
 // ---------- one call on one war ----------
-const HEAD = { victory: 'Victory', defeat: 'War over', missile: 'Missile incoming', lost: 'City lost', siege: 'City under siege', attacked: 'Under attack', war: 'War declared', peace: 'Peace offer', rival: 'Close to winning' };
+const HEAD = { victory: 'Victory', defeat: 'War over', missile: 'Missile incoming', lost: 'City lost', siege: 'City under siege', attacked: 'Under attack', war: 'War declared', peace: 'Peace offer', ally: 'Alliance', rival: 'Close to winning' };
 async function ring(L) {
   const by = {}; for (const [id, k, t] of L) (by[id] = by[id] || []).push([k, t]);
   const v = (await db('alert_private?select=vapid'))[0]?.vapid; if (!v) return;
@@ -64,7 +64,7 @@ async function once(war, who, order) {
     if (L.status === 'lobby') { if (L.wait == null || L.wait > 1 || !P.some((p) => !p.gone && !p.ban)) return { lobby: true } }
     else { const data = L.data ?? c.data; if (L.data) keep(war, was, data); s0 = await unpack(data) }
     // from here to the last stringify nothing may wait: every war shares one copy of the rules
-    if (s0) H.open(s0, P); else H.start(P.filter((p) => !p.gone && !p.ban), L.diff);
+    if (s0) H.open(s0, P); else H.start(P.filter((p) => !p.gone && !p.ban), L.diff, !!L.team);
     if (L.status === 'over' && !H.over()) { s0.over = 1; s0.win = -1 }
     const live = L.status !== 'over' && !H.over();
     if (s0 && live && !take && H.behind() > 0) { take = true; continue } // the war has to be played on, so it needs its turn
