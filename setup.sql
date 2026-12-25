@@ -1,4 +1,4 @@
--- Warhead Nation: database setup.
+-- Nations Decoded: database setup.
 -- Run this in a NEW Supabase project made just for this game, not in Crypto Rush's project.
 -- Supabase > SQL Editor > New query > paste everything > Run. It is safe to run twice.
 

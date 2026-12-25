@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Warhead Nation phone alerts: a Supabase Edge Function named "alerts" (JWT check off, it does its own).
+// Nations Decoded phone alerts: a Supabase Edge Function named "alerts" (JWT check off, it does its own).
 // While a player with alerts on is away, the database calls this every 10 minutes. It plays the war on with the
 // same rules as the game (read from the published page), keeps the result in the "away" table, and sends a push
 // message about anything important. The game picks that same result up when the player comes back.
@@ -47,7 +47,7 @@ export function playOn(G, S, owner, id) {
 const HEAD = { missile: 'Missile incoming', lost: 'City lost', siege: 'City under siege', attacked: 'Under attack', war: 'War declared', victory: 'Victory', defeat: 'War over' };
 export function wording(L) {
   const order = Object.keys(HEAD), s = L.slice().sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])), txt = [...new Set(s.map((x) => x[1]))];
-  return { title: HEAD[s[0][0]] || 'Warhead Nation', body: txt.slice(0, 3).join('\n') + (txt.length > 3 ? '\nand ' + (txt.length - 3) + ' more' : '') };
+  return { title: HEAD[s[0][0]] || 'Nations Decoded', body: txt.slice(0, 3).join('\n') + (txt.length > 3 ? '\nand ' + (txt.length - 3) + ' more' : '') };
 }
 
 // ---------- push messages (RFC 8291 and 8292) ----------
