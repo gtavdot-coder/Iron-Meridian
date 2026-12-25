@@ -8,6 +8,7 @@ To rebuild, copy this folder outside the repository, put Natural Earth's 10m cou
 `paint.py` holds the colours. The land is the Sentinel-2 satellite picture with haze and glare taken out, plus relief shading and depth-coloured sea.
 `names.py path/to/index.html` rewrites the names of seas, mountains, deserts, rivers, lakes and peaks; it needs Natural Earth's marine polygons, region polygons and elevation points as well.
 `sealanes.py` runs from the repository root and rewrites the lanes in `index.html`.
+Run `portlanes.mjs` after it: it adds a lane to every port that has none and joins crossing lanes. Ships can only sail on lanes.
 
 When the pictures change, raise `MAPV` in `index.html` and the same number in `sw.js`, so players get the new ones.
 
