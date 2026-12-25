@@ -354,7 +354,7 @@ function newGame(pick,doc,diff){
   const w=OILC.has(a2)?[.25,.15,.45,.05,.1]:ELC.has(a2)?[.3,.25,.1,.25,.1]:RARC.has(a2)?[.3,.2,.1,.05,.35]:[.38,.27,.15,.08,.12];
   let x=h;res=['sup','comp','fuel','elec','rare'][w.findIndex(v=>(x-=v)<0)]||'sup';
   return{o:p.c,core:p.c,res,b:{},q:[],bq:null,sg:0,sb:-1,dev:0,mo:75}});
- S={gid:Math.random().toString(36).slice(2)+Date.now().toString(36),v:3,h:0,m:0,pl:-1,diff,nat,prov,armies:[],ms:[],nid:1,rel:{},log:[],over:0,started:0,po:{},rdv:1,rds:1};
+ S={gid:Math.random().toString(36).slice(2)+Date.now().toString(36),v:3,h:0,m:0,pl:-1,diff,nat,prov,armies:[],ms:[],nid:1,rel:{},log:[],over:0,started:0,po:{},rdv:1,rds:1,air:1};
  const pi=nat.findIndex(n=>n.a2===pick);S.pl=pi;nat[pi].doc=doc;
  // setup nations
  nat.forEach((n,k)=>{const mine=MP.filter(p=>p.c===k);if(!mine.length){n.alive=0;return}
@@ -1583,6 +1583,9 @@ function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();
  // wars from before roads: put troops that are already moving onto them
  if(!S.rds){S.rds=1;S.armies.forEach(a=>{if(a.path.length&&!a.pat&&amode(a)==='sea'){const p=seaRoute(a.x,a.y,...a.path[a.path.length-1],15000);if(p)a.path=p}})}
  if(!S.rdv){S.rdv=1;S.armies.forEach(a=>{if(a.path.length&&!a.dr&&!a.pat&&amode(a)==='land'&&!heliOnly(a)){const p=landRoute(a.x,a.y,...a.path[a.path.length-1],a.o,15000);if(p)a.path=p}})}
+ // missiles launched before aircraft got their 15 minutes: the ones that did not start at a ground launcher, ship or silo
+ // came from a bomber. Their time counts from the launch, so any past 15 minutes land right away
+ if(!S.air){S.air=1;for(const m of S.ms){const L=launchers(m.o,m.k);if(m.dur<=.25||!L.some(q=>q.air)||L.some(q=>!q.air&&dist(q.x,q.y,m.x0,m.y0)<8))continue;m.p=Math.min(.999,m.p*m.dur/.25);m.dur=.25}}
  NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;delete S.spd;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
 function loop(t){last=t;
  if(S&&S.started&&!S.over&&!hold)runClock();
