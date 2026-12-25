@@ -1531,7 +1531,7 @@ const iconW=()=>onPhone()?Math.max(16,Math.min(34,13.5+V.z*2.2)):Math.max(16,Mat
 // the owner's color, dark enough for white numbers on it
 const PILL=new Map(),pillOf=k=>PILL.get(k)||PILL.set(k,(q=>{const m=Math.min(1,105/(q[0]*.3+q[1]*.59+q[2]*.11));return`rgb(${q.map(v=>Math.round(v*m))})`})(rgbOf(k))).get(k);
 function badge(x,y,a,on,s,hd){if(!known(a)){c.font=`700 ${Math.round(s*.95)}px Oswald,sans-serif`;c.lineJoin='round';c.lineWidth=7;c.strokeStyle='rgba(5,9,12,.6)';c.strokeText('?',x,y+s*.05);c.lineWidth=5;c.strokeStyle=on?'#ffd54a':col(a.o);c.strokeText('?',x,y+s*.05);c.lineJoin='miter';c.fillStyle='#fff';c.fillText('?',x,y+s*.05);return}const col0=col(a.o),k0=lead(a),fs=Math.max(9,Math.min(13,Math.round(s*.23)));
- if(ART)hd!=null?outlined(k0+'^',x,y,s*1.6,hd,0,on?'#ffd54a':col0,on):outlined(k0,x,y,s*1.2+8,0,a.path.length&&a.path[0][0]<a.x-.5,on?'#ffd54a':col0,on);
+ if(ART)hd!=null?outlined(k0+'^',x,y,s*1.6,hd,0,on?'#ffd54a':col0,on):outlined(k0,x,y,(s*1.2+8)*(amode(a)==='land'?1.17:1),0,a.path.length&&a.path[0][0]<a.x-.5,on?'#ffd54a':col0,on);
  else{
  c.fillStyle='rgba(0,0,0,.45)';rr(x-s/2+2,y-s/2+2,s,s,5);c.fill();
  const g=c.createLinearGradient(0,y-s/2,0,y+s/2);g.addColorStop(0,col0);g.addColorStop(1,'rgba(0,0,0,.35)');
