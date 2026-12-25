@@ -4,10 +4,11 @@
 Province outlines (`shapes`), the list of sharp squares (`tiles`), sea lanes and opened straits are in the map data in `index.html`.
 
 To rebuild, copy this folder outside the repository, put Natural Earth's 10m countries, rivers and lakes GeoJSON files beside it, and run in order:
-`dl.py ter`, `dl.py cov`, `step1.py`, `labels.py`, `shapes.py`, `tiles.py`. Change the paths at the top of the files to match your folders.
-`paint.py` holds the colours, and also needs a small satellite picture of the world for broad colour (`tex.jpg`; the one in use is in the history of `index.html`).
+`dl.py ter`, `dl.py cov`, `s2dl.py` (lists the pictures), `s2dl.py 0` to `s2dl.py 3` (about 6 minutes side by side), `step1.py`, `step2.py`, `labels.py`, `shapes.py`, `tiles.py`. Change the paths at the top of the files to match your folders.
+`paint.py` holds the colours. The land is the Sentinel-2 satellite picture with haze and glare taken out, plus relief shading and depth-coloured sea.
+`names.py path/to/index.html` rewrites the names of seas, mountains, deserts, rivers, lakes and peaks; it needs Natural Earth's marine polygons, region polygons and elevation points as well.
 `sealanes.py` runs from the repository root and rewrites the lanes in `index.html`.
 
 When the pictures change, raise `MAPV` in `index.html` and the same number in `sw.js`, so players get the new ones.
 
-Sources: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (CC BY 4.0); Terrain Tiles on AWS (USGS, NOAA and others); Natural Earth.
+Sources: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (CC BY 4.0), land cover and Sentinel-2 yearly composite; Terrain Tiles on AWS (USGS, NOAA and others); Natural Earth.
