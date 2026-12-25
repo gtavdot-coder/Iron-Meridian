@@ -517,7 +517,17 @@ function warp(a,x,y){const m=amode(a),p=provAt(x,y);if(m==='air'){a.st='pat';a.t
  a.x=a.px=x;a.y=a.py=y;if(p>=0)invade(a.o,S.prov[p].o);updVis();return true}
 // the owner's missiles in the air land at once
 function strikeNow(){const up=S.ms.filter(m=>m.o===S.pl);if(!up.length)return;S.ms=S.ms.filter(m=>m.o!==S.pl);up.forEach(impact)}
-function warpNow(){strikeNow();S.armies.forEach(a=>{if(a.o!==S.pl||a.pat)return;if(a.dr){a.x=a.px=a.dr.x;a.y=a.py=a.dr.y}else if(a.path.length)warp(a,...a.path[a.path.length-1]);else if(a.st==='out')warp(a,a.tx,a.ty);else if(a.st==='back'&&validBase(a)){[a.x,a.y]=basePos(a);a.px=a.x;a.py=a.y;a.st='base';a.rf=0}})}
+function warpNow(){strikeNow();settle()}
+// puts every group of the owner that is on its way straight where it is going: moves, attacks, flights out and back, and drops.
+// A ground patrol still walks between its two points, because that is what a patrol does.
+function settle(){for(const a of[...S.armies]){if(a.o!==S.pl)continue;const air=amode(a)==='air';
+ if(a.dr)touchDown(a);
+ else if(air&&a.st==='out'){if(a.pat){a.x=a.px=a.tx;a.y=a.py=a.ty;a.st='pat';a.pt=PSTAY}else warp(a,a.tx,a.ty)}
+ else if(air&&a.st==='back'&&validBase(a)){[a.x,a.y]=basePos(a);a.px=a.x;a.py=a.y;a.st='base';a.rf=a.pat?PFUEL:0}
+ else if(!air&&!a.pat&&a.path.length){const L=a.path[a.path.length-1];if(!warp(a,...L))a.path=[]}}}
+// paratroopers reach the ground
+function touchDown(a){const{x,y}=a.dr;a.x=a.px=x;a.y=a.py=y;delete a.dr;const p=provAt(x,y);if(p>=0&&blocked(a.o,S.prov[p].o)){const h=nearestOwn(a.o,x,y);if(h>=0){a.x=a.px=MP[h].x;a.y=a.py=MP[h].y}}
+ else if(p>=0){invade(a.o,S.prov[p].o);if(a.o===S.pl)toast('Airborne troops landed at '+MP[p].n);else if(S.prov[p].o===S.pl)toast('Enemy paratroopers landed at '+MP[p].n+'!')}}
 function order(a,x,y,silent){if(AD().tp&&a.o===S.pl&&!a.dr)return warp(a,x,y);if(a.dr){if(!silent)toast('Airborne troops are in the air');return false}const m=amode(a),dp=provAt(x,y),inv=()=>{if(dp>=0)invade(a.o,S.prov[dp].o)};
  if(m==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a)){if(!silent)toast('Out of range ('+Math.round(opRange(a))+')');return false}a.st='out';a.tx=x;a.ty=y;a.pt=0;inv();return true}
  const p=routeFor(a,x,y,silent?15000:60000);if(!p){if(!silent)toast(m==='sea'?'Ships cannot reach that point':'No route — a peace treaty blocks the way');return false}
@@ -603,7 +613,7 @@ function patGo(a,x,y){const m=amode(a),dp=provAt(x,y);if(m==='land'&&dp>=0&&bloc
  if(m==='land'){const t=trespass(a,p);if(t)return'That route crosses '+t+'. Patrols stay out of nations you are not at war with'}a.path=p;return''}
 function patFoe(a,ok){let best=null,bd=1e9;for(const b of S.armies){if(!hostile(a.o,b.o)||!VIS.has(b.id)||!cnt(b)||amode(b)==='air'&&!airborne(b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d<bd&&ok(b,d)&&canHit(a,b)){bd=d;best=b}}return best}
 function setPatrol(a,x,y){delete a.tg;if(amode(a)==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a))return'Out of range ('+Math.round(opRange(a))+')';a.pat={x,y};a.rf=0;a.st='out';a.tx=x;a.ty=y;a.pt=0;return''}
- if(dist(a.x,a.y,x,y)<4)return'Pick a spot further away';const e=patGo(a,x,y);if(e)return e;const L=a.path[a.path.length-1];a.pat={ax:a.x,ay:a.y,bx:L[0],by:L[1],leg:1};return''}
+ if(dist(a.x,a.y,x,y)<4)return'Pick a spot further away';const e=patGo(a,x,y);if(e)return e;const L=a.path[a.path.length-1];a.pat={ax:a.x,ay:a.y,bx:L[0],by:L[1],leg:1};if(AD().tp&&a.o===S.pl){a.x=a.px=L[0];a.y=a.py=L[1];a.path=[]}return''}
 function endPatrol(a,why){const air=amode(a)==='air';delete a.pat;a.ch=a.pw=0;if(air){if(a.st!=='base')a.st='back'}else a.path=[];if(why)toast('Patrol ended: '+why)}
 function patrolTick(){for(const a of S.armies){const p=a.pat;if(!p||a.dr||amode(a)==='air')continue;const sea=amode(a)==='sea';
   a.pw=0;if(S.nat[a.o].fuel<=0&&needsFuel(a)){a.path=[];a.pw=1;continue}
@@ -659,8 +669,7 @@ function moveStep(dt){const DV=DROPV*dt;
  // movement, dt is a part of an hour
  S.armies.forEach(a=>{a.px=a.x;a.py=a.y;const m=amode(a);
   if(a.dr){const{x,y}=a.dr,d=dist(a.x,a.y,x,y);if(d>DV){a.x+=(x-a.x)/d*DV;a.y+=(y-a.y)/d*DV;return}
-   a.x=x;a.y=y;delete a.dr;const p=provAt(x,y);if(p>=0&&blocked(a.o,S.prov[p].o)){const h=nearestOwn(a.o,x,y);if(h>=0){a.x=a.px=MP[h].x;a.y=a.py=MP[h].y}}
-   else if(p>=0){invade(a.o,S.prov[p].o);if(a.o===S.pl)toast('Airborne troops landed at '+MP[p].n);else if(S.prov[p].o===S.pl)toast('Enemy paratroopers landed at '+MP[p].n+'!')}return}
+   touchDown(a);return}
   if(m==='air'){if(!validBase(a)){if(!rebase(a,a.o)){a.dead=1;if(a.o===S.pl)toast('Aircraft lost: no base in range');return}}
    const s=spd(a)*dt;if(a.st==='base'){[a.x,a.y]=basePos(a);
     if(a.rf>0)a.rf-=dt;if(a.pat&&!(a.rf>0)&&S.nat[a.o].fuel>0){if(dist(a.x,a.y,a.pat.x,a.pat.y)>opRange(a))endPatrol(a,'out of range of the new base');else{a.st='out';a.tx=a.pat.x;a.ty=a.pat.y}}}
@@ -746,7 +755,7 @@ function attack(a,b){if(b.o===a.o){toast('Those are your own units');return fals
  if(!canHit(a,b)){toast('These units cannot hit that target');return false}
  const near=amode(a)!=='air'&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)*.94;if(near){a.path=[];delete a.pat;a.ch=a.pw=0}else if(!orderTo(a,b.x,b.y,true))return false;
  invade(a.o,b.o);a.tg=b.id;if(!AD().tp||near)chase(a);toast('Attacking '+S.nat[b.o].name+(near?'. First hit in '+nextRound():''));return true}
-function minute(){S.m=(S.m||0)+1;moveStep(1/60);flyMissiles(1/60);chaseTick();jobs(1/60);instNow();if(!quiet)updVis();if(S.m%RND===0){patrolTick();fightStep(RND/60)}if(S.m>=60){S.m=0;hourly()}}
+function minute(){S.m=(S.m||0)+1;moveStep(1/60);flyMissiles(1/60);chaseTick();if(AD().tp)settle();jobs(1/60);instNow();if(!quiet)updVis();if(S.m%RND===0){patrolTick();fightStep(RND/60)}if(S.m>=60){S.m=0;hourly()}}
 function tick(){for(let i=0;i<60&&!S.over;i++)minute()}
 // ---------- sound ----------
 // Every sound is made in the browser, so there is nothing to download. On or off is kept on the device.
@@ -1006,7 +1015,7 @@ let admT=-1,admTab='res',admN=1,admCat='Land',admInfo=null;
 const isOwner=()=>!!(me&&me.owner),AD=()=>S&&S.ad||{};
 async function ownerCheck(){const u=me;try{const{data,error}=await sb.rpc('is_owner');if(u)u.owner=!error&&data===true}catch(e){}}
 async function loadAdmin(){admInfo=null;try{const{data,error}=await sb.rpc('admin_info');admInfo=error?{err:1}:data}catch(e){admInfo={err:1}}if(view==='adm')sheet(true)}
-const SW=[['lock','Protect my land','No AI nation can take any land you own, including land you conquer'],['god','No damage','Your units take no damage'],['inst','Instant build','Your units, missiles, buildings and research finish right away'],['tp','Instant move','Your units jump straight to where you send them, at any distance, and your missiles hit right away'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders']];
+const SW=[['lock','Protect my land','No AI nation can take any land you own, including land you conquer'],['god','No damage','Your units take no damage'],['inst','Instant build','Your units, missiles, buildings and research finish right away'],['tp','Instant move','Your units jump straight to where you send them, on patrol, back to base and after a target that moves. Your missiles hit right away'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders']];
 function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Close">×</button>',H=t=>`<span class="badge" style="background:var(--acc);color:#1b1205">${ico('shield')}</span><h3>Admin<span class="sub">${t}</span></h3>${X}`;
  if(!isOwner())return[H('Owner only'),'<p class="tip">Only the owner can use this.</p>'];
  const n=S.nat[S.pl],B=(l,c,k='alt',d='')=>`<button class="btn ${k}" data-a="ad:${c}" ${d}>${l}</button>`;if(admT<0||!S.prov[admT])admT=capOf(S.pl);const T=S.prov[admT],P=MP[admT],own=T&&T.o===S.pl;
@@ -1644,7 +1653,7 @@ function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();
  NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;delete S.spd;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
 function loop(t){last=t;
  if(S&&S.started&&!S.over&&!hold)runClock();
- if(S&&(t<busyTill||fx.length||t-lastDraw>(orbiting?32:66))){lastDraw=t;draw()}if(t-lastUi>400){ui();lastUi=t}requestAnimationFrame(loop)}
+ if(S&&(t<busyTill||fx.length||t-lastDraw>(orbiting?32:66))){lastDraw=t;draw()}if(t-lastUi>400){if(S&&S.started&&!S.over&&!quiet&&AD().tp)settle();ui();lastUi=t}requestAnimationFrame(loop)}
 async function boot(hd){
  try{initMap(JSON.parse($('mapd').textContent))}catch(e){$('load').textContent='The map could not be read. Download the game file again.';return}
  wireUI();TEX=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='map/world.webp'+MAPV});$('load').remove();initOnline();
