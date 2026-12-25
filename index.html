@@ -1490,6 +1490,7 @@ function layout(now){const seenNow=new Set(),L=[],cells=new Map();STK=new Map();
 // how wide a unit icon is on the screen at this zoom
 const COARSE=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,onPhone=()=>COARSE&&Math.min(innerWidth,innerHeight)<700;
 // icon size on the map: small from far away, and growing with every step closer; a phone's stop a little earlier, so they don't fill its screen
+const ZMAX=18; // closest zoom
 const iconW=()=>onPhone()?Math.max(16,Math.min(34,13.5+V.z*2.2)):Math.max(16,Math.min(36,13+V.z*2.5));
 function badge(x,y,a,on,s,hd){if(!known(a)){c.fillStyle='rgba(0,0,0,.4)';rr(x-s/2+1,y-s/2+2,s,s,4);c.fill();c.fillStyle=col(a.o);rr(x-s/2,y-s/2,s,s,4);c.fill();c.fillStyle='rgba(10,16,20,.55)';c.fill();c.lineWidth=on?2.5:1.2;c.strokeStyle=on?'#ffd54a':col(a.o);c.stroke();c.font=`700 ${Math.round(s*.72)}px Oswald,sans-serif`;c.fillStyle='#fff';c.fillText('?',x,y+s*.05);return}const col0=col(a.o),k0=lead(a),fs=Math.max(9,Math.min(13,Math.round(s*.23)));
  if(ART&&hd!=null){c.globalAlpha=.5;c.fillStyle=col0;c.beginPath();c.arc(x,y,s*.58,0,7);c.fill();c.globalAlpha=1;c.lineWidth=on?2.5:1.5;c.strokeStyle=on?'#ffd54a':col0;c.stroke();sprite(k0+'^',x+1,y+2,s*1.6,hd);sprite(k0+'^',x,y,s*1.6,hd)}
@@ -1640,7 +1641,7 @@ function mslCard(m,X,Y,t){const e=$('mslc'),p=provAt(m.x1,m.y1),b=m.tg&&VIS.has(
 const WAY=['east','southeast','south','southwest','west','northwest','north','northeast'];
 // zoomed all the way out the map still reaches from side to side
 function minZ(){return cv.clientWidth/W}
-function clampV(){const w=cv.clientWidth,h=cv.clientHeight;V.z=Math.max(minZ(),Math.min(10,V.z));const vw=w/V.z,vh=h/V.z;
+function clampV(){const w=cv.clientWidth,h=cv.clientHeight;V.z=Math.max(minZ(),Math.min(ZMAX,V.z));const vw=w/V.z,vh=h/V.z;
  V.x=vw>=W?(W-vw)/2:Math.max(0,Math.min(W-vw,V.x));V.y=vh>=H?(H-vh)/2:Math.max(docked()?-60/V.z:-vh*.25,Math.min(H-vh+(docked()?(DOCK+8)/V.z:vh*.25),V.y))}
 function centerOn(x,y,z){wake(400);V.z=z;V.x=x-cv.clientWidth/2/z;V.y=y-(DOCK?(cv.clientHeight-DOCK+50)*.5:cv.clientHeight*.42)/z;clampV()}
 function fit(){V.z=minZ();V.x=0;V.y=Math.max(0,(H-cv.clientHeight/V.z)*.4);clampV()}
@@ -1653,13 +1654,13 @@ let two=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&(
  else if(pts.size===2){const[a,b]=[...pts.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;two={t:performance.now(),p:new Map(pts),fresh:!moved};pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:V.z,wx:V.x+mx/V.z,wy:V.y+my/V.z};moved=true}else two=null});
 cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
  if(two&&two.fresh){if([...pts].every(([i,q])=>{const o=two.p.get(i);return o&&Math.hypot(q.x-o.x,q.y-o.y)<14}))return;two=null}
- if(pinch&&pts.size>=2){const[a,b]=[...pts.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;V.z=Math.max(minZ(),Math.min(10,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));V.x=pinch.wx-mx/V.z;V.y=pinch.wy-my/V.z}
+ if(pinch&&pts.size>=2){const[a,b]=[...pts.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;V.z=Math.max(minZ(),Math.min(ZMAX,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));V.x=pinch.wx-mx/V.z;V.y=pinch.wy-my/V.z}
  else if(drag){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;if(Math.hypot(dx,dy)>7)moved=true;if(moved){V.x=drag.vx-dx/V.z;V.y=drag.vy-dy/V.z}}});
 cv.addEventListener('pointerup',e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(two&&two.fresh&&performance.now()-two.t<450&&!pts.size){two=null;drag=pinch=null;cancelAll();return}
  if(!pts.size){if(!moved&&drag)tap(e.offsetX,e.offsetY);drag=null;pinch=null}
  else if(pts.size===1){pinch=null;const p=[...pts.values()][0];drag={x:p.x,y:p.y,vx:V.x,vy:V.y};moved=true}});
 cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(!pts.size){drag=null;pinch=null}});
-cv.addEventListener('wheel',e=>{e.preventDefault();const wx=V.x+e.offsetX/V.z,wy=V.y+e.offsetY/V.z;V.z=Math.max(minZ(),Math.min(10,V.z*(e.deltaY<0?1.2:1/1.2)));V.x=wx-e.offsetX/V.z;V.y=wy-e.offsetY/V.z},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const wx=V.x+e.offsetX/V.z,wy=V.y+e.offsetY/V.z;V.z=Math.max(minZ(),Math.min(ZMAX,V.z*(e.deltaY<0?1.2:1/1.2)));V.x=wx-e.offsetX/V.z;V.y=wy-e.offsetY/V.z},{passive:false});
 // A tap on the map never gives an order by itself. It marks the spot (pend) and asks; the order goes out on Confirm.
 let pend=null,forced;
 function ban(){const b=$('banner');b.classList.toggle('hide',!tapMode&&!pend);b.classList.toggle('ask',!!pend);$('banok').classList.toggle('hide',!pend);$('bantx').textContent=pend?pend.txt:tapMode?tapMode.txt:'';wake(400)}
@@ -2006,7 +2007,7 @@ for(const el of[cv,$('sheet'),$('banner')])el.addEventListener('contextmenu',e=>
 // keyboard: arrows or WASD move, + and - zoom, Esc closes, P patrols
 addEventListener('keydown',e=>{if(!S||!S.started||S.over||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;const k=e.key.toLowerCase(),d=90/V.z;
  const mv={arrowleft:[-d,0],a:[-d,0],arrowright:[d,0],d:[d,0],arrowup:[0,-d],w:[0,-d],arrowdown:[0,d],s:[0,d]}[k];if(mv){V.x+=mv[0];V.y+=mv[1];clampV();e.preventDefault();return}
- if(k==='+'||k==='='||k==='-'){const cx=V.x+cv.clientWidth/2/V.z,cy=V.y+cv.clientHeight/2/V.z;V.z=Math.max(minZ(),Math.min(10,V.z*(k==='-'?1/1.25:1.25)));V.x=cx-cv.clientWidth/2/V.z;V.y=cy-cv.clientHeight/2/V.z;clampV()}
+ if(k==='+'||k==='='||k==='-'){const cx=V.x+cv.clientWidth/2/V.z,cy=V.y+cv.clientHeight/2/V.z;V.z=Math.max(minZ(),Math.min(ZMAX,V.z*(k==='-'?1/1.25:1.25)));V.x=cx-cv.clientWidth/2/V.z;V.y=cy-cv.clientHeight/2/V.z;clampV()}
  else if(k==='escape'){cancelAll()}
  else if(k==='enter'&&pend){confirmTap();e.preventDefault()}
  else if(k==='p'){const b=document.querySelector('#sbody [data-a=pat]');if(b)b.click()}});
