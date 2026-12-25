@@ -98,7 +98,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 .card .row1 b{font-size:14px;line-height:1.15}
 .ib{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;background:#2d4458;color:#fff;flex:none;border:2px solid #0008}
 .ib svg.i{width:22px;height:22px}
-.ua{display:block;height:100%;aspect-ratio:4/3;background:url(units.webp?v=2) 0 0/800% 800% no-repeat;margin:auto;filter:drop-shadow(0 2px 2px #0007)}.ib:has(.ua),.badge:has(.ua){width:56px!important;height:42px!important;box-shadow:inset 0 0 0 99px #0002,inset 0 14px 16px #ffffff1f;overflow:hidden}
+.ua{display:block;height:100%;aspect-ratio:4/3;background:url(units.webp?v=2) 0 0/800% 800% no-repeat;margin:auto;filter:drop-shadow(0 2px 2px #0007)}.ib:has(.ua),.badge:has(.ua){width:56px!important;height:42px!important;overflow:visible;background:none!important;border-color:transparent;box-shadow:none}
 .ib.bn:has(.ua){width:100%!important;height:104px!important;background-image:linear-gradient(#ffffff22,#0006)}.ib.bn:not(:has(.ua)){width:34px}
 .card small{color:var(--mut);font-size:12px;line-height:1.3}
 .card.lock{opacity:.5}
@@ -1395,6 +1395,15 @@ const SPR=new Map();
 function sprite(k,x,y,w,rot,flip){const W2=Math.ceil(w*Math.min(2,devicePixelRatio||1)/32)*32,key=k+W2;let q=SPR.get(key);
  if(!q){if(SPR.size>400)SPR.clear();const i=ARO[k];q=document.createElement('canvas');q.width=W2;q.height=W2*.75;const g=q.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(ART,i%8*256,(i>>3)*192,256,192,0,0,W2,W2*.75);SPR.set(key,q)}
  c.save();c.translate(x,y);if(rot)c.rotate(rot);if(flip)c.scale(-1,1);c.drawImage(q,-w/2,-w*.375,w,w*.75);c.restore()}
+// a unit without a tile behind it: the picture with a line around its shape in color cl (whose it is), and a dark edge outside that
+const OSP=new Map();
+function outlined(k,x,y,w,rot,flip,cl,on){const D=Math.min(2,devicePixelRatio||1),W2=Math.ceil(w*D/16)*16,key=k+W2+cl+(on?'!':''),R=(on?2.4:w<34?1.4:1.8)*D,P=Math.ceil(R+2*D);let q=OSP.get(key);
+ if(!q){if(OSP.size>600)OSP.clear();const i=ARO[k],h=W2*.75,mk=()=>{const e=document.createElement('canvas');e.width=W2+P*2;e.height=h+P*2;return e},pic=mk(),g0=pic.getContext('2d');g0.imageSmoothingQuality='high';if(w<40)g0.filter='brightness(1.18)';g0.drawImage(ART,i%8*256,(i>>3)*192,256,192,P,P,W2,h);
+  // the shape without its soft shadow
+  const mask=mk(),gm=mask.getContext('2d'),px=g0.getImageData(0,0,mask.width,mask.height);for(let j=3;j<px.data.length;j+=4)px.data[j]=Math.max(0,Math.min(255,(px.data[j]-120)*3));gm.putImageData(px,0,0);
+  const tint=t=>{const e=mk(),g=e.getContext('2d');g.drawImage(mask,0,0);g.globalCompositeOperation='source-in';g.fillStyle=t;g.fillRect(0,0,e.width,e.height);return e},A=tint(cl),B=tint('#05090c');q=mk();const g=q.getContext('2d'),ring=(m,d,n)=>{for(let j=0;j<n;j++)g.drawImage(m,Math.cos(j/n*6.2832)*d,Math.sin(j/n*6.2832)*d)};
+  g.globalAlpha=.55;ring(B,R+D*.9,12);g.globalAlpha=1;ring(A,R,16);g.drawImage(pic,0,0);OSP.set(key,q)}
+ const u=w/W2;c.save();c.translate(x,y);if(rot)c.rotate(rot);if(flip)c.scale(-1,1);c.drawImage(q,-q.width*u/2,-q.height*u/2,q.width*u,q.height*u);c.restore()}
 let rgbC=null;const calm=([a,b,q])=>{const g=a*.35+b*.45+q*.2;return[a,b,q].map(v=>Math.round(v*.72+g*.28))};function rgbOf(s){rgbC=rgbC||document.createElement('canvas').getContext('2d');rgbC.fillStyle=s;const h=rgbC.fillStyle;if(h[0]==='#')return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return h.match(/\d+/g).slice(0,3).map(Number)}
 // ---------- the drawn map ----------
 // Province outlines: each line between two provinces, or a province and the sea, is stored once as [right side, left side, points].
@@ -1519,21 +1528,22 @@ const COARSE=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matc
 // icon size on the map: small from far away, and growing with every step closer; a phone's stop a little earlier, so they don't fill its screen
 const ZMAX=18; // closest zoom
 const iconW=()=>onPhone()?Math.max(16,Math.min(34,13.5+V.z*2.2)):Math.max(16,Math.min(36,13+V.z*2.5));
-function badge(x,y,a,on,s,hd){if(!known(a)){c.fillStyle='rgba(0,0,0,.4)';rr(x-s/2+1,y-s/2+2,s,s,4);c.fill();c.fillStyle=col(a.o);rr(x-s/2,y-s/2,s,s,4);c.fill();c.fillStyle='rgba(10,16,20,.55)';c.fill();c.lineWidth=on?2.5:1.2;c.strokeStyle=on?'#ffd54a':col(a.o);c.stroke();c.font=`700 ${Math.round(s*.72)}px Oswald,sans-serif`;c.fillStyle='#fff';c.fillText('?',x,y+s*.05);return}const col0=col(a.o),k0=lead(a),fs=Math.max(9,Math.min(13,Math.round(s*.23)));
- if(ART&&hd!=null){c.globalAlpha=.5;c.fillStyle=col0;c.beginPath();c.arc(x,y,s*.58,0,7);c.fill();c.globalAlpha=1;c.lineWidth=on?2.5:1.5;c.strokeStyle=on?'#ffd54a':col0;c.stroke();sprite(k0+'^',x+1,y+2,s*1.6,hd);sprite(k0+'^',x,y,s*1.6,hd)}
- else if(ART){c.fillStyle='rgba(0,0,0,.4)';rr(x-s/2+1,y-s/2+2,s,s,4);c.fill();const g=c.createLinearGradient(0,y-s/2,0,y+s/2);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(.5,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,.4)');c.fillStyle=col0;rr(x-s/2,y-s/2,s,s,4);c.fill();c.fillStyle=g;c.fill();c.lineWidth=on?2.5:1.2;c.strokeStyle=on?'#ffd54a':'rgba(0,0,0,.8)';c.stroke();sprite(k0,x,y-1,s*1.24,0,a.path.length&&a.path[0][0]<a.x-.5)}
+// the owner's color, dark enough for white numbers on it
+const PILL=new Map(),pillOf=k=>PILL.get(k)||PILL.set(k,(q=>{const m=Math.min(1,105/(q[0]*.3+q[1]*.59+q[2]*.11));return`rgb(${q.map(v=>Math.round(v*m))})`})(rgbOf(k))).get(k);
+function badge(x,y,a,on,s,hd){if(!known(a)){c.font=`700 ${Math.round(s*.95)}px Oswald,sans-serif`;c.lineJoin='round';c.lineWidth=7;c.strokeStyle='rgba(5,9,12,.6)';c.strokeText('?',x,y+s*.05);c.lineWidth=5;c.strokeStyle=on?'#ffd54a':col(a.o);c.strokeText('?',x,y+s*.05);c.lineJoin='miter';c.fillStyle='#fff';c.fillText('?',x,y+s*.05);return}const col0=col(a.o),k0=lead(a),fs=Math.max(9,Math.min(13,Math.round(s*.23)));
+ if(ART)hd!=null?outlined(k0+'^',x,y,s*1.6,hd,0,on?'#ffd54a':col0,on):outlined(k0,x,y,s*1.2+8,0,a.path.length&&a.path[0][0]<a.x-.5,on?'#ffd54a':col0,on);
  else{
  c.fillStyle='rgba(0,0,0,.45)';rr(x-s/2+2,y-s/2+2,s,s,5);c.fill();
  const g=c.createLinearGradient(0,y-s/2,0,y+s/2);g.addColorStop(0,col0);g.addColorStop(1,'rgba(0,0,0,.35)');
  c.fillStyle=col0;rr(x-s/2,y-s/2,s,s,5);c.fill();c.fillStyle=g;c.fill();
  c.lineWidth=on?3:1.5;c.strokeStyle=on?'#ffd54a':'rgba(0,0,0,.85)';c.stroke();
  glyph(U[k0].ic,x,y,s*.74,'#fff')}
- const n=STK.has(a.id)?STK.get(a.id).reduce((t,b)=>t+cnt(b),0):cnt(a);if(n>1||a.cg&&a.o===S.pl){c.font=`700 ${fs}px Inter,sans-serif`;const t=n+(a.cg&&a.o===S.pl?'+'+aboard(a):''),tw=Math.max(fs+2,c.measureText(t).width+6);c.fillStyle='#0c151c';rr(x+s/2-tw+5,y+s/2-fs*.6,tw,fs+2,5);c.fill();c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;c.stroke();c.fillStyle='#fff';c.fillText(t,x+s/2-tw/2+5,y+s/2+fs*.45+.6)}
+ const n=STK.has(a.id)?STK.get(a.id).reduce((t,b)=>t+cnt(b),0):cnt(a);if(n>1||a.cg&&a.o===S.pl){c.font=`700 ${fs}px Inter,sans-serif`;const t=n+(a.cg&&a.o===S.pl?'+'+aboard(a):''),tw=Math.max(fs+2,c.measureText(t).width+6);c.fillStyle=pillOf(col0);rr(x+s/2-tw+5,y+s/2-fs*.6,tw,fs+2,5);c.fill();c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;c.stroke();c.fillStyle='#fff';c.fillText(t,x+s/2-tw/2+5,y+s/2+fs*.45+.6)}
  // health: a bar, with the number in it once the icon is wide enough to hold it or is selected
  const SL2=!on&&STK.get(a.id),h=SL2?(()=>{let x=0,y=0;for(const b of SL2){const q=hpOf(b);x+=q[0];y+=q[1]}return y?x/y:0})():health(a),big=on||s>=26,bw=big?Math.max(27,s):s,bh=big?fs+2:5,bt=y-s/2-bh-2;c.fillStyle='rgba(8,14,18,.92)';rr(x-bw/2-1,bt,bw+2,bh,big?3:2);c.fill();if(h>0){c.fillStyle=h>.6?big?'#2f8f50':'#46c46f':h>.3?big?'#b8741a':'#f0a33a':big?'#c23a2d':'#ff5a48';rr(x-bw/2,bt+1,Math.max(3,bw*h),bh-2,1);c.fill()}if(big){c.font=`700 ${fs}px Inter,sans-serif`;c.fillStyle='#fff';c.fillText(Math.max(1,Math.round(h*100))+'%',x,bt+bh/2+.5)}
  if(STK.has(a.id)){c.font=`700 ${fs}px Inter,sans-serif`;const t='×'+STK.get(a.id).length,tw=c.measureText(t).width+5;c.fillStyle='#ffd54a';rr(x-s/2-7,y-s/2-1,tw,fs+2,5);c.fill();c.fillStyle='#14100a';c.fillText(t,x-s/2-7+tw/2,y-s/2+fs/2+.3)}
  else if(a.pat&&a.o===S.pl){c.fillStyle='#0c151c';c.beginPath();c.arc(x-s/2,y+s/2,5,0,7);c.fill();c.strokeStyle='#78dcff';c.lineWidth=1.2;c.stroke();c.fillStyle='#78dcff';c.font='700 7px Inter,sans-serif';c.fillText('P',x-s/2,y+s/2+.5)}
- if(SL2?SL2.some(inFight):inFight(a)){c.strokeStyle='#ff4a38';c.lineWidth=2;if(hd!=null){c.beginPath();c.arc(x,y,s*.58+2,0,7)}else rr(x-s/2-2,y-s/2-2,s+4,s+4,5);c.stroke()}
+ if(SL2?SL2.some(inFight):inFight(a)){c.strokeStyle='#ff4a38';c.lineWidth=2;c.beginPath();c.arc(x,y,s*(hd!=null?.58:.66)+2,0,7);c.stroke()}
  if(amode(a)==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0)glyph('ship',x-s/2,y+s/2,9,'#bfe3ff')}
 let routesOn=true;try{routesOn=localStorage.getItem('wn-routes')!=='0'}catch(e){}
 // ---------- battle effects ----------
