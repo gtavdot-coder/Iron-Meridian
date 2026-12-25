@@ -679,10 +679,10 @@ function moveStep(dt){const DV=DROPV*dt;
 }
 function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!document.hidden,T0=performance.now();
  // combat (spatial buckets)
- buildSight();const L=S.armies,hits=new Map(),BS=100,BK2=new Map(),INF=new Map();
+ buildSight();const L=S.armies,hits=new Map(),BY=new Map(),BS=100,BK2=new Map(),INF=new Map();
  for(const a of L){const m=amode(a),ab=m==='air'&&a.st!=='base',emb=m==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0;let rc=0;
   for(const k in a.u){const u=U[k];rc=Math.max(rc,m==='air'?25:(u.rg||10)+(u.c==='ship'?5:0))}
-  INF.set(a,{m,ab,emb,cl:classesOf(a),st:stealthy(a),rc,fresh:!inFight(a)});if(m==='air'&&!ab)continue;
+  INF.set(a,{m,ab,emb,cl:classesOf(a),st:stealthy(a),rc,fresh:a.o===S.pl&&!inFight(a)});if(m==='air'&&!ab)continue;
   const key=Math.floor(a.x/BS)*64+Math.floor(a.y/BS);(BK2.get(key)||BK2.set(key,[]).get(key)).push(a)}
  for(const a of L){const ia=INF.get(a),ma=ia.m;if(ma==='air'&&a.st!=='pat')continue;if(ia.emb||a.dr)continue;
   let best=null,bd=1e9,got=false;const gx=Math.floor(a.x/BS),gy=Math.floor(a.y/BS);
@@ -699,16 +699,22 @@ function fightStep(dt){const show=!quiet&&typeof document!=='undefined'&&!docume
   for(const c of cl){let dmg=0;for(const k in a.u){const u=U[k],T=dfn?u.df:u.d;const reach=ma==='air'?25:(u.rg||10)+(u.c==='ship'?5:0);if(bd>reach||!T[c])continue;let mm=dmgMul(a.o,u);if(u.c==='veh'&&ma==='land')mm*=tmod(VEHT,ta);dmg+=a.u[k]*T[c]*mm}
    if(!dmg)continue;dmg*=dt*.45*(.85+Math.random()*.3)*(1-.15*bk)*(c==='s'?tmod(INFT,tb):c==='a'?tmod(ARMT,tb):1);
    const hm=best.u.natg&&p>=0&&S.prov[p].core===best.o&&S.prov[p].o===best.o?1/1.5:1;const H2=hits.get(best)||hits.set(best,[]).get(best);H2.push([c,dmg*hm])}
-  a.at=a.bt=nowH();a.ft=best.id;if(show&&(a.o===S.pl||best.o===S.pl||VIS.has(best.id))&&shots.length<200){const o=OFF.get(a.id),e=OFF.get(best.id);shots.push({a:a.id,b:best.id,t:T0,w:armOf(a,best),n:cnt(a),sea:amode(best)==='sea',un:a.o!==S.pl&&!VIS.has(a.id),x:a.x+(o?o.cx:0),y:a.y+(o?o.cy:0),X:best.x+(e?e.cx:0),Y:best.y+(e?e.cy:0)})}
+  (BY.get(best)||BY.set(best,[]).get(best)).push(a.id);a.at=a.bt=nowH();a.ft=best.id;if(show&&(a.o===S.pl||best.o===S.pl||VIS.has(best.id))&&shots.length<200){const o=OFF.get(a.id),e=OFF.get(best.id);shots.push({a:a.id,b:best.id,t:T0,w:armOf(a,best),n:cnt(a),sea:amode(best)==='sea',un:a.o!==S.pl&&!VIS.has(a.id),x:a.x+(o?o.cx:0),y:a.y+(o?o.cy:0),X:best.x+(e?e.cx:0),Y:best.y+(e?e.cy:0)})}
   if(a.path.length&&ma!=='air'&&bd<=12&&INF.get(best).m!=='air')a.path=[]}
+ for(const a of L)if(BY.has(a))a.by=BY.get(a);else delete a.by;
  hits.forEach((arr,b)=>{b.bt=nowH();const h0=show?hpOf(b)[0]:0;for(const[c,d]of arr)hurt(b,c,d);if(show&&(b.o===S.pl||VIS.has(b.id))){const n=h0-hpOf(b)[0];if(n>0||!cnt(b)){const o=OFF.get(b.id);if(blasts.length>80)blasts.shift();blasts.push({id:b.id,x:b.x+(o?o.cx:0),y:b.y+(o?o.cy:0),t:T0,n,dead:!cnt(b),sea:amode(b)==='sea',me:b.o===S.pl})}}});
  if(show)battleSnd(T0);
  const dead=S.armies.filter(a=>!cnt(a));dead.forEach(a=>{if(a.o===S.pl){const p=provAt(a.x,a.y);log('A unit group was destroyed'+(p>=0?' near '+MP[p].n:'')+'.')}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
  if(sel&&sel.t==='a'&&!S.armies.some(a=>a.id===sel.id))sel=null;
  updVis()}
-const RND=5,LATE=RND*2.1/60;// minutes between rounds; a group counts as fighting for two of them
-const nowH=()=>S.h+(S.m||0)/60,inFight=a=>a.bt>=nowH()-LATE;
+const RND=5,LATE=RND*1.1/60;// minutes between rounds; what happened in the last one counts until the next
+const nowH=()=>S.h+(S.m||0)/60,byId=id=>S.armies.find(b=>b.id===id),
+ // can a still hit b where they both are now? Not once one is dead, gone, out of reach or sight, back at base, or at peace
+ canGoOn=(a,b)=>!!(a&&b&&cnt(a)&&cnt(b)&&!a.dr&&hostile(a.o,b.o)&&(amode(a)!=='air'||a.st==='pat')&&(amode(b)!=='air'||airborne(b))&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)&&canSpot(a.o,b));
+// in a fight: it hit somebody in the last round or was hit, and at least one of those who did it can go on. Worked out once a minute
+const FGT=new WeakMap();
+function inFight(a){if(!(a.bt>=nowH()-LATE))return false;const k=nowH()+','+S.armies.length+','+WAR.size+','+a.bt+','+a.st;let e=FGT.get(a);if(!e||e.k!==k)FGT.set(a,e={k,v:!!attacking(a)||(a.by||[]).some(id=>canGoOn(byId(id),a))});return e.v}
 const rankOf=k=>{const c=S.nat.map(()=>0);S.prov.forEach(p=>c[p.o]++);return 1+c.filter(n=>n>c[k]).length};
 // owner's instant build switch
 function jobs(dt){const NN=S.nat;
@@ -726,7 +732,7 @@ function flyMissiles(dt){S.ms=S.ms.filter(m=>{if(m.tg){const b=S.armies.find(a=>
 // one real minute of the war
 // every fight goes in rounds, on each full 5 minutes
 const nextRound=()=>{const s=Math.max(0,Math.ceil((RND-minsDue()%RND)*60));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const attacking=a=>a.at>=nowH()-LATE&&S.armies.find(b=>b.id===a.ft);
+const attacking=a=>{const b=a.at>=nowH()-LATE&&byId(a.ft);return b&&canGoOn(a,b)?b:undefined};
 // a chosen target (a.tg): go after it, stop as soon as it is in range, and keep hitting it before anything else
 const reachOn=(a,b)=>{if(amode(a)==='air')return 25;let r=0;const cl=classesOf(b);for(const k in a.u){const u=U[k];if([...cl].some(c=>u.d[c]||u.df[c]))r=Math.max(r,(u.rg||10)+(u.c==='ship'?5:0))}return r};
 function chase(a){const b=S.armies.find(q=>q.id===a.tg),me=a.o===S.pl,end=t=>{delete a.tg;if(amode(a)!=='air')a.path=[];if(me&&t)toast(t)};if(a.dr)return;if(!armed(a)){end('');return}if(!b||!cnt(b)){end('Target destroyed');return}if(!hostile(a.o,b.o)){end('');return}
