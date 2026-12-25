@@ -370,7 +370,7 @@ function newGame(pick,doc,diff){
    if(port)add(k,port.port[0],port.port[1],{corv:2,frig:1});
    n.tech={u_mech:1,u_maa:1,u_frig:1,u_uav:1,u_asf:1};
   }else{const g=Math.max(2,Math.round(2+Math.sqrt(cap.pop/150)));add(k,cap.x,cap.y,{natg:g,minf:Math.floor(mine.length/4)});n.money=0}});
- S.armies.forEach(a=>{a.px=a.x;a.py=a.y});rebuildWar();
+ S.armies.forEach(a=>{a.px=a.x;a.py=a.y});rebuildWar();giveHomes();
  dirty=true;
 }
 function add(o,x,y,u){const a={id:S.nid++,o,x,y,px:x,py:y,u:{},dm:{},path:[]};for(const k in u)if(u[k])a.u[k]=u[k];S.armies.push(a);return a}
@@ -528,13 +528,21 @@ function rebase(a,o){// find nearest friendly air base
  S.prov.forEach((p,i)=>{if(p.o===o&&p.b.air){const d=dist(MP[i].x,MP[i].y,x,y);if(d<bd&&d<=r){bd=d;best={bp:i}}}});
  S.armies.forEach(c=>{if(c.o===o&&c.u.carr){const d=dist(c.x,c.y,x,y);if(d<bd&&d<=r){bd=d;best={bc:c.id}}}});
  if(!best)return false;a.bp=best.bp;a.bc=best.bc||0;a.st='back';return true}
-// No nation can have more than MAXU of one kind of unit, counting the ones still being built. Missiles are not units.
+// A city supports at most MAXU of each kind of unit: the ones it built that are still alive, wherever they are, and the ones it is
+// building. a.hb[k] lists the home city of each unit of kind k in a group. Missiles are not units.
 const MAXU=20;
-function unitsOf(o){const c={};for(const a of S.armies)if(a.o===o)for(const k in a.u)c[k]=(c[k]||0)+a.u[k];for(const p of S.prov)if(p.o===o)for(const q of p.q)if(!q.m)c[q.k]=(c[q.k]||0)+1;return c}
-const room=(o,k)=>MAXU-(unitsOf(o)[k]||0);
+function homes(a,k){const h=(a.hb=a.hb||{})[k]=a.hb[k]||[];if(h.length>(a.u[k]||0))h.length=a.u[k]||0;return h}
+function moveHomes(a,b,k,n){const h=homes(a,k).splice(0,n);if(h.length)b.hb={...b.hb,[k]:homes(b,k).concat(h)}}
+function cityUnits(o){const c={},up=(i,k)=>{const m=c[i]=c[i]||{};m[k]=(m[k]||0)+1};for(const a of S.armies)if(a.o===o)for(const k in a.u)for(const i of homes(a,k))up(i,k);S.prov.forEach((p,i)=>{if(p.o===o)for(const q of p.q)if(!q.m)up(i,q.k)});return c}
+const room=(o,pi,k)=>MAXU-((cityUnits(o)[pi]||{})[k]||0);
+// units without a home city (the ones a war starts with, or from an older save) get the nearest city with room
+function giveHomes(){const by={};S.prov.forEach((p,i)=>(by[p.o]=by[p.o]||[]).push(i));const cs={};
+ for(const a of S.armies){const c=cs[a.o]=cs[a.o]||cityUnits(a.o);let near=null;for(const k in a.u){const h=homes(a,k);if(h.length>=a.u[k])continue;
+  near=near||(by[a.o]||[]).map(i=>[dist(MP[i].x,MP[i].y,a.x,a.y),i]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+  const sea=U[k].c==='ship'||U[k].c==='sub';for(const i of near){if(sea&&!MP[i].coast)continue;const m=c[i]=c[i]||{};while(h.length<a.u[k]&&(m[k]||0)<MAXU){h.push(i);m[k]=(m[k]||0)+1}if(h.length>=a.u[k])break}}}}
 function recruitOK(o,pi,k,isM){const p=S.prov[pi],u=(isM?MS:U)[k],n=S.nat[o];if(p.o!==o)return 0;if(u.tech&&!n.tech[(isM?'m_':'u_')+k])return 0;
  if((p.b[u.b[0]]||0)<u.b[1])return 0;if(!isM&&(u.c==='ship'||u.c==='sub')&&!MP[pi].coast)return 0;return 1}
-function recruit(o,pi,k,isM){const n=S.nat[o],c=ucost(o,k,isM);if(!recruitOK(o,pi,k,isM)||!afford(n,c)||S.prov[pi].q.length>=6||!isM&&room(o,k)<=0)return false;pay(n,c);S.prov[pi].q.push({k,m:isM?1:0,l:(isM?MS:U)[k].t,t:(isM?MS:U)[k].t});return true}
+function recruit(o,pi,k,isM){const n=S.nat[o],c=ucost(o,k,isM);if(!recruitOK(o,pi,k,isM)||!afford(n,c)||S.prov[pi].q.length>=6||!isM&&room(o,pi,k)<=0)return false;pay(n,c);S.prov[pi].q.push({k,m:isM?1:0,l:(isM?MS:U)[k].t,t:(isM?MS:U)[k].t});return true}
 function buildOK(o,pi,k){const p=S.prov[pi],B=BLD[k],lv=p.b[k]||0;if(p.o!==o||p.bq||lv>=B.max)return 0;if(B.coast&&!MP[pi].coast)return 0;if(B.tech&&!S.nat[o].tech[B.tech])return 0;return 1}
 function build(o,pi,k){const p=S.prov[pi],B=BLD[k],lv=p.b[k]||0,n=S.nat[o];if(!buildOK(o,pi,k)||!afford(n,B.c[lv]))return false;pay(n,B.c[lv]);p.bq={k,l:B.t[lv],t:B.t[lv]};return true}
 function techOK(n,k){const T=TECH[k];return dayNow()>=TDAY[T.tier]&&!n.tech[k]&&!n.rs.some(r=>r.k===k)&&(!T.req||n.tech[T.req])}
@@ -543,7 +551,7 @@ function spawn(o,pi,k,quiet){const u=U[k],P=MP[pi],m=u.c==='jet'?'air':(u.c==='s
  let x=P.x,y=P.y;if(m==='sea'){if(!P.port)return;[x,y]=P.port}
  let a=S.armies.find(b=>b.o===o&&!b.pat&&amode(b)===m&&(m==='air'?b.st==='base'&&b.bp===pi&&!b.bc:(!b.path.length&&!b.dr&&dist(b.x,b.y,x,y)<3)));
  if(!a){a=add(o,x,y,{});if(m==='air'){a.st='base';a.bp=pi;a.bc=0}}
- a.u[k]=(a.u[k]||0)+1;if(o===S.pl&&!quiet){toast(u.n+' ready in '+P.n);snd('ready')}}
+ const h=homes(a,k);a.u[k]=(a.u[k]||0)+1;h.push(pi);if(o===S.pl&&!quiet){toast(u.n+' ready in '+P.n);snd('ready')}}
 function setRel(a,b,r){S.rel[relKey(a,b)]=r;rebuildWar();S.rs=S.rs||{};S.rs[relKey(a,b)]=S.h;const n=S.nat;
  log(r==='war'?`${n[a].name} declared war on ${n[b].name}.`:`${n[a].name} and ${n[b].name} signed peace.`);
  if(b===S.pl&&r==='war'){const t=n[a].name+' declared war on you!';toast(t);alertMe('war',t)}
@@ -560,12 +568,12 @@ function launch(o,src,k,x,y,by){const from=by&&by.at,air=!!(by&&by.air);const n=
 // ---------- splitting groups ----------
 // moves the units in n ({kind:count}) out of group a into a new group at the same spot, with their share of the damage
 function peel(a,n){const u={};let m=0;for(const k in n){const c=Math.min(n[k],a.u[k]||0);if(c>0){u[k]=c;m+=c}}if(!m||m>=cnt(a))return null;
- const g=add(a.o,a.x,a.y,u);g.px=a.px;g.py=a.py;for(const k in u){const d=(a.dm[k]||0)*u[k]/a.u[k];if(d){g.dm[k]=d;a.dm[k]-=d}a.u[k]-=u[k];if(!a.u[k]){delete a.u[k];delete a.dm[k]}}
+ const g=add(a.o,a.x,a.y,u);g.px=a.px;g.py=a.py;for(const k in u){const d=(a.dm[k]||0)*u[k]/a.u[k];if(d){g.dm[k]=d;a.dm[k]-=d}moveHomes(a,g,k,u[k]);a.u[k]-=u[k];if(!a.u[k]){delete a.u[k];delete a.dm[k]}}
  if(amode(g)==='air')for(const k of['st','bp','bc','tx','ty','pt','rf'])if(a[k]!=null)g[k]=a[k];
  if(g.u.carr&&!a.u.carr)wings(a,g);return g}
 // aircraft based on group a's carriers follow the carriers to group b
 function wings(a,b){for(const w of S.armies)if(w.bc===a.id)w.bc=b.id}
-function absorb(a,b){for(const k in b.u){a.u[k]=(a.u[k]||0)+b.u[k];if(b.dm[k])a.dm[k]=(a.dm[k]||0)+b.dm[k]}b.u={};wings(b,a);S.armies=S.armies.filter(c=>c!==b)}
+function absorb(a,b){for(const k in b.u){moveHomes(b,a,k,b.u[k]);a.u[k]=(a.u[k]||0)+b.u[k];if(b.dm[k])a.dm[k]=(a.dm[k]||0)+b.dm[k]}b.u={};wings(b,a);S.armies=S.armies.filter(c=>c!==b)}
 
 // ---------- patrols ----------
 // Armies and ships go back and forth between two points. Aircraft circle one spot, land to refuel, then go back.
@@ -808,14 +816,16 @@ function ai(k){const n=S.nat[k],P=S.prov;buildSight();let BEL=null;const bel=()=
   if(n.tech.m_icbm)wants.push([cp,'silo']);wants.push([mine[Math.floor(Math.random()*mine.length)],'radar']);
   for(const[i,b]of wants.sort(()=>Math.random()-.5).slice(0,4)){if(i>=0&&buildOK(k,i,b)&&n.money>BLD[b].c[P[i].b[b]||0].money+150){build(k,i,b);break}}}
  // production
- const have=unitsOf(k);
+ const made=cityUnits(k),tot={};for(const i in made)for(const t in made[i])tot[t]=(tot[t]||0)+made[i][t];
  for(const i of mine){const p=P[i];if(saving||p.q.length>=2||n.money<120||n.starve)continue;
-  let o=UK.filter(t=>(have[t]||0)<MAXU&&recruitOK(k,i,t)&&afford(n,ucost(k,t)));
+  const have=made[i]||{};let o=UK.filter(t=>(have[t]||0)<MAXU&&recruitOK(k,i,t)&&afford(n,ucost(k,t)));
   if(!atWar)o=o.filter(t=>U[t].c!=='sub'||Math.random()<.3);
   // the National Guard only holds ground, so it is a small share of what is built
   if(o.length>1&&Math.random()<.85)o=o.filter(t=>t!=='natg');
+  // a balanced army: kinds it already has plenty of wait while it can build others
+  {const f=o.filter(t=>(tot[t]||0)<20);if(f.length)o=f}
   if(atWar&&Math.random()<.25){const mo=MK.filter(t=>recruitOK(k,i,t,1)&&afford(n,ucost(k,t,1))&&(!MS[t].nuke||S.diff===2||Math.random()<.2));if(mo.length){recruit(k,i,mo[Math.floor(Math.random()*mo.length)],1);continue}}
-  if(!o.length)continue;o.sort((a,b)=>U[b].cost.money-U[a].cost.money);const t=atWar&&o.includes('abn')&&Math.random()<.15?'abn':o[Math.floor(Math.pow(Math.random(),1.4)*Math.min(5,o.length))];if(recruit(k,i,t))have[t]=(have[t]||0)+1}
+  if(!o.length)continue;o.sort((a,b)=>U[b].cost.money-U[a].cost.money);const t=atWar&&o.includes('abn')&&Math.random()<.15?'abn':o[Math.floor(Math.pow(Math.random(),1.4)*Math.min(5,o.length))];if(recruit(k,i,t))tot[t]=(tot[t]||0)+1}
  // diplomacy
  const grace=[72,48,24][S.diff];
  if(S.h>12&&Math.random()<[.08,.12,.16][S.diff]){const nb=new Set();mine.forEach(i=>MP[i].nb.forEach(b=>{const o=P[b].o;if(o!==k&&S.nat[o].major)nb.add(o)}));
@@ -825,7 +835,7 @@ function ai(k){const n=S.nat[k],P=S.prov;buildSight();let BEL=null;const bel=()=
  const mine2=S.armies.filter(a=>a.o===k);
  // merge idle land armies close together
  const idle=mine2.filter(a=>amode(a)==='land'&&!a.path.length&&!a.dr);
- for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){const a=idle[i],b=idle[j];if(cnt(a)&&cnt(b)&&cnt(a)+cnt(b)<=16&&dist(a.x,a.y,b.x,b.y)<4){for(const t in b.u)a.u[t]=(a.u[t]||0)+b.u[t];b.u={}}}
+ for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){const a=idle[i],b=idle[j];if(cnt(a)&&cnt(b)&&cnt(a)+cnt(b)<=16&&dist(a.x,a.y,b.x,b.y)<4){for(const t in b.u){moveHomes(b,a,t,b.u[t]);a.u[t]=(a.u[t]||0)+b.u[t]}b.u={}}}
  S.armies=S.armies.filter(a=>cnt(a)>0);
  const threat=mine.filter(i=>P[i].sg>0);
  let orders=0,aim=null;const cp=capOf(k),big=mine2.filter(a=>amode(a)==='land'&&!a.dr&&!a.path.length&&cnt(a)>=3);
@@ -1006,7 +1016,7 @@ function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT
  else if(c==='take'&&!own){const o=T.o;capture(admT,S.pl);invade(S.pl,o);toast(MP[admT].n+' is yours')}
  else if(c==='max'&&own){BK.forEach(k=>{if(!BLD[k].coast||MP[admT].coast)T.b[k]=BLD[k].max});T.bq=null;toast('Buildings maxed in '+MP[admT].n)}
  else if(c==='fix'&&own){T.dev=0;T.mo=100;T.sg=0;dirty=true;toast(MP[admT].n+' repaired')}
- else if(c==='unit'&&own&&U[w]){const q=Math.max(0,Math.min(admN,room(S.pl,w)));for(let i=0;i<q;i++)spawn(S.pl,admT,w,1);updVis();toast(q?q+' × '+U[w].n+' added in '+MP[admT].n:'You already have '+MAXU+' × '+U[w].n+', the most allowed')}
+ else if(c==='unit'&&own&&U[w]){const q=Math.max(0,Math.min(admN,room(S.pl,admT,w)));for(let i=0;i<q;i++)spawn(S.pl,admT,w,1);updVis();toast(q?q+' × '+U[w].n+' added in '+MP[admT].n:MP[admT].n+' already has '+MAXU+' × '+U[w].n+', the most for one city')}
  else if(c==='rel')setRel(S.pl,+w,rel(S.pl,+w)==='war'?'peace':'war');
  else if(c==='calm'){S.nat.forEach((q,k)=>{if(q.major&&k!==S.pl&&rel(S.pl,k)==='war')setRel(S.pl,k,'peace')});toast('Peace with every major nation')}
  else if(c==='wipe'){S.armies=S.armies.filter(a=>a.o!==+w);POW=[];toast(S.nat[+w].name+"'s army was removed")}
@@ -1386,12 +1396,12 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
   if(p.q.length)h+=queueH(i);
   h+=`<div class="tabs">${['Land','Helicopters','Air','Naval','Missiles'].map(cc=>`<button data-a="pc:${cc}" class="${pcat===cc?'on':''}">${cc}</button>`).join('')}</div>`;
   const list=pcat==='Missiles'?MK.map(k=>[k,1]):UK.filter(k=>catOf(U[k])===pcat).map(k=>[k,0]);
-  const cntU=unitsOf(me);
+  const cntU=cityUnits(me)[i]||{};
   h+='<div class="cards">'+list.map(([k,isM])=>{const u=(isM?MS:U)[k],ok=recruitOK(me,i,k,isM),cst=ucost(me,k,isM),tk=(isM?'m_':'u_')+k;
    const why=u.tech&&!n.tech[tk]?'Research '+u.n+' first':(!isM&&(u.c==='ship'||u.c==='sub')&&!q.coast)?'Needs a coastal city':'Needs '+BLD[u.b[0]].n+' '+u.b[1];
    const icn=ub((isM?'m_':'')+k,me,1);
    const info=isM?`<small>Range ${u.rg>9000?'global':u.rg} · blast ${u.r}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${u.sp*SPEED}${u.rg?' · range '+u.rg:''}${u.op?' · radius '+u.op:''}${u.para?' · paradrop '+DROP:''}${u.st?' · stealth':''}${u.ml?' · fires missiles':''}</small>`;
-   return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>You have <b style="color:var(--ink)">${cntU[k]||0} of ${MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small><button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6&&(isM||(cntU[k]||0)<MAXU)?'':'disabled'}>${!isM&&(cntU[k]||0)>=MAXU?'Limit reached':'Mobilize'}</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>';
+   return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>From this city: <b style="color:var(--ink)">${cntU[k]||0} of ${MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small><button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6&&(isM||(cntU[k]||0)<MAXU)?'':'disabled'}>${!isM&&(cntU[k]||0)>=MAXU?'Limit reached':'Mobilize'}</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>';
  }
  return[head,h]}
 function queueH(i){const p=S.prov[i];return'<h4>PRODUCTION QUEUE</h4><div class="lst">'+p.q.map((x,j)=>{const u=(x.m?MS:U)[x.k];return`<div class="li"><span class="ib" style="background:${col(p.o)};width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:#fff">${art((x.m?'m_':'')+x.k)}</span><div class="g">${u.n}<small>${j?'Waiting':x.hold?'Paused: enemy troops in the city':tl(x.l)+' left'}</small>${j?'':`<div class="meter"><i style="width:${100-100*Math.max(0,x.l)/x.t}%"></i></div>`}</div></div>`}).join('')+'</div>'}
@@ -1492,7 +1502,7 @@ function wireUI(){
   if(a==='x'){sel=null;view=null}
   else if(a==='close'){view=null}
   else if(a==='pt')ptab=v;else if(a==='pc')pcat=v;else if(a==='rc')rcat=v;
-  else if(a==='r'){if(recruit(me,sel.i,v,w==='1'))toast((w==='1'?MS:U)[v].n+' added to queue');else toast(w!=='1'&&room(me,v)<=0?'You already have '+MAXU+' × '+U[v].n+', the most allowed':'Not enough resources')}
+  else if(a==='r'){if(recruit(me,sel.i,v,w==='1'))toast((w==='1'?MS:U)[v].n+' added to queue');else toast(w!=='1'&&room(me,sel.i,v)<=0?MP[sel.i].n+' already has '+MAXU+' × '+U[v].n+', the most for one city':'Not enough resources')}
   else if(a==='b'){if(!build(me,sel.i,v))toast('Not enough resources')}
   else if(a==='sa'){const y=S.armies.find(q=>q.id===+v);if(y){sel={t:'a',id:y.id};view='sel';centerOn(y.x,y.y,Math.max(V.z,2.5))}}
   else if(a==='op'){const i=+v;sel={t:'p',i};view='sel';ptab='mob';centerOn(MP[i].x,MP[i].y,Math.max(V.z,2.5))}
@@ -1541,7 +1551,7 @@ let tutI=-1,tutT=0;
 const TUT=[
  {t:'Welcome, commander',b:()=>(S.started?'You lead '+S.nat[S.pl].name+'. ':'')+'The first nation to own 70% of the world wins. Your share is at the top right. Drag the map to look around, and pinch or scroll to zoom.'},
  {t:'Your capital',city:1,b:()=>'Tap '+(S.started?MP[capOf(S.pl)].n:'your capital')+' to open it. Cities make your units and hold your buildings.',ok:()=>view==='sel'&&sel&&sel.t==='p'&&S.prov[sel.i].o===S.pl},
- {t:'Mobilize units',b:()=>'Open the Mobilize tab, pick a unit and tap Mobilize. Every unit, building and research takes 30 real minutes, and you can have up to 20 of each unit. Your resources are at the top of the screen.',ok:()=>S.prov.some(p=>p.o===S.pl&&p.q.length)},
+ {t:'Mobilize units',b:()=>'Open the Mobilize tab, pick a unit and tap Mobilize. Every unit, building and research takes 30 real minutes, and each city can have up to 20 of each unit. Your resources are at the top of the screen.',ok:()=>S.prov.some(p=>p.o===S.pl&&p.q.length)},
  {t:'Research',el:'#lmenu [data-v=res]',b:()=>'Research unlocks tanks, jets, ships and missiles. Tap Research and start one.',ok:()=>S.nat[S.pl].rs.length>0},
  {t:'Move an army',shut:1,b:()=>'Tap one of your units on the map, tap where it should go, then tap Confirm. Nothing moves until you confirm. Land units follow the roads.',ok:()=>S.armies.some(a=>a.o===S.pl&&(a.path.length||a.st==='out'))},
  {t:'Attack',el:'#lmenu [data-v=dip]',shut:1,b:()=>'Smaller countries can be invaded right away. For a world power, first declare war in Diplomacy. Then select a unit, tap Attack and choose the target. Fights hit every 5 minutes, and land units take a city by staying in it.'},
@@ -1598,8 +1608,7 @@ function load(d){S=d;S.gid=S.gid||'old'+Date.now().toString(36);rebuildWar();
  // missiles launched before aircraft got their 15 minutes: the ones that did not start at a ground launcher, ship or silo
  // came from a bomber. Their time counts from the launch, so any past 15 minutes land right away
  if(!S.air){S.air=1;for(const m of S.ms){const L=launchers(m.o,m.k);if(m.dur<=.25||!L.some(q=>q.air)||L.some(q=>!q.air&&dist(q.x,q.y,m.x0,m.y0)<8))continue;m.p=Math.min(.999,m.p*m.dur/.25);m.dur=.25}}
- // wars from before the unit limit: units already in the field stay, orders above the limit are cancelled and paid back
- for(let o=0;o<S.nat.length;o++){if(!S.nat[o].major)continue;const c=unitsOf(o);for(const p of S.prov)if(p.o===o)for(let j=p.q.length-1;j>=0;j--){const q=p.q[j];if(!q.m&&c[q.k]>MAXU){c[q.k]--;p.q.splice(j,1);const b=ucost(o,q.k);for(const r in b)S.nat[o][r]+=b[r]}}}
+ giveHomes();
  // wars from before the world ran this fast: missiles already up fly on at the new speed
  {const was=S.sp||(S.x2?2:1);if(was!==SPEED){for(const m of S.ms)if(m.dur>.25)m.dur=Math.max(.25,m.dur*was/SPEED);S.sp=SPEED}}
  NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;delete S.spd;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
