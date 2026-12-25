@@ -759,13 +759,27 @@ const pad=(o,i)=>i>=0&&(S.prov[i].o===o||ally(o,S.prov[i].o)),ride=f=>cargo(f)?'
  docked1=(f,i)=>f.st==='base'?f.bp===i:f.st==='out'&&f.to===i&&dist(f.x,f.y,MP[i].x,MP[i].y)<.01,
  atDock=(f,i)=>cargo(f)?docked1(f,i):atPort(f,i),
  aim17=(f,i)=>{f.st='out';f.to=i;f.tx=MP[i].x;f.ty=MP[i].y};
+// Troops only drop into a city their nation has scouted (the owner's rule): one that is in its sight now, or was in the last SCOUTH hours. n.sc[i]
+// is when nation n last saw city i. Computer nations go by the same rule and send a drone or plane first.
+const SCOUTH=12,scouted=(o,i)=>pad(o,i)||!!ADo(o).rev||nowH()-((S.nat[o].sc||{})[i]??-99)<SCOUTH||!!SRCM[o]&&inSight(o,MP[i].x,MP[i].y),
+ noScout=i=>'Scout '+MP[i].n+' first. Tap the city, then Send a drone, or move any unit close to it';
+function noteScouted(){S.nat.forEach((n,o)=>{if(!n.major||!n.alive||!n.tech.u_c17&&!S.armies.some(f=>f.o===o&&cargo(f)))return;const L=SRCM[o]||[],h=nowH(),c={};for(const i in n.sc||{})if(h-n.sc[i]<SCOUTH)c[i]=n.sc[i];
+  for(const[x,y,q]of L)for(const P of MP){const dx=P.x-x,dy=P.y-y;if(dx*dx+dy*dy<=q*q&&S.prov[P.i].o!==o)c[P.i]=h}n.sc=c})}
+// who can go and look at city i: the closest drones, or other planes, waiting at a base within reach of it
+function scoutFor(o,i){const P=MP[i];let b=null,bd=1e9;for(const a of S.armies){if(a.o!==o||amode(a)!=='air'||cargo(a)||a.st!=='base'||a.em||a.pat||a.rf>0)continue;const d=dist(...basePos(a),P.x,P.y);if(d>opRange(a))continue;const v=d+(a.u.uav?0:scouts(a)?500:1000);if(v<bd){bd=v;b=a}}return b}
+// a computer nation without a plane in reach of city i moves a drone to an air base that is, or builds a base for it
+function nearScout(k,i){const P=MP[i],R=U.uav.op*.95,own=S.prov.map((p,j)=>j).filter(j=>S.prov[j].o===k&&!(S.prov[j].sg>0)&&dist(MP[j].x,MP[j].y,P.x,P.y)<=R);if(!own.length)return;
+ const L=own.filter(j=>S.prov[j].b.air);if(L.length){for(const a of S.armies){if(a.o!==k||!a.u.uav||!scouts(a)||a.st!=='base'||a.pat||a.bc)continue;const j=L.find(j=>dist(a.x,a.y,MP[j].x,MP[j].y)<=hopR(a));if(j!=null){a.bp=j;a.st='back';return}}return}
+ if(S.prov.some(p=>p.o===k&&p.bq&&p.bq.k==='air'))return;const j=own.filter(j=>S.prov[j].core===k&&buildOK(k,j,'air')).sort((a,b)=>MP[b].pop-MP[a].pop)[0];if(j!=null&&afford(S.nat[k],BLD.air.c[0]))build(k,j,'air')}
+// one of them flies there and circles for a while, without starting a war
+function sendScout(a,i){const k=a.u.uav?'uav':Object.keys(a.u)[0],g=cnt(a)>1?peel(a,{[k]:1})||a:a;g.st='out';g.tx=MP[i].x;g.ty=MP[i].y;g.pt=0;delete g.pat;delete g.bk;if(ADo(g.o).tp)warp(g,g.tx,g.ty);return g}
 // a cargo plane reaches the city it was flying to: it lets everybody off, unless a trip (ferry) decides about that
 function arrive(f){const i=f.to,P=MP[i],o=S.prov[i].o;f.x=P.x;f.y=P.y;if(pad(f.o,i)){f.st='base';f.bp=i;f.bc=0;f.rf=0}if(f.fy)return;
  if(f.cg&&!blocked(f.o,o)){if(canTake(f.o,i))for(const g of f.cg)g.tk=i;goAshore(f,i,[...f.cg])}else if(f.cg&&who(f.o))toast('Peace with '+S.nat[o].name+': your troops stay aboard',f.o);
  if(f.st==='out')f.st='back'}
 // sends a cargo plane to the city at x,y
 function flyTo(f,x,y,silent){const i=x==null?-1:cityAt(x,y),no=t=>{if(!silent)toast(t);return false};if(i<0)return no('Tap a city');const o=S.prov[i].o;if(blocked(f.o,o))return no(peaceT(o));
- if(!pad(f.o,i)&&!f.cg)return no('An empty C-17 only lands in your own cities or an ally\'s. Load troops first');if(!pad(f.o,i)&&!attackable(f.o,o))return no(peaceT(o));
+ if(!pad(f.o,i)&&!f.cg)return no('An empty C-17 only lands in your own cities or an ally\'s. Load troops first');if(!pad(f.o,i)&&!attackable(f.o,o))return no(peaceT(o));if(!scouted(f.o,i))return no(noScout(i));
  if(f.st==='base'&&f.bp===i)return no('This C-17 is in '+MP[i].n+' already');callOff(f);if(!pad(f.o,i))invade(f.o,o);aim17(f,i);if(ADo(f.o).tp)arrive(f);return true}
 // ground troops standing in the city a cargo plane is in
 const loadPool=f=>f.st!=='base'?[]:S.armies.filter(a=>a.o===f.o&&foot(a)&&!a.dr&&!a.path.length&&!inFight(a)&&dist(a.x,a.y,MP[f.bp].x,MP[f.bp].y)<=9&&provAt(a.x,a.y)===f.bp);
@@ -778,7 +792,7 @@ function liftPlan(a,x,y,pf){const o=a.o,n=cnt(a),go=x!=null,F=pf?[pf]:S.armies.f
  // the city they stand in, or else the closest one of ours a road goes to
  const c=cityAt(a.x,a.y),P0=MP[c];let from=-1,w=[];if(pad(o,c)){w=dist(a.x,a.y,P0.x,P0.y)<=3?[]:roadPath(a.x,a.y,P0.x,P0.y,o);if(w)from=c}
  if(from<0)for(const[,i]of MP.filter(p=>RC[p.i]===RC[c]&&pad(o,p.i)).map(p=>[dist(p.x,p.y,a.x,a.y),p.i]).sort((p,q)=>p[0]-q[0]).slice(0,5)){w=roadPath(a.x,a.y,MP[i].x,MP[i].y,o);if(w){from=i;break}}
- if(from<0)return{er:'A C-17 can only pick them up in a city of yours, and no road leads to one'};const to=go?cityAt(x,y):-1;if(go&&blocked(o,S.prov[to].o))return{er:peaceT(S.prov[to].o)};
+ if(from<0)return{er:'A C-17 can only pick them up in a city of yours, and no road leads to one'};const to=go?cityAt(x,y):-1;if(go&&blocked(o,S.prov[to].o))return{er:peaceT(S.prov[to].o)};if(go&&!scouted(o,to))return{er:noScout(to)};
  const f=G.sort((p,q)=>dist(p.x,p.y,MP[from].x,MP[from].y)-dist(q.x,q.y,MP[from].x,MP[from].y))[0];let h=Math.max(w.length?travel(a,w):0,dist(f.x,f.y,MP[from].x,MP[from].y)/spd(f));if(go)h+=dist(MP[from].x,MP[from].y,MP[to].x,MP[to].y)/spd(f);
  return{f,from,to,x,y,h}}
 // must group a cross the sea to get to x,y?
@@ -1227,7 +1241,7 @@ function attack(a,b){if(b.o===a.o){toast('Those are your own units');return fals
 // the owner's switches work for every owner account in an online war
 function asOwners(f){if(!S.hu||S.vw){f();return}const was=S.pl;for(const k of people())if(S.hu[k].own&&S.hu[k].ad){S.pl=k;f()}S.pl=was}
 // A step that fails is reported and left out, so that one odd group can never stop the clock of a whole war
-const STEPS=[demote,()=>moveStep(1/60),()=>flyMissiles(1/60),chaseTick,carryOn,ferries,rearmTick,captureTick,()=>siege(1/60),()=>asOwners(()=>{if(AD().tp)settle()}),()=>jobs(1/60),()=>asOwners(()=>instNow()),()=>{if(!quiet)updVis()},()=>{if(S.m%RND===0)patrolTick()},()=>fightStep(RND/60,1),()=>{if(S.m>=60){S.m=0;hourly()}},()=>{if(S.tms&&S.hu&&!S.over)teamTick()}];
+const STEPS=[demote,()=>moveStep(1/60),()=>flyMissiles(1/60),chaseTick,carryOn,ferries,rearmTick,captureTick,()=>siege(1/60),()=>asOwners(()=>{if(AD().tp)settle()}),()=>jobs(1/60),()=>asOwners(()=>instNow()),()=>{if(!quiet)updVis()},()=>{if(S.m%RND===0)patrolTick()},()=>fightStep(RND/60,1),()=>{if(S.m%RND===0)noteScouted()},()=>{if(S.m>=60){S.m=0;hourly()}},()=>{if(S.tms&&S.hu&&!S.over)teamTick()}];
 function minute(){S.m=(S.m||0)+1;for(const f of STEPS)try{f()}catch(e){console.error('minute',S.h,S.m,e)}}
 function tick(){for(let i=0;i<60&&!S.over;i++)minute()}
 // ---------- sound ----------
@@ -1329,6 +1343,8 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
   if(n.tech.m_icbm)wants.push([cp,'silo']);if(front>=0&&!P[front].b.air&&S.armies.some(a=>a.o===k&&a.st))wants.push([front,'air'],[front,'air']);wants.push([mine[Math.floor(Math.random()*mine.length)],'radar'],[cp,'hosp']);
   for(const[i,b]of wants.sort(()=>Math.random()-.5).slice(0,4)){if(i>=0&&buildOK(k,i,b)&&n.money>BLD[b].c[P[i].b[b]||0].money+150){build(k,i,b);break}}}
  if(n.tech.u_carr||n.tech.u_dest){if(seaside&&!mine.some(i=>(P[i].b.naval||0)>=2||P[i].bq&&P[i].bq.k==='naval')){const i=mine.filter(i=>MP[i].port&&P[i].core===k&&buildOK(k,i,'naval')).sort((a,b)=>(P[b].b.naval||0)-(P[a].b.naval||0)||MP[b].pop-MP[a].pop)[0];if(i!=null&&afford(n,BLD.naval.c[P[i].b.naval||0]))build(k,i,'naval')}}
+ // drones, to scout the cities a C-17 is to fly to
+ if(n.tech.u_c17&&planes&&n.tech.u_uav&&S.armies.reduce((c,a)=>c+(a.o===k&&a.u.uav||0),0)+mine.reduce((c,i)=>c+P[i].q.filter(q=>q.k==='uav').length,0)<3){const i=mine.find(i=>!P[i].sg&&P[i].q.length<3&&recruitOK(k,i,'uav'));if(i!=null)recruit(k,i,'uav')}
  if(n.tech.u_c17&&seaside&&planes<(isle?4:2)){const L=mine.filter(i=>!P[i].sg&&recruitOK(k,i,'c17')),i=L.find(i=>P[i].q.length<3);if(i!=null)recruit(k,i,'c17');
   else if(!L.length&&!mine.some(i=>P[i].bq&&P[i].bq.k==='air')){const i=mine.filter(i=>P[i].core===k&&buildOK(k,i,'air')).sort((a,b)=>(P[b].b.air||0)-(P[a].b.air||0)||MP[b].pop-MP[a].pop)[0];if(i!=null&&afford(n,BLD.air.c[P[i].b.air||0]))build(k,i,'air')}}
  // production
@@ -1354,7 +1370,7 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
  for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){const a=idle[i],b=idle[j];if(cnt(a)&&cnt(b)&&cnt(a)+cnt(b)<=16&&dist(a.x,a.y,b.x,b.y)<4&&heliOnly(a)===heliOnly(b))absorb(a,b)}
  S.armies=S.armies.filter(a=>cnt(a)>0);
  const threat=mine.filter(i=>P[i].sg>0);
- let orders=0,aim=null;const cp=capOf(k),big=mine2.filter(a=>amode(a)==='land'&&!a.dr&&!a.path.length&&cnt(a)>=3);
+ let orders=0,aim=null,moved=0;const looks=new Set(S.armies.filter(q=>q.o===k&&q.st==='out'||q.o===k&&q.st==='pat').map(q=>provAt(q.tx,q.ty))),cp=capOf(k),big=mine2.filter(a=>amode(a)==='land'&&!a.dr&&!a.path.length&&cnt(a)>=3);
  // small groups left over from recruiting join the nearest bigger one, so they add up to an army
  {let j=0;for(const a of mine2){if(j>=4)break;if(!cnt(a)||cnt(a)>=4||a.path.length||a.dr||a.brd||amode(a)!=='land'||a.u.natg===cnt(a)||threat.some(i=>dist(MP[i].x,MP[i].y,a.x,a.y)<12))continue;let t=null,bd=220;for(const b of big){if(b===a||!cnt(b)||cnt(a)+cnt(b)>14)continue;const d=dist(a.x,a.y,b.x,b.y);if(d>4&&d<bd){bd=d;t=b}}if(t&&order(a,t.x,t.y,1))j++}}
  for(const a of S.armies){if(a.o!==k||a.dr||orders>=[4,6,8][S.diff])continue;const m=amode(a);if(a.rt)continue;if(S.diff&&m!=='air'&&!dug(a)&&inFight(a)&&health(a)<.3&&cnt(a)>=3&&Math.random()<.5&&retreat(a))continue;
@@ -1368,7 +1384,7 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
    P.forEach((p,i)=>{if(p.o===k||!attackable(k,p.o)||landLock(i,k))return;const sea=RC[i]!==home;if(sea&&!lift)return;const d=Math.abs(MP[i].x-a.x)+Math.abs(MP[i].y-a.y);if(d>(sea&&isle?520:340))return;
     const de=gar[i];if(de>me*1.2)return;
     const sc=d/20+de*1.5+(S.nat[p.o].major?atWar?0:3:0)-(p.cap?4:0)+((aim.get(i)||0)>de*1.3+2?12:0)+(sea?3:0);L.push([sc,i])});
-   for(const[,i]of L.sort((x,y)=>x[0]-y[0]).slice(0,3))if(order(a,MP[i].x,MP[i].y,2)){orders++;aim.set(i,(aim.get(i)||0)+me);break}}
+   let sent=0;for(const[,i]of L.sort((x,y)=>x[0]-y[0]).slice(0,12)){if(RC[i]!==home&&!scouted(k,i)){if(!sent&&!looks.has(i)){const q=scoutFor(k,i);if(q){sendScout(q,i);looks.add(i);sent=1}else if(!moved){moved=1;nearScout(k,i)}}continue}if(order(a,MP[i].x,MP[i].y,2)){orders++;aim.set(i,(aim.get(i)||0)+me);break}}}
   else if(m==='air'&&a.st==='base'&&atWar&&!cargo(a)){const[bx,by]=basePos(a),r=opRange(a);let t=null,bd=1e9;
    for(const b of S.armies){if(!hostile(k,b.o)||!S.nat[b.o].major)continue;if(!armed(a))break;const d=dist(bx,by,b.x,b.y);if(d<r*.9&&d<bd&&(amode(b)!=='air'||airborne(b))&&canSpot(k,b)){bd=d;t=b}}
    if(!t&&Math.random()<(armed(a)?.2:.7)){const c=P.map((p,i)=>i).filter(i=>S.nat[P[i].o].major&&hostile(k,P[i].o)&&dist(bx,by,MP[i].x,MP[i].y)<r*.9);if(c.length)t=MP[c[Math.floor(Math.random()*c.length)]]}if(t){order(a,t.x,t.y,1);orders++}
@@ -1670,6 +1686,8 @@ const ACT={
  allyKick(o,k){const t=teamOf(o);if(!t||t.by!==o||!ally(o,k))return NO();leaveTeam(k);log(S.nat[k].name+' was removed from '+t.n+'.');toast('You were removed from '+t.n,k);alertMe('ally','You were removed from '+t.n,'','',k);toast(S.nat[k].name+' removed');return OK},
  // troops: take the city they are in, or all troops in city i
  take(o,id){const a=ownG(o,id),p=a?provAt(a.x,a.y):-1;if(!a||!foot(a)||!canTake(o,p))return NO();takeCity(a,p);return taking(o,p)},
+ // a drone or plane goes to look at a city
+ scout(o,i){if(!isP(i)||S.prov[i].o===o)return NO();const a=scoutFor(o,i);if(!a)return NO('No drone or plane at a base close enough');const g=sendScout(a,i);if(AD().tp)settle();toast((g.u.uav?'Drone':'Plane')+' on its way to '+MP[i].n+(AD().tp?'':' · there in '+about(flyT(g,g.tx,g.ty))));return{ok:1,id:g.id}},
  takeAll(o,i){if(!isP(i)||!canTake(o,i))return NO();for(const b of S.armies)if(b.o===o&&foot(b)&&!b.brd&&!b.dr&&provAt(b.x,b.y)===i)takeCity(b,i);return taking(o,i)},
  move(o,id,x,y){const a=ownG(o,id);return a?isXY(x,y)&&orderTo(a,x,y)?OK:NO():NO(GONE)},
  attack(o,id,foe){const a=ownG(o,id),b=foeG(o,foe);return a?b?attack(a,b)?OK:NO():NO('That unit is gone'):NO(GONE)},
@@ -2114,7 +2132,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  const to=ls&&(!t||t.t==='go'||t.t==='pat'&&!heliOnly(u));pend={wx:to?x:wx,wy:to?y:wy,x,y,txt,path,R,id:foe?foe.id:k&&t?k.id:0,a:cur?cur.id:0,tm:t};view=null;sheet(true);ban();return true}
 // where should the cargo plane go? Any city in the world; the tap counts for the province it lands in
 function askFly(f,t,wx,wy){const no=m=>{toast(m);return true};let p=provSeen(wx,wy);if(p<0){p=nearCityTo(wx,wy);if(p<0||dist(MP[p].x,MP[p].y,wx,wy)>10)return no('Tap a city on land')}const o=S.prov[p].o,P=MP[p],own=pad(S.pl,p),n=aboard(f);
- if(blocked(S.pl,o)||!own&&!attackable(S.pl,o))return no(peaceT(o));if(!own&&!n)return no('An empty C-17 only lands in your own cities or an ally\'s. Load troops first');if(f.st==='base'&&f.bp===p)return no('This C-17 is in '+P.n+' already');
+ if(blocked(S.pl,o)||!own&&!attackable(S.pl,o))return no(peaceT(o));if(!own&&!n)return no('An empty C-17 only lands in your own cities or an ally\'s. Load troops first');if(!scouted(S.pl,p))return no(noScout(p));if(f.st==='base'&&f.bp===p)return no('This C-17 is in '+P.n+' already');
  const u=n+(n===1?' unit':' units'),txt='Fly to '+P.n+(n?own?' and unload '+u:' in '+S.nat[o].name+' and drop off '+u+' to attack':'')+(AD().tp?'':' · arrives in '+about(dist(f.x,f.y,P.x,P.y)/spd(f)))+'?';
  pend={wx:P.x,wy:P.y,x:P.x,y:P.y,txt,path:null,R:0,id:0,a:f.id,tm:t};view=null;sheet(true);ban();return true}
 function confirmTap(){const q=pend;if(!q)return;const t=tapMode;pend=null;if(q.a&&!S.armies.some(a=>a.id===q.a)){setTap(null);sel=null;toast('Those units are gone');return}
@@ -2188,6 +2206,8 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
   const bl=own||seen(q.x,q.y)?BK.filter(k=>p.b[k]):[];if(bl.length)h+=`<div class="chips">${bl.map(k=>`<span>${ico(BIC[k])} ${BLD[k].n} <b>${p.b[k]}</b></span>`).join('')}</div>`;
   const near=own||seen(q.x,q.y);if(p.sg>0&&near)h+=`<h4>UNDER SIEGE</h4><div class="tip">${S.nat[p.sb]?.name||''} is taking the city: ${Math.min(99,Math.floor(100*p.sg/CAPT))}%${fallsIn(i)?` · <b>${tl(fallsIn(i))} left</b>`:' · stopped, enemy troops are in the way or the attackers left'}</div><div class="meter"><i style="width:${Math.min(100,100*p.sg/CAPT)}%;background:var(--red)"></i></div>`;
   if(!own&&!near)h+='<p class="tip">Too far away to see what is here. Move a unit close to scout it.</p>';
+  if(!pad(me,i)){const sc=scouted(me,i),ago=nowH()-((n.sc||{})[i]??-99),q=scoutFor(me,i),go=S.armies.find(a=>a.o===me&&a.st==='out'&&dist(a.tx,a.ty,MP[i].x,MP[i].y)<1),L=SCOUTH-ago;
+   h+=`<p class="tip">${sc?`<b style="color:var(--ok)">Scouted.</b> A C-17 can drop off troops here${near||L<=0?'':' for another '+tl(L)}.`:'<b class="dn">Not scouted.</b> A C-17 cannot drop off troops here yet.'}${go?' '+(go.u.uav?'A drone':'A plane')+' gets here in '+tl(Math.max(1/60,eta(go)))+'.':!q&&!near?' No drone or plane of yours is based close enough. Rebase one, or bring one on a carrier.':''}</p>`+(q&&!go&&!near?`<div class="acts"><button class="btn" data-a="scout:${i}">Send a ${q.u.uav?'drone':'plane'} to scout</button></div>`:'')}
   if(!own)h+=`<p class="tip">${on.major?(rel(me,p.o)==='war'?'Attack this city with ground troops, or tap Capture once they are in it. They clear out enemies close by, then hold the city until it falls.':ally(me,p.o)?on.name+' is your ally. Your troops may cross its land.':'You are at peace with '+on.name+'. Declare war to attack.'):'Minor nation — moving troops in starts an invasion, no declaration needed.'}</p>${on.major?'<div class="acts">'+relBtn(p.o)+'</div>':''}${canTake(me,i)&&S.armies.some(a=>a.o===me&&foot(a)&&!a.brd&&!a.dr&&a.tk!==i&&provAt(a.x,a.y)===i)?`<div class="acts"><button class="btn red" data-a="takec:${i}">Capture ${q.n}</button></div>`:''}`;
   if(own&&p.q.length)h+=queueH(i);
   const here=S.armies.filter(a=>(a.o===me||VIS.has(a.id))&&(provAt(a.x,a.y)===i||(amode(a)==='air'&&a.st==='base'&&a.bp===i&&!a.bc)));
@@ -2265,7 +2285,7 @@ function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a)
  if(own&&cargo(a)){const base=a.st==='base',c=base?a.bp:-1,n=loadPool(a).reduce((t,b)=>t+cnt(b),0),free=freeSeats(a);
   h+='<div class="acts"><button class="btn" data-a="fly">Fly to…</button>'+(base&&free>0?`<button class="btn" data-a="load" ${n?'':'disabled'}>Load troops</button>`:'')+(base&&a.cg?'<button class="btn" data-a="unload">Unload here</button>':'')+`<button class="btn alt" data-a="home" ${base?'disabled':''}>Return to base</button><button class="btn alt" data-a="split" ${cnt({u:poolU(poolOf(a))})<2?'style="opacity:.5"':''}>Split units</button>${base?'<button class="btn alt" data-a="merge">Merge at base</button>':''}${base&&S.prov[c].o===S.pl?`<button class="btn alt" data-a="op:${c}">Open city</button>`:''}</div>`;
   if(base&&!a.cg&&!n)h+='<p class="tip">No land units in this city. Move some here, or select them anywhere and tap Board C-17: the plane picks them up.</p>';
-  if(helpOn)h+='<p class="tip">Carries land units to any city in the world. It stays in your own or an ally\'s city. In an enemy city it drops the troops off to attack and flies back. It has no weapons, and only fighter planes can shoot it down. Whoever is aboard is lost with it.</p>'}
+  if(helpOn)h+='<p class="tip">Carries land units to any city in the world. It stays in your own or an ally\'s city. In an enemy city it drops the troops off to attack and flies back, but only if you scouted that city in the last '+SCOUTH+' hours. It has no weapons, and only fighter planes can shoot it down. Whoever is aboard is lost with it.</p>'}
  else if(own&&!a.dr){
   h+='<div class="acts">'+(armed(a)?'<button class="btn red" data-a="atk">Attack</button>':'')+(a.pat?'<button class="btn" data-a="pat">Move patrol</button><button class="btn red" data-a="patx">Cancel patrol</button>':'<button class="btn" data-a="pat">Patrol</button>')+(a.u.abn&&dropBase(a)>=0?'<button class="btn" data-a="drop">Paradrop</button>':'')+(m==='air'?`<button class="btn alt" data-a="rebase">Rebase</button>${otherShips(a).length?'<button class="btn" data-a="board">Board carrier</button>':''}<button class="btn alt" data-a="home" ${a.st==='base'?'disabled':''}>Return to base</button><button class="btn" data-a="split" ${cnt({u:poolU(poolOf(a))})<2?'style="opacity:.5"':''}>Split units</button>${a.st==='base'?'<button class="btn alt" data-a="merge">Merge at base</button>':''}`:`${foot(a)&&!a.brd&&a.tk==null&&canTake(S.pl,provAt(a.x,a.y))?'<button class="btn red" data-a="take">Capture '+MP[provAt(a.x,a.y)].n+'</button>':''}<button class="btn" data-a="split" ${cnt({u:poolU(poolOf(a))})<2?'style="opacity:.5"':''}>Split units</button><button class="btn alt" data-a="merge">Merge nearby</button>${m==='land'&&otherShips(a).length?'<button class="btn" data-a="board">'+(a.brd?'Change '+shipKind(a)[1]:'Board '+shipKind(a)[1])+'</button>':''}<button class="btn alt" data-a="home" ${a.dk?'disabled':''}>${m==='sea'?'Return to port':'Return to base'}</button>${a.cg?'<button class="btn" data-a="land">Land troops</button>':''}${inFight(a)&&!a.rt&&m!=='air'?'<button class="btn red" data-a="retreat">Retreat</button>':''}<button class="btn alt" data-a="stop" ${a.path.length||a.go||a.brd||a.fy?'':'disabled'}>Stop</button>`)+(!airborne(a)&&provAt(a.x,a.y)>=0&&S.prov[provAt(a.x,a.y)].o===S.pl?`<button class="btn alt" data-a="op:${provAt(a.x,a.y)}">Open city</button>`:'')+'</div>';
   if(helpOn)h+=`<p class="tip">${scouts(a)?'Drones are unarmed. Tap Patrol, then an area to circle: enemies show on the map only while they are inside that circle.':!armed(a)?'Unarmed. Tap Patrol, then an area to watch.':m==='air'?'Tap Patrol, then an area to circle. They attack enemies inside the ring, go home to refuel and rearm after every attack, then fly back. Or tap a point inside the blue ring for a single 6-hour mission.':'Tap a city or any spot on a road in your land to move there, or tap an enemy unit to attack it, then tap Confirm. Patrol keeps them moving between two points and attacking enemies they spot.'+(m==='land'?(heliOnly(a)?' Helicopters fly straight there. They can also work from an aircraft carrier. After every attack they go home to refuel and rearm, then fly back.':' Troops follow the roads. To cross the sea they board a C-17, '+U.c17.cap+' units on each.'):'')+(a.u.abn&&dropBase(a)<0?' Airborne infantry can paradrop from a city with an Air Base.':'')}</p>`;
@@ -2382,6 +2402,7 @@ function wireUI(){
   else if(a==='annex')act('annex',[+v]);
   else if(a==='trade')act('trade',[v,+w]);
   else if(a==='tq')tradeQ=+v;else if(a==='et')etab=v;else if(a==='er')ecoR=ecoR===v?'':v;
+  else if(a==='scout')act('scout',[+v]);
   else if(a==='takec')act('takeAll',[+v]);
   else if(a==='op'){const i=+v;sel={t:'p',i};view='sel';ptab='mob';centerOn(MP[i].x,MP[i].y,Math.max(V.z,2.5))}
   else if(a==='rs')act('research',[v]);
@@ -2580,7 +2601,7 @@ const TUT=[
  {t:'Fight smart',b:()=>'Troops holding a city take less damage and heal there, so leave some in your cities before you go. In the open both sides hit each other every round. Every unit in a group adds its full damage, so big groups hit harder. If a fight goes badly, tap Retreat.'},
  {t:'Scouts and radar',b:()=>'A ? on the map is an army you see but do not know. Recon Vehicles, Special Forces and UAV drones show what is in it. Colored dots are radar echoes: yellow planes, green helicopters, blue ships. Planes circle an area when you tap Patrol.'},
  {t:'Your economy',el:'#lmenu [data-v=mkt]',b:()=>'Big cities pay the most tax and run the factories. Oil fields, mines and farms make the rest. Units cost pay and resources every hour. Economy shows where it all comes from and goes, and its Market sells what you are short of. Captured cities make 25%, or 50% once you annex them.'},
- {t:'Crossing the sea',b:()=>'Ground troops cross the sea in a C-17 Globemaster, '+U.c17.cap+' units on each. Research it from day '+TDAY[2]+', then send a group overseas: the plane picks it up. Aircraft Carriers are for planes and helicopters.'},
+ {t:'Crossing the sea',b:()=>'Ground troops cross the sea in a C-17 Globemaster, '+U.c17.cap+' units on each. Research it from day '+TDAY[2]+', scout the city with a drone, then send a group there: the plane picks it up. Aircraft Carriers are for planes and helicopters.'},
  {t:'You are ready',b:()=>'The war goes on in real time, also while the game is closed, so come back often. How to play, sound and phone alerts are in the Menu.'}];
 const tutOK=s=>{try{return S.started&&s.ok&&s.ok()}catch(e){return false}};
 function tutor(){tutI=0;tutShow();clearInterval(tutT);tutT=setInterval(tutTick,250)}
