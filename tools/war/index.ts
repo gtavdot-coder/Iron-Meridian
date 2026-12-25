@@ -17,7 +17,7 @@ async function db(path, opt = {}) {
 const rpc = (name, args) => db('rpc/' + name, { method: 'POST', body: JSON.stringify(args) });
 
 // ---------- the game's rules ----------
-let game = null, gameAt = 0;
+let game = null, gameAt = 0, gameTag = '';
 export function loadGame(html) {
   const map = html.match(/<script type="application\/json" id="mapd">([\s\S]*?)<\/script>/)[1];
   let js = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
@@ -25,10 +25,12 @@ export function loadGame(html) {
   const G = new Function('initShapes', 'localStorage', js + '\n;var NCOL;return{initMap,warHost}')(() => {}, { getItem: () => null, setItem() {}, removeItem() {} });
   G.initMap(JSON.parse(map)); return G.warHost;
 }
+// asks once a minute whether a new version of the page is out
 async function getGame() {
-  if (game && Date.now() - gameAt < 9e5) return game;
-  const r = await fetch(GAME); if (!r.ok) { if (game) return game; throw new Error('game ' + r.status) }
-  game = loadGame(await r.text()); gameAt = Date.now(); return game;
+  if (game && Date.now() - gameAt < 6e4) return game;
+  const r = await fetch(GAME, game && gameTag ? { headers: { 'if-none-match': gameTag } } : {}).catch((e) => { if (!game) throw e });
+  if (!r || !r.ok) { await r?.body?.cancel(); if (game) { gameAt = Date.now(); return game } throw new Error('game ' + r?.status) }
+  game = loadGame(await r.text()); gameTag = r.headers.get('etag') || ''; gameAt = Date.now(); return game;
 }
 
 // ---------- one call on one war ----------
