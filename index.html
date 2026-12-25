@@ -268,9 +268,10 @@ const U={
  bmb:{n:'Heavy Bomber',c:'jet',hp:45,sp:35,op:55,d:{s:26,a:22,n:10},ml:['cm','bm','chem','nbm'],cost:C(270,{comp:80,fuel:60,elec:40,man:6}),t:30,b:['air',2],tech:2,req:'sf'},
  stf:{n:'Stealth Fighter',c:'jet',hp:30,sp:48,op:70,st:1,d:{j:18,h:12,s:7,a:9},cost:C(400,{comp:60,fuel:40,elec:60,rare:40,man:4}),t:32,b:['air',2],tech:3,req:'asf'},
  // the two best planes of the war (the owner's wish): they beat every other plane and helicopter at everything, nothing hits harder, and nothing takes more damage, not even an aircraft carrier. Both have
- // the same stats: 70 against everything, 200 miles of reach (rg), 700 miles of flight and 2,250 mph
- f22:{n:'F-22 Raptor',c:'jet',hp:200,sp:60,op:75,rg:21.5,st:1,d:{s:70,a:70,h:70,j:70,n:70,u:70},cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
- f35:{n:'F-35 Lightning II',c:'jet',hp:200,sp:60,op:75,rg:21.5,st:1,d:{s:70,a:70,h:70,j:70,n:70,u:70},cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
+ // the same stats: 280 against everything, 800 health, 200 miles of reach (rg), 700 miles of flight and 2,250 mph.
+ // adm: only an owner account can have them (see elite)
+ f22:{n:'F-22 Raptor',c:'jet',hp:800,sp:60,op:75,rg:21.5,adm:1,st:1,d:{s:280,a:280,h:280,j:280,n:280,u:280},cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
+ f35:{n:'F-35 Lightning II',c:'jet',hp:800,sp:60,op:75,rg:21.5,adm:1,st:1,d:{s:280,a:280,h:280,j:280,n:280,u:280},cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
  stb:{n:'Stealth Bomber',c:'jet',hp:40,sp:38,op:75,st:1,d:{s:30,a:28,n:14},cost:C(520,{comp:80,fuel:60,elec:70,rare:60,man:6}),t:40,b:['air',3],tech:3,req:'bmb'},
  corv:{n:'Corvette',c:'ship',hp:40,sp:7,d:{n:6,u:4,h:3,j:3,s:2,a:2},cost:C(120,{comp:40,fuel:20,man:8}),t:16,b:['naval',1]},
  frig:{n:'Frigate',c:'ship',hp:60,sp:6.5,v:50,d:{n:7,u:16,h:6,j:6,s:2,a:2},cost:C(160,{comp:55,fuel:25,elec:15,man:8}),t:20,b:['naval',1],tech:1},
@@ -280,12 +281,12 @@ const U={
  carr:{n:'Aircraft Carrier',c:'ship',hp:150,sp:5.5,d:{h:4,j:4},car:1,cost:C(600,{comp:150,fuel:60,elec:60,rare:40,man:15}),t:56,b:['naval',2],tech:3,req:'dest'},
  bsub:{n:'Ballistic Missile Sub',c:'sub',hp:70,sp:5,st:1,d:{n:6,u:6},ml:['cm','bm','chem','nbm'],cost:C(480,{comp:100,fuel:40,elec:50,rare:30,man:10}),t:48,b:['naval',2],tech:3,req:'asub'}};
 const UK=Object.keys(U);
-const DF={minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:8,a:6,h:3},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:11,h:1},td:{s:4,a:14},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},f22:{j:70,h:70},f35:{j:70,h:70},stb:{j:4},corv:{n:5,u:4,h:4,j:4},frig:{n:7,u:18,h:8,j:8},asub:{n:6,u:12},dest:{n:17,u:12,h:10,j:10},cru:{n:27,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8},tart:{s:2,a:1},mar:{s:7,a:4,h:2},radr:{},gun:{s:5,a:2,h:4},npa:{},oinf:{s:7,a:3,h:2},otnk:{s:8,a:12,h:1},ohel:{s:5,a:5,h:5},ojet:{j:14,h:10},onav:{n:18,u:13,h:10,j:10}};
+const DF={minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:8,a:6,h:3},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:11,h:1},td:{s:4,a:14},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},uav:{},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},f22:{j:280,h:280},f35:{j:280,h:280},stb:{j:4},corv:{n:5,u:4,h:4,j:4},frig:{n:7,u:18,h:8,j:8},asub:{n:6,u:12},dest:{n:17,u:12,h:10,j:10},cru:{n:27,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8},tart:{s:2,a:1},mar:{s:7,a:4,h:2},radr:{},gun:{s:5,a:2,h:4},npa:{},oinf:{s:7,a:3,h:2},otnk:{s:8,a:12,h:1},ohel:{s:5,a:5,h:5},ojet:{j:14,h:10},onav:{n:18,u:13,h:10,j:10}};
 const IC_U={minf:'inf',natg:'inf',spec:'inf',abn:'para',recon:'recon',mech:'afv',afv:'afv',mbt:'tank',td:'tank',arty:'arty',mlrs:'mlrs',maa:'aa',sam:'sam',tds:'sam',mml:'mml',ahel:'heli',ashel:'heli',uav:'uav',asf:'jet',sf:'jet',nsf:'jet',awacs:'awacs',c17:'cargo',bmb:'bomber',stf:'jet',f22:'jet',f35:'jet',stb:'bomber',corv:'ship',frig:'ship',dest:'ship',cru:'ship',carr:'carrier',asub:'sub',bsub:'sub',tart:'arty',mar:'inf',radr:'aa',gun:'heli',npa:'awacs',oinf:'inf',otnk:'tank',ohel:'heli',ojet:'jet',onav:'ship'};
 // How hard units hit: land the least, then helicopters, planes and ships, and every tier harder than the one below. A unit's best number is brought
 // to its step on this ladder and its others move along, so each keeps its specialty. Planes and helicopters keep at least a quarter of it against
 // ground troops, and ships half, because they shell the coast. Carriers and missile submarines only defend themselves with guns: they fight with what they carry.
-const LADDER={land:[6,10,14,20],heli:[18,18,24,30],jet:[24,24,32,42,70],sea:[28,36,48,64]};
+const LADDER={land:[6,10,14,20],heli:[18,18,24,30],jet:[24,24,32,42,280],sea:[28,36,48,64]};
 const branch=u=>u.c==='ship'||u.c==='sub'?'sea':u.c==='heli'||u.c==='jet'?u.c:'land';
 UK.forEach(k=>{const u=U[k];u.df=DF[k]||{};u.ic=IC_U[k];u.k=k;const all=[...Object.values(u.d),...Object.values(u.df)],b=branch(u);if(!all.length||k==='mml'||k==='awacs')return;
  const best=k==='carr'||k==='bsub'?LADDER.sea[0]:LADDER[b][u.tech||0],m=u.c==='aa'?Math.max(1,best/Math.max(...all)):best/Math.max(...all);
@@ -556,6 +557,13 @@ function leaveTeam(o){const t=teamOf(o);if(!t)return;t.m=t.m.filter(k=>k!==o);if
 const newTeam=(o,n)=>{const t={id:S.tid=(S.tid||0)+1,n,by:o,m:[o],inv:{}};(S.tms=S.tms||[]).push(t);rebuildWar();return t};
 // isOwn: led by an owner account. The rule above is for computer nations only, other players can fight an owner
 const isOwn=o=>S.hu?!!(S.hu[o]&&S.hu[o].own):o===S.pl&&ownerWar(),spare=(a,b)=>a!==b&&!hum(a)&&isOwn(b);
+// the F-22 and F-35 (adm) are for owner accounts only, the ones with the admin panel. elite: may nation o have them?
+// admT_: a research project that belongs to one of them. demote: every other nation that still has some flies Stealth Fighters instead
+const elite=o=>!!(S.hu&&S.hu[o]&&S.hu[o].own)||o===S.pl&&isOwner(),ADMU=UK.filter(k=>U[k].adm),admT_=k=>ADMU.some(q=>k==='u_'+q||TECH[k].up===q);
+function demote(){const no=S.nat.map((n,o)=>!elite(o)&&(S.hu||o!==S.pl||!!me&&me.owner===false&&!S.own&&!S.adm));
+ for(const a of S.armies)if(no[a.o])for(const k of ADMU)if(a.u[k]){const h=homes(a,k),q=homes(a,'stf');a.hb.stf=q.concat(h);a.u.stf=(a.u.stf||0)+a.u[k];delete a.u[k];delete a.dm[k];delete a.hb[k]}
+ S.prov.forEach(p=>{if(no[p.o])for(const q of p.q)if(!q.m&&ADMU.includes(q.k))q.k='stf'});
+ S.nat.forEach((n,o)=>{if(!no[o]||!n.tech)return;for(const k of TK)if(n.tech[k]&&admT_(k))delete n.tech[k];if(n.rs&&n.rs.some(q=>admT_(q.k)))n.rs=n.rs.filter(q=>!admT_(q.k))})}
 const hitsBack=(a,b)=>{if(b.tg===a.id)return true;const p=provAt(b.x,b.y);return b.ft===a.id&&b.at>=nowH()-LATE&&!(p>=0&&S.prov[p].o===b.o)};
 const peaceT=k=>ally(S.pl,k)?S.nat[k].name+' is your ally. Allies can not attack each other':'You are at peace with '+S.nat[k].name+'. Declare war in Diplomacy first';
 const attackable=(a,b)=>a!==b&&!spare(a,b)&&(!MAJF[b]||WAR.has(a*4096+b));
@@ -885,12 +893,12 @@ function giveHomes(){const by={};S.prov.forEach((p,i)=>(by[p.o]=by[p.o]||[]).pus
   const sea=U[k].c==='ship'||U[k].c==='sub';for(const i of near){if(sea&&!MP[i].coast)continue;const m=c[i]=c[i]||{};while(h.length<a.u[k]&&(m[k]||0)<MAXU){h.push(i);m[k]=(m[k]||0)+1}if(h.length>=a.u[k])break}}}}
 // one officer of each kind can be alive, or on the way, at a time
 const hasOff=(o,k)=>S.armies.some(a=>a.o===o&&(a.u[k]||(a.cg||[]).some(g=>g.u[k])))||S.prov.some(p=>p.o===o&&p.q.some(q=>q.k===k));
-function recruitOK(o,pi,k,isM){const p=S.prov[pi],u=(isM?MS:U)[k],n=S.nat[o];if(p.o!==o)return 0;if(!isM&&u.off&&hasOff(o,k))return 0;if(u.tech&&!n.tech[(isM?'m_':'u_')+k])return 0;
+function recruitOK(o,pi,k,isM){const p=S.prov[pi],u=(isM?MS:U)[k],n=S.nat[o];if(p.o!==o||!isM&&u.adm&&!elite(o))return 0;if(!isM&&u.off&&hasOff(o,k))return 0;if(u.tech&&!n.tech[(isM?'m_':'u_')+k])return 0;
  if((p.b[u.b[0]]||0)<u.b[1])return 0;if(!isM&&(u.c==='ship'||u.c==='sub')&&!MP[pi].coast)return 0;return 1}
 function recruit(o,pi,k,isM){const n=S.nat[o],c=ucost(o,k,isM);if(!recruitOK(o,pi,k,isM)||!afford(n,c)||S.prov[pi].q.length>=6||!isM&&room(o,pi,k)<=0)return false;pay(n,c);S.prov[pi].q.push({k,m:isM?1:0,l:(isM?MS:U)[k].t,t:(isM?MS:U)[k].t});return true}
 function buildOK(o,pi,k){const p=S.prov[pi],B=BLD[k],lv=p.b[k]||0;if(p.o!==o||p.bq||lv>=B.max)return 0;if(B.coast&&!MP[pi].coast)return 0;if(B.tech&&!S.nat[o].tech[B.tech])return 0;return 1}
 function build(o,pi,k){const p=S.prov[pi],B=BLD[k],lv=p.b[k]||0,n=S.nat[o];if(!buildOK(o,pi,k)||!afford(n,B.c[lv]))return false;pay(n,B.c[lv]);p.bq={k,l:B.t[lv],t:B.t[lv]};return true}
-function techOK(n,k){const T=TECH[k];return dayNow()>=TDAY[T.tier]&&!n.tech[k]&&!n.rs.some(r=>r.k===k)&&(!T.req||n.tech[T.req])}
+function techOK(n,k){const T=TECH[k];return dayNow()>=TDAY[T.tier]&&!n.tech[k]&&!n.rs.some(r=>r.k===k)&&(!T.req||n.tech[T.req])&&(!admT_(k)||elite(S.nat.indexOf(n)))}
 function research(o,k){const n=S.nat[o],T=TECH[k];if(!techOK(n,k)||n.rs.length>=2||!afford(n,T.c))return false;pay(n,T.c);n.rs.push({k,l:T.t,t:T.t});return true}
 // stopping a project gives back the share of its price that was not used yet
 function unresearch(o,k){const n=S.nat[o],q=n.rs.find(q=>q.k===k);if(!q)return 0;const f=Math.max(0,q.l/q.t),c=TECH[k].c;for(const e in c)n[e]+=c[e]*f;n.rs=n.rs.filter(e=>e!==q);return f}
@@ -989,6 +997,8 @@ function hurt(a,cls,d){if(ADo(a.o).god)return;if(a.rt)d*=.5;// distribute damage
  const boat=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0,ks=Object.keys(a.u).filter(k=>a.u[k]&&((boat&&U[k].c!=='heli'?'n':dkOf(k))===cls||a.dr&&cls==='j'));if(!ks.length)return;const tot=ks.reduce((s,k)=>s+a.u[k]*U[k].ec,0),hm=hpMul(a.o);
  for(const k of ks){a.dm[k]=(a.dm[k]||0)+d*a.u[k]*U[k].ec/tot;const hp=U[k].hp*hm;while(a.u[k]>0&&a.dm[k]>=hp){a.dm[k]-=hp;a.u[k]--}if(!a.u[k]){delete a.u[k];delete a.dm[k]}}}
 // health points left in the units of class cls in a group
+// owner's One-shot kill switch: one unit of the classes that can be hit is gone, front line first
+function killOne(a,cs){if(ADo(a.o).god)return;const boat=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0,k=Object.keys(a.u).filter(k=>a.u[k]>0&&(a.dr||cs.includes(boat&&U[k].c!=='heli'?'n':dkOf(k)))).sort((p,q)=>U[q].ec-U[p].ec)[0];if(!k)return;delete a.dm[k];if(!--a.u[k])delete a.u[k]}
 function classHp(a,cls){const boat=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0,hm=hpMul(a.o);let q=0;for(const k in a.u)if((boat&&U[k].c!=='heli'?'n':dkOf(k))===cls||a.dr&&cls==='j')q+=U[k].hp*hm*a.u[k]-(a.dm[k]||0);return q}
 // health points left in a group
 const left=a=>{let q=0;const hm=hpMul(a.o);for(const k in a.u)q+=U[k].hp*hm*a.u[k]-(a.dm[k]||0);return Math.max(0,q)};
@@ -1155,14 +1165,15 @@ function fightStep(dt,clocked,only){const show=!quiet&&typeof document!=='undefi
    if(!dmg)continue;dmg*=dt*HIT*(fl?LOAD:1)*(.85+Math.random()*.3)*(1-.15*bk)*(INF.get(best).dug?DUG:1)*(c==='s'?tmod(INFT,tb):c==='a'?tmod(ARMT,tb):1);
    const hm=best.u.natg&&p>=0&&S.prov[p].core===best.o&&S.prov[p].o===best.o?1/1.5:1;D.push([c,dmg*hm])}
   if(!D.length){if(!only){const e=part>.02&&next();if(e)all.push(e)}continue}
-  {const H2=hits.get(best)||hits.set(best,[]).get(best);let use=part;if(!only&&!ADo(best.o).god){let need=0;for(const[c,d]of D){let h=classHp(best,c)*(best.rt?2:1);for(const q of H2)if(q[0]===c)h-=q[1];need=Math.max(need,h/d)}use=Math.min(part,Math.max(0,need)*1.01)}
+  if(ADo(a.o).one){(hits.get(best)||hits.set(best,[]).get(best)).push(['!',left(best)/cnt(best),a,D.map(q=>q[0])]);part=0}
+  else{const H2=hits.get(best)||hits.set(best,[]).get(best);let use=part;if(!only&&!ADo(best.o).god){let need=0;for(const[c,d]of D){let h=classHp(best,c)*(best.rt?2:1);for(const q of H2)if(q[0]===c)h-=q[1];need=Math.max(need,h/d)}use=Math.min(part,Math.max(0,need)*1.01)}
    for(const[c,d]of D)if(use>0)H2.push([c,d*use,a]);if(!only)part-=use;if(!only&&part>.02&&all.length<60){const e=next();if(e)all.push(e)}if(use<=0&&best!==all[0][0])continue}
   (BY.get(best)||BY.set(best,[]).get(best)).push(a.id);a.at=a.bt=nowH();if(only||best===all[0][0])a.ft=best.id;if(show&&(a.o===S.pl||best.o===S.pl||VIS.has(best.id)))shot(a,best,T0);
   if(a.path.length&&!fl&&bd<=12&&!a.rt&&INF.get(best).m!=='air'){if(who(a.o)&&!a.pat&&!a.tg&&!a.brd&&!a.fy)a.go=a.path[a.path.length-1];a.path=[]}}
   if(best&&fl)struck(a,best)}
  // everybody who struck a group since its attackers' clocks last went round
  {const now=new Map(),id=new Map();for(const a of L)id.set(a.id,a);for(const a of L)if(a.at>=nowH()-LATE&&id.has(a.ft)){const b=id.get(a.ft);(now.get(b)||now.set(b,[]).get(b)).push(a.id)}for(const a of L)if(now.has(a))a.by=now.get(a);else delete a.by}
- const GV=new Map();hits.forEach((arr,b)=>{if(!arr.length)return;b.bt=nowH();const mine=who(b.o)||(BY.get(b)||[]).some(i=>who(byId(i)?.o)),h0=mine||show?left(b):0;for(const[c,d]of arr)hurt(b,c,d);if(mine){b.ls=[b.bt,Math.max(1,Math.round(h0-left(b)))];const q=BY.get(b);if(q){const by=new Map();let all=0;for(const[,d,a]of arr){by.set(a,(by.get(a)||0)+d);all+=d}for(const[a,d]of by){const v=(GV.get(a)||0)+(h0-left(b))*d/all;GV.set(a,v);a.gv=[b.bt,Math.max(1,Math.round(v))]}}}if(show&&(b.o===S.pl||VIS.has(b.id))){const n=Math.round(h0-left(b));if(n>0||!cnt(b))blast(b,n,!cnt(b),T0)}});
+ const GV=new Map();hits.forEach((arr,b)=>{if(!arr.length)return;b.bt=nowH();const mine=who(b.o)||(BY.get(b)||[]).some(i=>who(byId(i)?.o)),h0=mine||show?left(b):0;for(const[c,d,,cs]of arr)if(c==='!')killOne(b,cs);else hurt(b,c,d);if(mine){b.ls=[b.bt,Math.max(1,Math.round(h0-left(b)))];const q=BY.get(b);if(q){const by=new Map();let all=0;for(const[,d,a]of arr){by.set(a,(by.get(a)||0)+d);all+=d}for(const[a,d]of by){const v=(GV.get(a)||0)+(h0-left(b))*d/all;GV.set(a,v);a.gv=[b.bt,Math.max(1,Math.round(v))]}}}if(show&&(b.o===S.pl||VIS.has(b.id))){const n=Math.round(h0-left(b));if(n>0||!cnt(b))blast(b,n,!cnt(b),T0)}});
  if(show&&hits.size)battleSnd(T0);
  const dead=S.armies.filter(a=>!cnt(a));dead.forEach(a=>{sunk(a);if(who(a.o)){const p=provAt(a.x,a.y);log('A unit group was destroyed'+(p>=0?' near '+MP[p].n:'')+'.',a.o)}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
@@ -1216,7 +1227,7 @@ function attack(a,b){if(b.o===a.o){toast('Those are your own units');return fals
 // the owner's switches work for every owner account in an online war
 function asOwners(f){if(!S.hu||S.vw){f();return}const was=S.pl;for(const k of people())if(S.hu[k].own&&S.hu[k].ad){S.pl=k;f()}S.pl=was}
 // A step that fails is reported and left out, so that one odd group can never stop the clock of a whole war
-const STEPS=[()=>moveStep(1/60),()=>flyMissiles(1/60),chaseTick,carryOn,ferries,rearmTick,captureTick,()=>siege(1/60),()=>asOwners(()=>{if(AD().tp)settle()}),()=>jobs(1/60),()=>asOwners(()=>instNow()),()=>{if(!quiet)updVis()},()=>{if(S.m%RND===0)patrolTick()},()=>fightStep(RND/60,1),()=>{if(S.m>=60){S.m=0;hourly()}},()=>{if(S.tms&&S.hu&&!S.over)teamTick()}];
+const STEPS=[demote,()=>moveStep(1/60),()=>flyMissiles(1/60),chaseTick,carryOn,ferries,rearmTick,captureTick,()=>siege(1/60),()=>asOwners(()=>{if(AD().tp)settle()}),()=>jobs(1/60),()=>asOwners(()=>instNow()),()=>{if(!quiet)updVis()},()=>{if(S.m%RND===0)patrolTick()},()=>fightStep(RND/60,1),()=>{if(S.m>=60){S.m=0;hourly()}},()=>{if(S.tms&&S.hu&&!S.over)teamTick()}];
 function minute(){S.m=(S.m||0)+1;for(const f of STEPS)try{f()}catch(e){console.error('minute',S.h,S.m,e)}}
 function tick(){for(let i=0;i<60&&!S.over;i++)minute()}
 // ---------- sound ----------
@@ -1532,7 +1543,7 @@ const ADQ={q:'',l:null,t:0};
 const foundH=()=>!ADQ.l?'':ADQ.l.err?'<p class="tip">Could not search. Try again.</p>':ADQ.l.length?'<div class="lst">'+ADQ.l.map(p=>`<div class="li wr"><div class="g"><b>${esc(p.nick)}</b>${p.owner?' · Owner':''}<small class="${p.banned?'dn':''}">${p.banned?p.until?'Suspended until '+new Date(p.until).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Banned':p.war==='on'?'In an online war':p.war==='lobby'?'In a lobby':'Joined '+new Date(p.joined).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}</small></div>${p.owner?'':'<div class="acts" style="margin:0">'+(p.banned?`<button class="btn" data-a="ad:ban:${p.id}:0">Undo</button>`:[[24,'1 day'],[168,'7 days']].map(([h,t])=>`<button class="btn alt" data-a="ad:ban:${p.id}:${h}">Suspend ${t}</button>`).join('')+`<button class="btn red" data-a="ad:ban:${p.id}:x">Ban</button>`)+'</div>'}</div>`).join('')+'</div>':ADQ.q.trim()?'<p class="tip">No player with that name.</p>':'<p class="tip">Nobody is banned or suspended.</p>';
 async function findPl(){const q=ADQ.q;try{const{data,error}=await sb.rpc('admin_find',{q});if(q!==ADQ.q)return;ADQ.l=error?{err:1}:data}catch(e){ADQ.l={err:1}}const e=$('admf');if(e){e.innerHTML=foundH();prevB=''}}
 async function loadAdmin(){findPl();admInfo=null;try{const{data,error}=await sb.rpc('admin_info');admInfo=error?{err:1}:data}catch(e){admInfo={err:1}}if(view==='adm')sheet(true)}
-const SW=[['lock','Protect my land','No AI nation can take any land you own, including land you conquer'],['god','No damage','Your units take no damage'],['inst','Instant build','Your units, missiles, buildings and research finish right away'],['tp','Instant move','Your units jump straight to where you send them, on patrol, back to base and after a target that moves. Your missiles hit right away'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders'],['free','Free upkeep','Your units cost nothing to keep']];
+const SW=[['lock','Protect my land','No AI nation can take any land you own, including land you conquer'],['god','No damage','Your units take no damage'],['one','One-shot kill','Every attack by one of your groups kills one enemy unit, whatever its health. A group of enemies loses one unit for each attack'],['inst','Instant build','Your units, missiles, buildings and research finish right away'],['tp','Instant move','Your units jump straight to where you send them, on patrol, back to base and after a target that moves. Your missiles hit right away'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders'],['free','Free upkeep','Your units cost nothing to keep']];
 function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Close">×</button>',H=t=>`<span class="badge" style="background:var(--acc);color:#1b1205">${ico('shield')}</span><h3>Admin<span class="sub">${t}</span></h3>${X}`;
  if(!isOwner())return[H('Owner only'),'<p class="tip">Only the owner can use this.</p>'];
  const n=S.nat[S.pl],B=(l,c,k='alt',d='')=>`<button class="btn ${k}" data-a="ad:${c}" ${d}>${l}</button>`;if(admT<0||!S.prov[admT])admT=capOf(S.pl);const T=S.prov[admT],P=MP[admT],own=T&&T.o===S.pl;
@@ -2188,7 +2199,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
  }else{
   if(p.q.length)h+=queueH(i);
   h+=`<div class="tabs">${['Land','Helicopters','Air','Naval','Missiles'].map(cc=>`<button data-a="pc:${cc}" class="${pcat===cc?'on':''}">${cc}</button>`).join('')}</div>`;
-  const list=pcat==='Missiles'?MK.map(k=>[k,1]):UK.filter(k=>catOf(U[k])===pcat).map(k=>[k,0]);
+  const list=pcat==='Missiles'?MK.map(k=>[k,1]):UK.filter(k=>catOf(U[k])===pcat&&(!U[k].adm||elite(me))).map(k=>[k,0]);
   const cntU=cityUnits(me)[i]||{};
   h+='<div class="cards">'+list.map(([k,isM])=>{const u=(isM?MS:U)[k],ok=recruitOK(me,i,k,isM),cst=ucost(me,k,isM),tk=(isM?'m_':'u_')+k;
    const why=!isM&&u.off&&hasOff(me,k)?'You already have one. A new one can be trained if it falls':u.tech&&!n.tech[tk]?'Research '+u.n+' first':(!isM&&(u.c==='ship'||u.c==='sub')&&!q.coast)?'Needs a coastal city':'Needs '+BLD[u.b[0]].n+' '+u.b[1];
@@ -2265,7 +2276,7 @@ function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a)
 function resSheet(){const n=S.nat[S.pl],day=dayNow();
  let h=`<div class="lst">${[0,1].map(j=>{const r=n.rs[j];return r?`<div class="li"><span class="badge" style="background:var(--pan3)">${r.k.startsWith('m_')?art(r.k):r.k.startsWith('u_')?art(r.k.slice(2)):TECH[r.k].up?art(TECH[r.k].up):ico('flask')}</span><div class="g">${TECH[r.k].n}<small>${tl(r.l)} left</small><div class="meter"><i style="width:${100-100*r.l/r.t}%"></i></div></div><button class="btn alt" data-a="unrs:${r.k}">Cancel</button></div>`:`<div class="li"><span class="badge" style="background:var(--pan2);color:var(--mut)">${ico('flask')}</span><div class="g">Research slot free<small>Pick a project below</small></div></div>`}).join('')}</div>`;
  h+=`<div class="tabs" style="margin-top:10px">${['Land','Helicopters','Air','Naval','Missiles','Upgrades','Doctrine'].map(cc=>`<button data-a="rc:${cc}" class="${rcat===cc?'on':''}">${cc}</button>`).join('')}</div><div class="tiers">`;
- for(let t=1;t<=4;t++){const ks=TK.filter(k=>TECH[k].cat===rcat&&TECH[k].tier===t&&!(TECH[k].up&&TECH[k].req&&!n.tech[TECH[k].req]));if(!ks.length)continue;
+ for(let t=1;t<=4;t++){const ks=TK.filter(k=>TECH[k].cat===rcat&&(!admT_(k)||elite(S.pl))&&TECH[k].tier===t&&!(TECH[k].up&&TECH[k].req&&!n.tech[TECH[k].req]));if(!ks.length)continue;
   h+=`<div class="tier"><header>Tier ${['','I','II','III','IV'][t]}<small>${day>=TDAY[t]?'available':'unlocks day '+TDAY[t]}</small></header>`+ks.map(k=>{const T=TECH[k],done=n.tech[k],on=n.rs.some(r=>r.k===k),lock=(T.req&&!n.tech[T.req])||day<TDAY[t];
    const uk=k.slice(2),icn=k.startsWith('u_')?art(uk):k.startsWith('g_bmb')?art('bmb'):k.startsWith('m_')?art(k):T.up?art(T.up):ico('flask');
    return`<div class="card ${done?'done':on?'act':lock?'lock':''}"><span class="ib bn" style="background-color:${done?'#2f6b45':col(S.pl)}">${icn}</span><div class="row1"><b>${T.n}</b></div>${k.startsWith('u_')?stTable(U[uk]):''}<small>${T.d}${T.req&&!n.tech[T.req]?' · needs '+TECH[T.req].n:''}</small>${done?'<small class="up">Researched</small>':on?'<small>In progress</small>':`<small>${costH(T.c,n)} · ${tl(T.t)}</small><button class="btn" data-a="rs:${k}" ${!lock&&n.rs.length<2&&afford(n,T.c)?'':'disabled'}>Research</button>`}</div>`}).join('')+'</div>'}
