@@ -362,7 +362,7 @@ const BLD={
  bunk:{n:'Bunkers',max:3,c:[C(120,{comp:30}),C(250,{comp:60}),C(450,{comp:110})],t:[10,16,24],d:'Defenders take 15% less damage per level'},
  hosp:{n:'Military Hospital',max:3,c:[C(150,{sup:40,elec:15}),C(300,{sup:80,elec:30}),C(500,{sup:140,elec:50})],t:[12,18,24],d:'Units resting in the city heal faster: +'+SPEED+' health a day each, per level'},
  recr:{n:'Recruiting Office',max:2,c:[C(150,{sup:40}),C(350,{sup:80})],t:[12,20],d:'Many more people join up here'},
- radar:{n:'Radar Station',max:1,c:[C(200,{elec:40})],t:[16],d:'Sees further around this city and spots stealth units nearby'},
+ radar:{n:'Radar Station',max:1,c:[C(200,{elec:40})],t:[16],d:'Shows far away units as dots on the map and spots stealth units nearby'},
  silo:{n:'Missile Silo',max:1,c:[C(1200,{comp:200,elec:100,rare:100})],t:[48],d:'Builds and launches ICBMs. Needs ICBM research',tech:'m_icbm'}};
 const BK=Object.keys(BLD);
 // research tree
@@ -1292,18 +1292,19 @@ function launchers(o,mk){const out=[];
 
 // ---------- visibility ----------
 // Fog of war, the same for every nation, AI included: you only know about enemies very close
-// to your own cities and units. SIGHT is about half a province. Scouts and planes in the air
-// see a little further, never far.
-const SIGHT=14,SCOUT=.28,AIRSEE=22,RADAR=25;let SRC=[],SRCM=[];
+// to your own cities and units, allies' units included. Scouts away from home and planes in the air
+// see a little further, a patrol sees the circle it flies.
+// how far cities and units see, in map steps of about 15 km. Planes on the ground see no further than anybody else
+const SIGHT=4,FARSEE=8;let SRC=[],SRCM=[];
 const seen=(x,y)=>!!AD().rev||SRC.some(q=>dist(q[0],q[1],x,y)<=q[2]);
 let ECHO=[],IDN=new Set(),BLIP=[];
 const SCOUTS=new Set(['recon','spec','oinf','uav','awacs']);
 function buildSight(){SRCM=S.nat.map(()=>[]);ECHO=S.nat.map(()=>[]);const rm=S.nat.map(n=>n.tech.g_radar?1.4:1);
- S.prov.forEach((p,i)=>{SRCM[p.o].push([MP[i].x,MP[i].y,(p.b.radar?RADAR:SIGHT)*rm[p.o],p.b.radar?'sju':'',0]);if(p.b.radar)ECHO[p.o].push([MP[i].x,MP[i].y,110*rm[p.o],'hjn'])});
- for(const a of S.armies){const air=airborne(a);let v=air?a.st==='pat'?Math.max(AIRSEE,PR(a)):AIRSEE:SIGHT,find='',sc=0;
+ S.prov.forEach((p,i)=>{SRCM[p.o].push([MP[i].x,MP[i].y,SIGHT*rm[p.o],p.b.radar?'sju':'',0]);if(p.b.radar)ECHO[p.o].push([MP[i].x,MP[i].y,110*rm[p.o],'hjn'])});
+ for(const a of S.armies){const air=airborne(a);let v=air?a.st==='pat'?Math.max(FARSEE,PR(a)):FARSEE:orbits(a)?FARSEE:SIGHT,find='',sc=0;const h=air?-1:provAt(a.x,a.y),out=h>=0&&S.prov[h].o!==a.o;
   // a drone on patrol reveals exactly the circle drawn on the map and nothing on the way there or back
   if(a.u.uav&&(air||a.st==='base')){if(a.st==='pat'){const q=a.pat||{x:a.tx,y:a.ty};SRCM[a.o].push([q.x,q.y,PRAD.uav,'',1])}if(air&&scouts(a))continue}
-  const on=air||amode(a)!=='air';for(const k in a.u){if(U[k].v)v=Math.max(v,U[k].v*SCOUT);if(!on)continue;if(FIND[k])find+=FIND[k];if(SCOUTS.has(k)&&k!=='uav')sc=1;if(RDR[k])ECHO[a.o].push([a.x,a.y,RDR[k][0]*rm[a.o],RDR[k][1]])}
+  const on=air||amode(a)!=='air';for(const k in a.u){if(!on)continue;if(out&&U[k].v)v=Math.max(v,FARSEE);if(FIND[k])find+=FIND[k];if(SCOUTS.has(k)&&k!=='uav')sc=1;if(RDR[k])ECHO[a.o].push([a.x,a.y,RDR[k][0]*rm[a.o],RDR[k][1]])}
   SRCM[a.o].push([a.x,a.y,v*rm[a.o],find,sc])}
  // groups at the same spot look only once, with the best range among them
  SRCM=SRCM.map(L=>{if(L.length<30)return L;const m=new Map();for(const q of L){const k=q[0]+' '+q[1]+q[3]+q[4],w=m.get(k);if(!w||w[2]<q[2])m.set(k,q)}return[...m.values()]});
@@ -1312,7 +1313,9 @@ function buildSight(){SRCM=S.nat.map(()=>[]);ECHO=S.nat.map(()=>[]);const rm=S.n
 // only seen by a unit that can uncover its kind, or right after it has struck
 const sKind=b=>{const m=amode(b);return m==='air'?'j':m==='sea'?'u':'s'},bold=b=>b.at>=nowH()-LATE*2;
 function canSpot(o,b){const st=stealthy(b)&&!bold(b),k=st?sKind(b):'';if(!st){const i=provAt(b.x,b.y);if(i>=0&&S.prov[i].o===o&&NL[nidx(b.x,b.y)])return true}
- for(const[x,y,q,find]of SRCM[o]){const dx=x-b.x,dy=y-b.y;if(dx*dx+dy*dy<=q*q&&(!st||find&&find.includes(k)))return true}return false}
+ for(const[x,y,q,find]of SRCM[o]){const dx=x-b.x,dy=y-b.y;if(dx*dx+dy*dy<=q*q&&(!st||find&&find.includes(k)))return true}
+ // whoever has just struck one of your groups gives itself away
+ if(b.ft&&b.at>=nowH()-LATE*2){const f=byId(b.ft);if(f&&f.o===o)return true}return false}
 // Enemy ground troops outside your land are only a question mark until a scout has them in sight or you fight them. Ships and planes are always recognized
 const known=b=>!b||b.o===S.pl||ally(S.pl,b.o)||amode(b)!=='land'||!!AD().rev||IDN.has(b.id);
 function spotted(b){const us=f=>!!f&&f.o===S.pl,i=provAt(b.x,b.y);if(i>=0&&us(S.prov[i]))return true;if(SRC.some(q=>q[4]&&dist(q[0],q[1],b.x,b.y)<=q[2]))return true;const t=nowH()-LATE*2,f=b.at>=t&&byId(b.ft);return us(f)||b.bt>=t&&(b.by||[]).some(id=>us(byId(id)))}
