@@ -1519,6 +1519,7 @@ function orderTo(a,wx,wy,exact){const m=amode(a),ls=m==='land'&&!exact?landSpot(
 // Everything a player can do, by name. In a solo war the screen calls these directly. In an online war it sends the name and the numbers
 // to the server (tools/war), which runs the same function for that player's nation. So nothing here trusts what it is given: o is the nation
 // giving the order, and every group, city and amount is checked against it. A good order returns {ok:1}, with id for the group to select.
+const fmt=n=>n>=10000?(n/1000).toFixed(0)+'k':n>=1000?(n/1000).toFixed(1)+'k':String(Math.floor(n));
 const OK={ok:1},NO=t=>{if(t)toast(t);return{ok:0}},GONE='Those units are gone';
 const isP=i=>Number.isInteger(i)&&i>=0&&i<S.prov.length,isXY=(x,y)=>Number.isFinite(x)&&Number.isFinite(y),keyIn=(O,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(O,k);
 const ownG=(o,id)=>S.armies.find(a=>a.id===id&&a.o===o&&!a.dr);
@@ -2021,7 +2022,6 @@ function doTap(sx,sy,wx,wy){
 let pick=null;const picked=()=>{let s=0;for(const k in pick.n)s+=pick.n[k];return s};
 let othOpen=false,helpOn=false,prevSel=0,view=null,ptab='ov',pcat='Land',rcat='Land',lastSheetTouch=0;
 const catOf=u=>u.c==='jet'?'Air':(u.c==='ship'||u.c==='sub')?'Naval':u.c==='heli'?'Helicopters':'Land';
-const fmt=n=>n>=10000?(n/1000).toFixed(0)+'k':n>=1000?(n/1000).toFixed(1)+'k':String(Math.floor(n));
 const costH=(c,n)=>Object.keys(c).map(k=>`<span style="white-space:nowrap;${n&&n[k]<c[k]?'color:var(--red)':''}">${ico(k,`color:${RCOL[k]};width:1em;height:1em`)} ${c[k]}</span>`).join(' ');
 const ub=(k,o,big)=>`<span class="ib${big?' bn':''}" style="background-color:${col(o)}">${art(k)}</span>`;
 function stTable(u){const g=(T,ks)=>Math.max(0,...ks.map(k=>T[k]||0));const row=(l,T)=>`<b>${l}</b><span>${g(T,['s'])}</span><span>${g(T,['a'])}</span><span>${g(T,['h','j'])}</span><span>${g(T,['n','u'])}</span>`;
