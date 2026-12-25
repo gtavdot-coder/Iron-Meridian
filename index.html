@@ -505,7 +505,8 @@ const relKey=(a,b)=>a<b?a+','+b:b+','+a;
 const rel=(a,b)=>S.rel[relKey(a,b)]||'peace';
 let WAR=new Set(),MAJF=[],POW=[],TEAM=[];
 // Alliances, only in online wars: S.tms=[{id,n: name,by: leader,m: [nations],inv: {nation: hour},hold: minute the 70% was reached,w: last warning}].
-// Members can't fight each other, see what the others see, and may cross each other's land. TEAM: alliance number by nation, 0 for none.
+// Members can't fight each other and may cross each other's land. They do not share sight:
+// an ally's units are seen like anybody else's, on own land or close to own units and cities, but are always recognized then. TEAM: alliance number by nation, 0 for none.
 const teamOf=o=>TEAM[o]?S.tms.find(t=>t.id===TEAM[o]):undefined,ally=(a,b)=>a!==b&&TEAM[a]>0&&TEAM[a]===TEAM[b];
 function rebuildWar(){BLKH=-1;TEAM=S.nat.map(()=>0);for(const t of S.tms||[])for(const k of t.m)TEAM[k]=t.id;WAR=new Set();MAJF=S.nat.map(n=>n.major);for(const k in S.rel)if(S.rel[k]==='war'){const[a,b]=k.split(',').map(Number);WAR.add(a*4096+b);WAR.add(b*4096+a)}}
 const hostile=(a,b)=>a!==b&&WAR.has(a*4096+b);
@@ -1306,16 +1307,15 @@ function buildSight(){SRCM=S.nat.map(()=>[]);ECHO=S.nat.map(()=>[]);const rm=S.n
   SRCM[a.o].push([a.x,a.y,v*rm[a.o],find,sc])}
  // groups at the same spot look only once, with the best range among them
  SRCM=SRCM.map(L=>{if(L.length<30)return L;const m=new Map();for(const q of L){const k=q[0]+' '+q[1]+q[3]+q[4],w=m.get(k);if(!w||w[2]<q[2])m.set(k,q)}return[...m.values()]});
- for(const t of S.tms||[])if(t.m.length>1){const q=t.m.flatMap(k=>SRCM[k]),e=t.m.flatMap(k=>ECHO[k]);for(const k of t.m){SRCM[k]=q;ECHO[k]=e}}
  SRC=SRCM[S.pl]||[]}
 // Can nation o see army b right now? Everything in its own provinces, and what is in sight of its cities and units. A stealth group is
 // only seen by a unit that can uncover its kind, or right after it has struck
 const sKind=b=>{const m=amode(b);return m==='air'?'j':m==='sea'?'u':'s'},bold=b=>b.at>=nowH()-LATE*2;
-function canSpot(o,b){if(ally(o,b.o))return true;const st=stealthy(b)&&!bold(b),k=st?sKind(b):'';if(!st){const i=provAt(b.x,b.y);if(i>=0&&(S.prov[i].o===o||ally(o,S.prov[i].o))&&NL[nidx(b.x,b.y)])return true}
+function canSpot(o,b){const st=stealthy(b)&&!bold(b),k=st?sKind(b):'';if(!st){const i=provAt(b.x,b.y);if(i>=0&&S.prov[i].o===o&&NL[nidx(b.x,b.y)])return true}
  for(const[x,y,q,find]of SRCM[o]){const dx=x-b.x,dy=y-b.y;if(dx*dx+dy*dy<=q*q&&(!st||find&&find.includes(k)))return true}return false}
 // Enemy ground troops outside your land are only a question mark until a scout has them in sight or you fight them. Ships and planes are always recognized
 const known=b=>!b||b.o===S.pl||ally(S.pl,b.o)||amode(b)!=='land'||!!AD().rev||IDN.has(b.id);
-function spotted(b){const us=f=>!!f&&(f.o===S.pl||ally(S.pl,f.o)),i=provAt(b.x,b.y);if(i>=0&&us(S.prov[i]))return true;if(SRC.some(q=>q[4]&&dist(q[0],q[1],b.x,b.y)<=q[2]))return true;const t=nowH()-LATE*2,f=b.at>=t&&byId(b.ft);return us(f)||b.bt>=t&&(b.by||[]).some(id=>us(byId(id)))}
+function spotted(b){const us=f=>!!f&&f.o===S.pl,i=provAt(b.x,b.y);if(i>=0&&us(S.prov[i]))return true;if(SRC.some(q=>q[4]&&dist(q[0],q[1],b.x,b.y)<=q[2]))return true;const t=nowH()-LATE*2,f=b.at>=t&&byId(b.ft);return us(f)||b.bt>=t&&(b.by||[]).some(id=>us(byId(id)))}
 // radar echoes: too far to see, but something is there
 function echoes(){BLIP=[];const E=ECHO[S.pl]||[];if(!E.length||AD().rev)return;for(const b of S.armies){if(b.o===S.pl||VIS.has(b.id)||stealthy(b)||b.dr)continue;const m=amode(b),k=m==='air'?airborne(b)?'j':'':m==='sea'?'n':heliOnly(b)?'h':'';if(k&&E.some(q=>q[3].includes(k)&&dist(q[0],q[1],b.x,b.y)<=q[2]))BLIP.push({k,b})}}
 function updVis(){if(!S||S.pl<0)return;
@@ -2157,7 +2157,7 @@ function allySheet(){const me=S.pl,T=teamOf(me),L=S.tms||[],by=(a,b)=>share(b)-s
  else h+=`<h4>START AN ALLIANCE</h4><form data-f="ally" class="row"><input id="alq" placeholder="Alliance name" aria-label="Alliance name" maxlength="24" autocomplete="off" value="${esc(alName)}"><button class="btn">Create</button></form>`;
  h+='<h4>INVITE PLAYERS</h4>'+(free.length?'<div class="lst">'+free.map(k=>row(k,T&&T.inv[k]!=null?'<button class="btn alt" disabled>Invited</button>':`<button class="btn" data-a="allyAsk:${k}">Invite</button>`)).join('')+'</div>':'<p class="tip">Every other player is in an alliance already, or there is nobody else in this war.</p>');
  const O=L.filter(t=>t!==T).sort((a,b)=>teamShare(b)-teamShare(a));if(O.length)h+='<h4>OTHER ALLIANCES</h4>'+O.map(t=>`<p style="margin:8px 0 4px"><b>${esc(t.n)}</b></p>${teamMeter(t)}<p class="tip">${t.m.map(k=>S.nat[k].name).join(', ')}</p>`).join('');
- return h+`<p class="tip">Allies can't attack each other, see what the others see and may cross each other's land. Everyone keeps their own land, and it all counts together: ${WIN*100}% of the world, held for 1 hour without a break, wins the war for every member. The computer's countries don't join alliances.</p>`+(T?'<button class="btn alt" data-a="allyLeave" style="width:100%">Leave this alliance</button>':'')}
+ return h+`<p class="tip">Allies can't attack each other and may cross each other's land. You see their units only on your own land or very close to your own units, like everybody else's. Everyone keeps their own land, and it all counts together: ${WIN*100}% of the world, held for 1 hour without a break, wins the war for every member. The computer's countries don't join alliances.</p>`+(T?'<button class="btn alt" data-a="allyLeave" style="width:100%">Leave this alliance</button>':'')}
 function dipSheet(){const me=S.pl,tot=S.prov.length,goal=goalN(),cn=S.nat.map(()=>0),born=new Set(),near=new Set();
  S.prov.forEach((p,i)=>{cn[p.o]++;born.add(p.core);if(p.o===me)for(const b of MP[i].nb)near.add(S.prov[b].o)});const mine=cn[me];
  // a few small islands carry the code of a big country but own nothing on this map, so they are left out
