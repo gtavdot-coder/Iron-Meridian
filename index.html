@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Warhead Nation: World War</title>
-<meta name="claude:search" content="Warhead Nation: World War is a single-player real-time grand strategy war game on a satellite map of the real world with about 960 provinces. A war lasts one real week and runs in real time, even while the page is closed. You lead one of 25 major nations, build bases, research a tiered tech tree, field 32 land, air and naval unit types shown as icon badges, fight with terrain and attack/defence values, drop paratroopers, and launch cruise, ballistic, chemical and nuclear missiles. It looks and plays like mobile strategy games such as Conflict of Nations or Supremacy WW3.">
+<meta name="claude:search" content="Warhead Nation: World War is a single-player real-time grand strategy war game on a satellite map of the real world with about 960 provinces. A war runs in real time, even while the page is closed, until one nation owns 70% of the world. You lead one of 25 major nations, build bases, research a tiered tech tree, field 32 land, air and naval unit types shown as icon badges, fight with terrain and attack/defence values, drop paratroopers, and launch cruise, ballistic, chemical and nuclear missiles. It looks and plays like mobile strategy games such as Conflict of Nations or Supremacy WW3.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="wn-icon-192.png">
 <link rel="apple-touch-icon" href="wn-icon-180.png">
@@ -162,7 +162,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 </style>
 <div id="menu" class="ov hide"><div class="mcard">
 <h1 class="logo"><img src="logo.svg" alt="Warhead Nation" width="1600" height="1000"></h1>
-<p>Take command of a world power. A war lasts one real week and keeps going while you're away. Win by holding 35% of the world, or the most provinces when the week ends.</p>
+<p>Take command of a world power. The war goes on in real time, even while you're away. The first nation to own 70% of the world wins.</p>
 <div class="lab">SELECT YOUR NATION</div>
 <div class="nats" id="nats"></div>
 <div class="lab">DOCTRINE</div>
@@ -232,9 +232,9 @@ const DF={minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,
 const IC_U={minf:'inf',natg:'inf',spec:'inf',abn:'para',recon:'recon',mech:'afv',afv:'afv',mbt:'tank',td:'tank',arty:'arty',mlrs:'mlrs',maa:'aa',sam:'sam',tds:'sam',mml:'mml',ahel:'heli',ashel:'heli',uav:'uav',asf:'jet',sf:'jet',nsf:'jet',awacs:'awacs',bmb:'bomber',stf:'jet',stb:'bomber',corv:'ship',frig:'ship',dest:'ship',cru:'ship',carr:'carrier',asub:'sub',bsub:'sub'};
 UK.forEach(k=>{U[k].df=DF[k]||{};U[k].ic=IC_U[k]});
 const JOB=.5; // hours that every build, unit and research takes
-const WEEK=168; // hours in a war: one real week
+const WIN=.7; // a war has no time limit: the first nation to own this share of the world wins it
 // How fast the world runs: movement, income and upkeep, morale, sieges and missiles.
-// The war's length, build and research time, attack rounds and aircraft missiles have real-time rules of their own.
+// Build and research time, attack rounds and aircraft missiles have real-time rules of their own.
 const SPEED=4;
 const TDAY=[0,1,2,3,4];
 const TERR=['Plains','Forest','Desert','Mountains','Arctic','Urban'];
@@ -602,6 +602,7 @@ function hurt(a,cls,d){if(a.o===S.pl&&AD().god)return;// distribute damage d ove
 const airborne=a=>amode(a)==='air'&&a.st&&a.st!=='base';
 function stealthy(a){for(const k in a.u)if(a.u[k]&&!U[k].st)return false;return true}
 function classesOf(a){if(a.dr)return new Set(['j']);const s=new Set();const emb=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0;for(const k in a.u)if(a.u[k]){const c=U[k].c;s.add(emb&&c!=='heli'?'n':DK[c])}return s}
+const goalN=()=>Math.ceil(S.prov.length*WIN),share=k=>{let c=0;for(const p of S.prov)if(p.o===k)c++;return c/S.prov.length*100},pct=v=>(v>0&&v<10?v.toFixed(1):Math.floor(v))+'%';
 function hourly(){
  S.h++;const NN=S.nat;POW=[];;
  // economy
@@ -625,9 +626,10 @@ function hourly(){
  S.armies=S.armies.filter(a=>cnt(a)>0);
  NN.forEach((n,k)=>{if(k!==S.pl&&n.major&&n.alive&&(S.h+k)%(S.diff===2?1:2)===0&&!AD().frz)ai(k)});
  updVis();
- const tot=S.prov.length,mine=S.prov.filter(p=>p.o===S.pl).length,goal=Math.ceil(tot*.35);
- if(!mine)end(false);else if(mine>=goal||NN.every((n,k)=>k===S.pl||!n.major||!n.alive))end(true);
- else if(S.h>=S.endH)end(rankOf(S.pl)===1,1);
+ const tot=S.prov.length,mine=S.prov.filter(p=>p.o===S.pl).length,goal=goalN(),cn=NN.map(()=>0);S.prov.forEach(p=>cn[p.o]++);const top=cn.indexOf(Math.max(...cn));
+ if(!mine)end(false);else if(cn[top]>=goal)end(top===S.pl,top);
+ // a warning when somebody else gets close to winning
+ else if(top!==S.pl)for(const q of[60,50])if(cn[top]>=tot*q/100){if((S.warn||0)<q){S.warn=q;const t=NN[top].name+' owns '+q+'% of the world. At '+WIN*100+'% they win the war';log(t+'.');toast(t);alertMe('rival',t)}break}
 }
 function moveStep(dt){const DV=DROPV*dt;
  // movement, dt is a part of an hour
@@ -736,7 +738,7 @@ const SFX={
  nuke:(t,v)=>{hiss(t,3500,40,4.2,1.1*v);tone(t,60,20,3.6,1.1*v);hiss(t+.5,200,60,3.5,.7*v,'lowpass',1)},
  missile:(t,v)=>{for(let i=0;i<3;i++){tone(t+i*.62,420,900,.3,.28*v,'triangle');tone(t+.3+i*.62,900,420,.3,.28*v,'triangle')}},
  attacked:(t,v)=>{for(let i=0;i<3;i++)tone(t+i*.2,740,720,.13,.22*v,'square')},
- siege:(t,v)=>SFX.attacked(t,v),
+ siege:(t,v)=>SFX.attacked(t,v),rival:(t,v)=>SFX.war(t,v),
  war:(t,v)=>{tone(t,147,147,.5,.3*v,'sawtooth');tone(t+.45,196,196,.9,.32*v,'sawtooth');tone(t+.45,98,98,.9,.3*v,'sawtooth')},
  lost:(t,v)=>[330,294,220].forEach((f,i)=>tone(t+i*.22,f,f*.98,.4,.28*v,'triangle')),
  win:(t,v)=>[392,523,659].forEach((f,i)=>tone(t+i*.13,f,f,.35,.24*v,'triangle')),
@@ -756,14 +758,13 @@ function battleSnd(T0){if(!sndOn||typeof document==='undefined')return;const w=i
 // A war runs on real time and keeps going while the game is closed. Opening it plays through the time you missed.
 let away=0,lastSave=0;
 const minsDone=()=>S.h*60+(S.m||0),minsDue=()=>(Date.now()-S.t0)/60000;
-function startClock(){const fix=q=>{if(q){q.l=Math.min(q.l,JOB);q.t=JOB}};S.prov.forEach(p=>{p.q.forEach(fix);fix(p.bq)});S.nat.forEach(n=>n.rs.forEach(fix));if(!S.t0)S.t0=Date.now()-minsDone()*60000;if(!S.endH)S.endH=S.h+WEEK;if(S.t0>Date.now()+60000)S.t0=Date.now()-minsDone()*60000;away=Math.max(0,minsDue()-minsDone());lastSave=Date.now()}
+function startClock(){const fix=q=>{if(q){q.l=Math.min(q.l,JOB);q.t=JOB}};S.prov.forEach(p=>{p.q.forEach(fix);fix(p.bq)});S.nat.forEach(n=>n.rs.forEach(fix));if(!S.t0)S.t0=Date.now()-minsDone()*60000;delete S.endH;if(S.t0>Date.now()+60000)S.t0=Date.now()-minsDone()*60000;away=Math.max(0,minsDue()-minsDone());lastSave=Date.now()}
 function runClock(){const due=Math.floor(minsDue()),t=performance.now();let left=due-minsDone();const big=left>3;if(big&&!quiet){quiet=true;away=Math.max(away,left)}
  while(left-->0&&!S.over){minute();if(performance.now()-t>40)break}
  left=due-minsDone();const L=$('catch');if(quiet&&left>0&&!S.over){L.classList.remove('hide');L.textContent='Catching up on the war… '+(left>=60?Math.ceil(left/60)+' h':left+' min')+' to go'}
  else if(quiet){quiet=false;L.classList.add('hide');dirty=true;if(!S.over){save();if(away>=60){view='news';sel=null;toast('The war went on for '+awayT(away)+' while you were away')}}away=0;ui(true)}
  if(!S.over&&!quiet&&Date.now()-lastSave>60000){lastSave=Date.now();save()}}
 const awayT=m=>m>=1440?Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h':Math.floor(m/60)+' h';
-const leftT=()=>{const m=Math.max(0,Math.ceil(S.endH*60-minsDue()));return m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h left':m>=60?Math.floor(m/60)+'h '+m%60+'m left':m+' min left'};
 function impact(m){const M=MS[m.k],n=S.nat;if(m.o===S.pl||S.prov[provAt(m.x1,m.y1)]?.o===S.pl||seen(m.x1,m.y1))snd(M.nuke?'nuke':'boom');
  // interception
  for(const a of S.armies){if(a.o===m.o||!hostile(a.o,m.o))continue;for(const k in a.u){const ic=U[k].ic;if(!ic||!ic[m.k])continue;const rg=U[k].rg||40;if(dist(a.x,a.y,m.x1,m.y1)>rg)continue;
@@ -886,7 +887,7 @@ function arm(b,t){if(b._arm)return true;const o=b.textContent;b._arm=1;b.textCon
 // One save per player. Signed in, that is the account save, and this device only keeps a copy of it.
 // You have to delete the save (or finish the war) before you can start another.
 let cloudOk=false,lastUp=0;
-const realH=(h,at)=>Math.min(Math.max(h,WEEK-1),h+(at?(Date.now()-at)/3600000:0));
+const realH=(h,at)=>h+(at?Math.max(0,Date.now()-at)/3600000:0);
 function theSave(){let d=localSave();if(d&&me&&d.uid&&d.uid!==me.id)d=null;const L=d&&{d,nation:d.nat[d.pl].name,h:realH(d.h,d.sv)};
  if(!me||!cloudOk||!cloud)return L;if(cloud.over)return d&&d.gid===cloud.gid?null:L;
  const C={nation:cloud.nation,h:realH(cloud.hours,Date.parse(cloud.updated_at))};return d&&d.gid===cloud.gid&&(d.sv||0)>=Date.parse(cloud.updated_at)-1000?L:{...C,other:d&&d.gid!==cloud.gid?L:null}}
@@ -907,7 +908,7 @@ async function cloudSave(force){if(!me||!me.nickname||!S||!S.started||quiet||clo
   const{error}=await sb.from('saves').upsert(row);if(error)throw error;lastUp=at.getTime();cloudSave.bad=0}catch(e){if(!cloudSave.bad){cloudSave.bad=1;toast('Could not save to your account. Still saving on this device.')}}
  cloudBusy=false}
 async function refreshCloud(){if(!me||!me.nickname)return false;const{data,error}=await sb.from('saves').select('gid,nation,hours,over,updated_at').eq('player',me.id).maybeSingle();cloudOk=!error;if(!error)cloud=data||null;contBtns();return cloudOk}
-async function sendResult(win){if(ownerWar()||!me||!me.nickname)return;try{await sb.from('results').insert({player:me.id,gid:S.gid,nation:S.nat[S.pl].name,difficulty:S.diff,days:Math.min(7,Math.floor(S.h/24)+1),provinces:S.prov.filter(p=>p.o===S.pl).length,won:!!win})}catch(e){}}
+async function sendResult(win){if(ownerWar()||!me||!me.nickname)return;try{await sb.from('results').insert({player:me.id,gid:S.gid,nation:S.nat[S.pl].name,difficulty:S.diff,days:Math.floor(S.h/24)+1,provinces:S.prov.filter(p=>p.o===S.pl).length,won:!!win})}catch(e){}}
 async function initOnline(){contBtns();if(!SUPA.url||!SUPA.key)return;
  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
   sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){return}
@@ -1006,8 +1007,8 @@ function admin(c,w,x){if(!isOwner()||!S)return;const n=S.nat[S.pl],T=S.prov[admT
 function wireAcct(){$('acb').onclick=()=>acctView(me?me.nickname?'me':'nick':'in');$('lbb').onclick=()=>acctView('lb');
  $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out'){pushOff().then(()=>sb.auth.signOut());$('acct').classList.add('hide')}else acctView(c)})}
 
-function end(win,timeUp){quiet=false;$('catch')&&$('catch').classList.add('hide');S.over=win?1:2;if(onAlert)onAlert(win?'victory':'defeat',win?'You won the war!':'The war is over. You did not win this time');save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
- $('endc').innerHTML=`<h1>${win?'Victory':'Defeat'}</h1><p>${S.nat[S.pl].name} ${timeUp?(win?'held the most provinces when the week ended':'finished number '+rankOf(S.pl)+' in the world when the week ended'):(win?'dominates the world':'has been defeated')+' after '+Math.max(1,Math.floor(S.h/24))+' days'}. You held ${mine} of ${S.prov.length} provinces.</p><div class="btns"><button class="big" id="again">New game</button></div>`;
+function end(win,by){quiet=false;$('catch')&&$('catch').classList.add('hide');S.over=win?1:2;if(onAlert)onAlert(win?'victory':'defeat',win?'You won the war!':by>=0?S.nat[by].name+' owns '+WIN*100+'% of the world and won the war':'You lost your last province. The war is over');save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
+ $('endc').innerHTML=`<h1>${win?'Victory':'Defeat'}</h1><p>${S.nat[S.pl].name} ${(win?'owns '+WIN*100+'% of the world':by>=0?'lost the war: '+S.nat[by].name+' owns '+WIN*100+'% of the world':'has been defeated')+' after '+Math.max(1,Math.floor(S.h/24))+' days'}. You held ${mine} of ${S.prov.length} provinces, ${pct(share(S.pl))} of the world.</p><div class="btns"><button class="big" id="again">New game</button></div>`;
  $('end').classList.remove('hide');$('again').onclick=()=>{$('end').classList.add('hide');try{localStorage.removeItem(LS)}catch(e){}openMenu()}}
 
 // The alerts server (tools/alerts) runs everything above the next line without a page: keep drawing code below it.
@@ -1439,12 +1440,12 @@ function mslSheet(){const n=S.nat[S.pl];
  return[`<span class="badge" style="background:var(--red)">${ico('missile')}</span><h3>Missiles<span class="sub">Strategic arsenal</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 let dtab='maj';
 const relBtn=k=>{const me=S.pl,n=S.nat[k];if(k===me||!n.major||!n.alive)return'';if(rel(me,k)!=='war')return`<button class="btn red" data-a="war:${k}">Declare war</button>`;const cd=S.h-(S.po[k]||-99)<24;return`<button class="btn alt" data-a="peace:${k}" ${cd?'disabled':''}>${cd?'Refused':'Offer peace'}</button>`};
-function dipSheet(){const me=S.pl,tot=S.prov.length,goal=Math.ceil(tot*.35),cn=S.nat.map(()=>0),born=new Set(),near=new Set();
+function dipSheet(){const me=S.pl,tot=S.prov.length,goal=goalN(),cn=S.nat.map(()=>0),born=new Set(),near=new Set();
  S.prov.forEach((p,i)=>{cn[p.o]++;born.add(p.core);if(p.o===me)for(const b of MP[i].nb)near.add(S.prov[b].o)});const mine=cn[me];
  // a few small islands carry the code of a big country but own nothing on this map, so they are left out
  const all=S.nat.map((n,k)=>[n,k]).filter(([,k])=>born.has(k)),maj=all.filter(([n])=>n.major),min=all.filter(([n])=>!n.major&&n.alive);
- let h=`<div class="chips"><span>Victory <b>${mine} / ${goal}</b> provinces</span></div><div class="meter"><i style="width:${Math.min(100,100*mine/goal)}%"></i></div><div class="tabs" style="margin-top:10px">${[['maj','World powers',maj.length],['min','Minor nations',min.length]].map(([k,l,c])=>`<button data-a="dt:${k}" class="${dtab===k?'on':''}">${l} (${c})</button>`).join('')}</div>`;
- const row=([n,k])=>{const w=k!==me&&rel(me,k)==='war',st=!n.alive?'Defeated':cn[k]+(cn[k]===1?' province':' provinces')+(n.major?' · strength '+Math.round(power(k)):'')+(k===me?'':n.major?' · '+(w?'<span class="dn">AT WAR</span>':'<span class="up">peace</span>'):w?' · <span class="dn">invaded by you</span>':'');
+ let h=`<div class="chips"><span>You own <b>${pct(share(me))}</b> of the world</span><span>Win at <b>${WIN*100}%</b> · ${mine} / ${goal} provinces</span></div><div class="meter"><i style="width:${Math.min(100,100*mine/goal)}%"></i></div><div class="tabs" style="margin-top:10px">${[['maj','World powers',maj.length],['min','Minor nations',min.length]].map(([k,l,c])=>`<button data-a="dt:${k}" class="${dtab===k?'on':''}">${l} (${c})</button>`).join('')}</div>`;
+ const row=([n,k])=>{const w=k!==me&&rel(me,k)==='war',st=!n.alive?'Defeated':pct(cn[k]/tot*100)+' of the world · '+cn[k]+(cn[k]===1?' province':' provinces')+(n.major?' · strength '+Math.round(power(k)):'')+(k===me?'':n.major?' · '+(w?'<span class="dn">AT WAR</span>':'<span class="up">peace</span>'):w?' · <span class="dn">invaded by you</span>':'');
   return`<div class="li"><button class="dn0" data-a="nat:${k}" ${n.alive?'':'disabled'} aria-label="Show ${n.name} on the map"><span class="badge" style="background:${n.col};width:34px;height:34px">${ico('flag')}</span><span class="g"><b>${n.name}${k===me?' (you)':''}</b><small>${st}</small></span></button>${relBtn(k)}</div>`};
  const sec=(t,l)=>l.length?`<h4>${t}</h4><div class="lst">${l.map(row).join('')}</div>`:'',by=(a,b)=>cn[b[1]]-cn[a[1]]||a[0].name.localeCompare(b[0].name),az=(a,b)=>a[0].name.localeCompare(b[0].name);
  if(dtab==='maj'){const o=maj.filter(([n,k])=>k!==me&&n.alive),war=([,k])=>rel(me,k)==='war',nx=([,k])=>near.has(k);
@@ -1469,7 +1470,7 @@ function menuOn(){document.querySelectorAll('#lmenu button').forEach(b=>b.classL
 function topbar(){if(!S||!S.started)return;const n=S.nat[S.pl];$('flag').style.background=n.col;
  const t=RES.map(r=>{const i=n.inc?.[r]||0;return`<span class="chip"${n[r]<=0&&i<0?' style="border-color:var(--red);background:#4a1c18"':''}>${ico(r,`color:${RCOL[r]};width:18px;height:18px`)}<div>${fmt(n[r])}<small class="${i<0?'dn':'up'}">${i<0?'−':'+'}${Math.abs(i)<10?Math.abs(i).toFixed(1):Math.round(Math.abs(i))}</small></div></span>`}).join('');
  if(t!==prevTop){$('res').innerHTML=t;prevTop=t}
- $('clock').innerHTML=`DAY ${Math.min(dayNow(),Math.ceil(S.endH/24))}<small>${leftT()}</small>`;
+ $('clock').innerHTML=`DAY ${dayNow()}<small>You own ${pct(share(S.pl))}</small>`;
  document.querySelectorAll('#rmenu button').forEach(b=>{const o=b.dataset.s==='rt'&&routesOn;b.classList.toggle('on',o);if(b.dataset.s==='rt')b.setAttribute('aria-pressed',o)})}
 function ui(force){topbar();sheet(force);document.querySelectorAll('.nxt').forEach(e=>{const t=nextRound();if(e.textContent!==t)e.textContent=t})}
 
@@ -1518,7 +1519,7 @@ function wireUI(){
  $('doc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDoc=b.dataset.d;document.querySelectorAll('#doc button').forEach(x=>x.classList.toggle('on',x===b));$('docd').textContent=DOC[menuDoc]});
  $('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuDiff=+b.dataset.d;document.querySelectorAll('#diff button').forEach(x=>x.classList.toggle('on',x===b))});
  $('go').onclick=async()=>{if(me&&me.nickname&&!cloudOk){$('go').disabled=true;const ok=await refreshCloud();$('go').disabled=false;if(!ok){toast('Could not check your account save. Try again');return}}if(theSave()){contBtns();return}newGame(menuPick,menuDoc,menuDiff);S.started=1;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();log(`World war begins. ${S.nat[S.pl].name} mobilizes under a ${{W:'Western',E:'European',R:'Eastern'}[menuDoc]} doctrine.`);
-  startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);if(pref('wn-tut'))toast('This war lasts one real week and keeps going while you are away. Tap your capital to mobilize.');else tutor();save();cloudSave(true);ui(true)};
+  startHud();sel=null;view=null;const cp=capOf(S.pl);centerOn(MP[cp].x,MP[cp].y,2.4);if(pref('wn-tut'))toast('The war keeps going while you are away. Own 70% of the world to win. Tap your capital to mobilize.');else tutor();save();cloudSave(true);ui(true)};
  {const t=()=>{$('sndb').textContent='Sound: '+(sndOn?'On':'Off');$('sndb').setAttribute('aria-pressed',sndOn)};t();$('sndb').onclick=()=>{sndOn=!sndOn;pref('wn-sound',sndOn?'1':'0');if(sndOn)snd('ready');else if(ACX)ACX.suspend();t()}}
  $('tut').onclick=e=>{const b=e.target.closest('[data-t]');if(b)b.dataset.t==='x'?tutEnd():tutGo(+b.dataset.t)};
  $('alb').onclick=pushToggle;$('howb').onclick=()=>tutor();onAlert=(k,t)=>{snd(k)};
@@ -1530,7 +1531,7 @@ function wireUI(){
 // Opens by itself in a player's first war, and from How to play in the menu. A step with ok() moves on once the player has done it.
 let tutI=-1,tutT=0;
 const TUT=[
- {t:'Welcome, commander',b:()=>(S.started?'You lead '+S.nat[S.pl].name+'. ':'')+'Hold 35% of the world, or the most provinces after one real week, to win. Drag the map to look around, and pinch or scroll to zoom.'},
+ {t:'Welcome, commander',b:()=>(S.started?'You lead '+S.nat[S.pl].name+'. ':'')+'The first nation to own 70% of the world wins. Your share is at the top right. Drag the map to look around, and pinch or scroll to zoom.'},
  {t:'Your capital',city:1,b:()=>'Tap '+(S.started?MP[capOf(S.pl)].n:'your capital')+' to open it. Cities make your units and hold your buildings.',ok:()=>view==='sel'&&sel&&sel.t==='p'&&S.prov[sel.i].o===S.pl},
  {t:'Mobilize units',b:()=>'Open the Mobilize tab, pick a unit and tap Mobilize. Every unit, building and research takes 30 real minutes. Your resources are at the top of the screen.',ok:()=>S.prov.some(p=>p.o===S.pl&&p.q.length)},
  {t:'Research',el:'#lmenu [data-v=res]',b:()=>'Research unlocks tanks, jets, ships and missiles. Tap Research and start one.',ok:()=>S.nat[S.pl].rs.length>0},
