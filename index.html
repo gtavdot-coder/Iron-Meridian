@@ -1324,8 +1324,15 @@ function buildSight(){SRCM=S.nat.map(()=>[]);ECHO=S.nat.map(()=>[]);const rm=S.n
 // Can nation o see army b right now? Everything in its own provinces, and what is in sight of its cities and units. A stealth group is
 // only seen by a unit that can uncover its kind, or right after it has struck
 const sKind=b=>{const m=amode(b);return m==='air'?'j':m==='sea'?'u':'s'},bold=b=>b.at>=nowH()-LATE*2;
-function canSpot(o,b){const st=stealthy(b)&&!bold(b),k=st?sKind(b):'';if(!st){const i=provAt(b.x,b.y);if(i>=0&&S.prov[i].o===o&&NL[nidx(b.x,b.y)])return true}
- for(const[x,y,q,find]of SRCM[o]){const dx=x-b.x,dy=y-b.y;if(dx*dx+dy*dy<=q*q&&(!st||find&&find.includes(k)))return true}
+// Everything over your own land shows, whoever it belongs to, for as long as it is over it. So a plane counts wherever it flies this minute:
+// along its way, or all around the circle of its patrol.
+const over=(o,b,x,y)=>{const i=provAt(x,y);return i>=0&&S.prov[i].o===o&&(amode(b)!=='sea'||!!NL[nidx(x,y)])};
+const circling=b=>b.st==='pat'&&amode(b)==='air'&&!b.ch||orbits(b);
+function flyPts(b){const L=[];if(circling(b)){const q=b.pat&&b.pat.ax==null?b.pat:{x:b.tx,y:b.ty},R=PR(b);for(let i=0;i<20;i++)L.push([q.x+Math.cos(i*.314159)*R,q.y+Math.sin(i*.314159)*R]);return L}
+ if(b.px!=null&&(b.px!==b.x||b.py!==b.y)){const n=Math.min(12,Math.ceil(dist(b.px,b.py,b.x,b.y)));for(let i=0;i<n;i++)L.push([b.px+(b.x-b.px)*i/n,b.py+(b.y-b.py)*i/n])}return L}
+const inSight=(o,X,Y,k)=>{for(const[x,y,q,find]of SRCM[o]){const dx=x-X,dy=y-Y;if(dx*dx+dy*dy<=q*q&&(!k||find&&find.includes(k)))return true}return false};
+function canSpot(o,b){const k=stealthy(b)&&!bold(b)?sKind(b):'';if(!k&&over(o,b,b.x,b.y)||inSight(o,b.x,b.y,k))return true;
+ {const c=circling(b);if((c||!k)&&flyPts(b).some(([x,y])=>!k&&over(o,b,x,y)||c&&inSight(o,x,y,k)))return true}
  // whoever has just struck one of your groups gives itself away
  if(b.ft&&b.at>=nowH()-LATE*2){const f=byId(b.ft);if(f&&f.o===o)return true}return false}
 // Enemy ground troops outside your land are only a question mark until a scout has them in sight or you fight them. Ships and planes are always recognized
@@ -1775,6 +1782,9 @@ function lead(a){let best=null,bv=-1;for(const k in a.u){const v=a.u[k]*U[k].hp;
 // health left and full health, for the whole group or for one kind of unit in it
 function hpOf(a,t){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u)if(!t||k===t){hp+=U[k].hp*hm*a.u[k];dm+=a.dm[k]||0}return[Math.max(0,Math.ceil(hp-dm)),Math.round(hp)]}
 // where too many groups share one spot, one icon stands for all of them: first group's id -> every group in the stack
+// a group that moves or circles is on the screen only while the spot it is at right now is over your land or in your sight. GONE_: those that aren't
+const GONE_=new Set();
+function inView(a,x,y){if(AD().rev||inFight(a))return true;const k=stealthy(a)&&!bold(a)?sKind(a):'';return!k&&over(S.pl,a,x,y)||inSight(S.pl,x,y,k)}
 let STK=new Map();
 // how far each group's icon stands from its real place, in map distance and never in screen distance: dx, dy where it should be, cx, cy where it is
 // now, gliding there. So icons stay fixed to the map while it is dragged or pinched, may lie over each other from far away, and part as you zoom in.
@@ -1807,6 +1817,8 @@ function badge(x,y,a,on,s,hd){if(!known(a)){c.font=`700 ${Math.round(s*.95)}px O
  c.lineWidth=on?3:1.5;c.strokeStyle=on?'#ffd54a':'rgba(0,0,0,.85)';c.stroke();
  glyph(U[k0].ic,x,y,s*.74,'#fff')}
  const n=STK.has(a.id)?STK.get(a.id).reduce((t,b)=>t+cnt(b),0):cnt(a);if(n>1||a.cg&&a.o===S.pl){c.font=`700 ${fs}px Inter,sans-serif`;const t=n+(a.cg&&a.o===S.pl?'+'+aboard(a):''),tw=Math.max(fs+2,c.measureText(t).width+6);c.fillStyle=pillOf(col0);rr(x+s/2-tw+5,y+s/2-fs*.6,tw,fs+2,5);c.fill();c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;c.stroke();c.fillStyle='#fff';c.fillText(t,x+s/2-tw/2+5,y+s/2+fs*.45+.6)}
+ // whose side it is on: a green tick for an ally, a red ! for an enemy
+ if(a.o!==S.pl&&s>14){const al=ally(S.pl,a.o),en=!al&&hostile(S.pl,a.o);if(al||en){const R=Math.max(5,s*.2),X=x-s/2,Y=y+s/2-R*.3;c.beginPath();c.arc(X,Y,R,0,7);c.fillStyle=al?'#1f9d4d':'#d8301f';c.fill();c.strokeStyle='#fff';c.lineWidth=1.3;c.stroke();c.lineWidth=Math.max(1.6,R*.34);c.lineCap='round';c.beginPath();if(al){c.moveTo(X-R*.45,Y+R*.02);c.lineTo(X-R*.1,Y+R*.38);c.lineTo(X+R*.48,Y-R*.36)}else{c.moveTo(X,Y-R*.52);c.lineTo(X,Y+R*.1);c.moveTo(X,Y+R*.5);c.lineTo(X,Y+R*.51)}c.stroke();c.lineCap='butt'}}
  // health: a bar, with the number in it once the icon is wide enough to hold it or is selected
  const SL2=!on&&STK.get(a.id),h=SL2?(()=>{let x=0,y=0;for(const b of SL2){const q=hpOf(b);x+=q[0];y+=q[1]}return y?x/y:0})():health(a),big=on||s>=26,bw=big?Math.max(27,s):s,bh=big?fs+2:5,bt=y-s/2-bh-2;c.fillStyle='rgba(8,14,18,.92)';rr(x-bw/2-1,bt,bw+2,bh,big?3:2);c.fill();if(h>0){c.fillStyle=h>.6?big?'#2f8f50':'#46c46f':h>.3?big?'#b8741a':'#f0a33a':big?'#c23a2d':'#ff5a48';rr(x-bw/2,bt+1,Math.max(3,bw*h),bh-2,1);c.fill()}if(big){c.font=`700 ${fs}px Inter,sans-serif`;c.fillStyle='#fff';c.fillText(Math.max(1,Math.round(h*100))+'%',x,bt+bh/2+.5)}
  if(STK.has(a.id)){c.font=`700 ${fs}px Inter,sans-serif`;const t='×'+STK.get(a.id).length,tw=c.measureText(t).width+5;c.fillStyle='#ffd54a';rr(x-s/2-7,y-s/2-1,tw,fs+2,5);c.fill();c.fillStyle='#14100a';c.fillText(t,x-s/2-7+tw/2,y-s/2+fs/2+.3)}
@@ -1887,8 +1899,8 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   tags.push([on,ex,ey,about(eta(a)),on?'#ffc65c':'#e8eef2'])});
  const ring=(X,Y,R,mine,hot)=>{const[x,y]=sc(X,Y);c.beginPath();c.arc(x,y,R*V.z,0,7);c.fillStyle=mine?`rgba(110,190,255,${hot?.13:.07})`:'rgba(229,73,58,.08)';c.fill();c.strokeStyle=mine?`rgba(140,210,255,${hot?.95:.6})`:'rgba(229,73,58,.7)';c.lineWidth=hot?2.2:1.5;c.setLineDash([7,5]);c.stroke();c.setLineDash([]);c.beginPath();c.arc(x,y,2.5,0,7);c.fillStyle=mine?'#8fd2ff':'#e5493a';c.fill()};
  if(sa&&sa.o===S.pl&&amode(sa)!=='air'&&!sa.brd&&!sa.dr&&armed(sa)){const o=OFF.get(sa.id);ring(sa.x+(o?o.cx:0),sa.y+(o?o.cy:0),reachR(sa),1,1)}
- for(const a of S.armies)if(a.pat&&a.pat.ax==null&&!a.st&&(a.o===S.pl||VIS.has(a.id)&&known(a)))ring(a.pat.x,a.pat.y,PR(a),a.o===S.pl,sa===a);
- for(const a of S.armies)if(amode(a)==='air'){const me=a.o===S.pl;if(me&&a.pat)ring(a.pat.x,a.pat.y,PR(a),1,sa===a);else if(a.st==='pat'&&(me||VIS.has(a.id))||me&&a.st==='out')ring(a.tx,a.ty,PR(a),me,sa===a)}
+ for(const a of S.armies)if(a.pat&&a.pat.ax==null&&!a.st&&(a.o===S.pl||VIS.has(a.id)&&!GONE_.has(a.id)&&known(a)))ring(a.pat.x,a.pat.y,PR(a),a.o===S.pl,sa===a);
+ for(const a of S.armies)if(amode(a)==='air'){const me=a.o===S.pl;if(me&&a.pat)ring(a.pat.x,a.pat.y,PR(a),1,sa===a);else if(a.st==='pat'&&(me||VIS.has(a.id)&&!GONE_.has(a.id))||me&&a.st==='out')ring(a.tx,a.ty,PR(a),me,sa===a)}
  if(tapMode&&!pend&&hov&&(tapMode.t==='pat'||tapMode.t==='go')&&(tapMode.rg||tapMode.hc)){const a=S.armies.find(q=>q.id===tapMode.a);if(a)ring(V.x+hov.x/V.z,V.y+hov.y/V.z,PR(tapMode.n?{u:tapMode.n}:a),1,1)}
  tokens=[];orbiting=false;const all=[],far=V.z<1,S0=iconW();
  const icon=(a,x,y,s,on,hd)=>{if(s>12||on)badge(x,y,a,on,s,hd);else{const r=s/2-1,m=amode(a);c.fillStyle=col(a.o);c.beginPath();if(m==='sea'){c.moveTo(x,y-r-1);c.lineTo(x+r+1,y);c.lineTo(x,y+r+1);c.lineTo(x-r-1,y);c.closePath()}else c.arc(x,y,r,0,7);c.fill();c.lineWidth=1.3;c.strokeStyle=a.o===S.pl?'#fff':'rgba(0,0,0,.85)';c.stroke()}tokens.push({id:a.id,x:x-s/2,y:y-s/2,w:s,h:s,mx:hd==null?V.x+x/V.z:1e9,my:V.y+y/V.z})};
@@ -1902,6 +1914,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   else if(m==='air'&&a.st==='pat'){const f=a.pat&&a.ch,sw=f&&SW.get(a),R=f?Math.min(PR(a),Math.max(7,S0*1.75/V.z)):PR(a),t=f?now/2600+sw[0]/sw[1]*Math.PI*2:now/6500+a.id*2.4,q=a.pat&&!f?a.pat:{x:a.tx,y:a.ty};ix=q.x+Math.cos(t)*R;iy=q.y+Math.sin(t)*R;hd=t+Math.PI/2;orbiting=true}
   else if(m==='air'&&a.st==='out')hd=Math.atan2(a.ty-iy,a.tx-ix);else if(m==='air'&&a.st==='back'){const b=basePos(a);hd=Math.atan2(b[1]-iy,b[0]-ix)}
   else if(m==='land'&&a.path.length&&heliOnly(a))hd=Math.atan2(a.path[0][1]-iy,a.path[0][0]-ix);
+  if(a.o!==S.pl&&(hd!=null||a.px!==a.x||a.py!==a.y)){if(!inView(a,ix,iy)){GONE_.add(a.id);wake(250);continue}GONE_.delete(a.id)}
   if(m==='air'){if(a.st!=='base')SHOWN.set(a.id,[ix,iy]);else SHOWN.delete(a.id)}
   const on=sa===a,base=m==='air'&&a.st==='base';if(!on&&(far&&base||HID.has(a.id)))continue;
   const o=a.st==='pat'&&m==='air'||orb?null:OFF.get(a.id);let ox=0,oy=0;if(o){o.cx+=(o.dx-o.cx)*gl;o.cy+=(o.dy-o.cy)*gl;if(Math.abs(o.dx-o.cx)+Math.abs(o.dy-o.cy)<.05){o.cx=o.dx;o.cy=o.dy}else wake(150);ox=o.cx;oy=o.cy}
@@ -2121,8 +2134,9 @@ function shipSheet(a){const now=performance.now(),k=a.id+','+shipN;if(!shipL||sh
  return[`<span class="badge" style="background:${col(a.o)}">${art('carr')}</span><h3>Pick a carrier<span class="sub">For your ${n} ${amode(a)==='air'?n===1?'plane':'planes':n===1?'unit':'units'}. Tap one here or on the map</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`,h]}
 // what the last round of a fight did to both sides
 const lastR=a=>{const on=q=>q&&nowH()-q[0]<=LATE,g=on(a.gv),t=on(a.ls);return g||t?`<small style="flex-basis:100%;font-weight:600">Last strike: ${[g?`dealt <b style="font-size:inherit;color:var(--ok)">${fmt(a.gv[1])}</b> damage`:'',t?`took <b style="font-size:inherit">${fmt(a.ls[1])}</b>`:''].filter(Boolean).join(', ')}</small>`:''};
-function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a))return[`<span class="badge" style="background:${col(a.o)}">${QM}</span><h3>Unknown army<span class="sub">${S.nat[a.o].name} · ${a.path.length?'moving':'holding'}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`,'<p class="tip">Your troops see an army here, but not what is in it. Bring a Recon Vehicle, Special Forces or an Infantry Officer close, or circle it with a UAV drone. Fighting it also shows what it is.</p>'+(attackable(S.pl,a.o)?'':`<div class="acts">${relBtn(a.o)}</div>`)];if(pick&&pick.id===a.id&&own&&!a.dr&&cnt({u:poolU(poolOf(a))})>1)return pickSheet(a);if(own&&tapMode&&tapMode.t==='board'&&tapMode.a===a.id)return shipSheet(a);
- const head=`<span class="badge" style="background:${col(a.o)}">${art(lead(a))}</span><h3>${own?'Your ':S.nat[a.o].name+' '}${m==='air'?'air wing':m==='sea'?'fleet':'army'}<span class="sub">${statusOf(a)}</span></h3><button class="xb qm${helpOn?' on':''}" data-a="qm" aria-label="Details and help" aria-pressed="${helpOn}">?</button><button class="xb" data-a="x" aria-label="Close">×</button>`;
+const sideOf=o=>ally(S.pl,o)?'<b class="up">Ally</b>':hostile(S.pl,o)?'<b class="dn">Enemy</b>':'At peace';
+function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a))return[`<span class="badge" style="background:${col(a.o)}">${QM}</span><h3>Unknown army<span class="sub">${sideOf(a.o)} · ${S.nat[a.o].name} · ${a.path.length?'moving':'holding'}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`,'<p class="tip">Your troops see an army here, but not what is in it. Bring a Recon Vehicle, Special Forces or an Infantry Officer close, or circle it with a UAV drone. Fighting it also shows what it is.</p>'+(attackable(S.pl,a.o)?'':`<div class="acts">${relBtn(a.o)}</div>`)];if(pick&&pick.id===a.id&&own&&!a.dr&&cnt({u:poolU(poolOf(a))})>1)return pickSheet(a);if(own&&tapMode&&tapMode.t==='board'&&tapMode.a===a.id)return shipSheet(a);
+ const head=`<span class="badge" style="background:${col(a.o)}">${art(lead(a))}</span><h3>${own?'Your ':S.nat[a.o].name+' '}${m==='air'?'air wing':m==='sea'?'fleet':'army'}<span class="sub">${own?'':sideOf(a.o)+' · '}${statusOf(a)}</span></h3><button class="xb qm${helpOn?' on':''}" data-a="qm" aria-label="Details and help" aria-pressed="${helpOn}">?</button><button class="xb" data-a="x" aria-label="Close">×</button>`;
  const[H1,H2]=hpOf(a),hc=q=>q>.6?'var(--ok)':q>.3?'var(--acc)':'var(--red)';let h=`<div class="hpb"><div><span>Health</span><b>${H1} / ${H2} · ${Math.round(H1/H2*100)}%</b></div><div class="hb"><i style="width:${H1/H2*100}%;background:${hc(H1/H2)}"></i></div></div>${armed(a)?`<div class="rates">${KINDS.map(([n,q])=>{const r=rate(a,q);return`<span class="${r||'No'}">${n}<b>${r||'None'}</b></span>`}).join('')}</div>`:''}`;
  {const P=packLv(cnt(a)),L=[!armed(a)?'<span>Unarmed</span>':'',P?`<span class="${P>1?'dn':''}">Group size <b style="color:${['','#f2c94c','#f0913a','#ff6f5e'][P]}">${['','crowded','too big','far too big'][P]}</b></span>`:'',own&&healOf(a)&&health(a)<1?`<span>Healing <b>+${healOf(a)}</b> a day each</span>`:''].filter(Boolean);if(L.length)h+='<div class="chips">'+L.join('')+'</div>'}
  if(helpOn){let v=q=>[0,1].map(i=>Math.round(Object.keys(a.u).reduce((t,k)=>t+a.u[k]*Math.max(0,...q.map(z=>(i?U[k].df:U[k].d)[z]||0)),0))).join(' / ');
