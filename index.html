@@ -1330,9 +1330,17 @@ async function initOnline(){contBtns();if(!SUPA.url||!SUPA.key)return;
  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
   sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){return}
  contBtns();sb.auth.onAuthStateChange((ev,ses)=>setTimeout(()=>onUser(ses&&ses.user),0))}
+// Signs out this device only. The server may already have ended the session (signed out elsewhere), and then the library keeps it: clear it here
+async function signOff(why){await Promise.race([pushOff(),new Promise(q=>setTimeout(q,3000))]);
+ try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(q=>setTimeout(q,5000))])}catch(e){}
+ try{for(const k of Object.keys(localStorage))if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)}catch(e){}
+ if(me)onUser(null);if(why)toast(why)}
+const SOUT='You are signed out on this device. Sign in again to go on';
+// a saved sign-in that the server no longer knows
+async function liveCheck(){const u=me;try{const{error}=await sb.auth.getUser();if(error&&me===u&&(error.status===401||error.status===403||error.name==='AuthSessionMissingError'))await signOff(SOUT)}catch(e){}}
 async function onUser(u){if(!u){if(WN.id)netQuit();N.home=null;N.lob=null;N.start=0;netShow(false);me=null;admMeta=null;cloud=null;cloudOk=false;pushOn=false;contBtns();return}if(me&&me.id===u.id)return;cloud=null;cloudOk=false;me={id:u.id,nickname:'',owner:false};
  const{data,error}=await sb.from('players').select('nickname').eq('id',u.id).maybeSingle();if(error){me=null;contBtns();toast('Could not reach your account. Try again later.');return}
- me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;if(me.owner)await admFetch();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud();pushCheck()}else acctView('nick')}
+ me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;if(me.owner)await admFetch();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud();pushCheck()}else acctView('nick');liveCheck()}
 function acctView(v){const X='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0;flex:1;font-size:24px">',Y='</h3><button class="xb" data-c="x" aria-label="Close">×</button></div>';let h;
  if(v==='nick')h=X+'Pick a nickname'+Y+'<form id="acf"><input id="acn" placeholder="2 to 16 letters, numbers or _" aria-label="Nickname" maxlength="16" autocomplete="nickname" required><div id="acerr"></div><button class="btn" style="width:100%;height:46px">Save nickname</button></form>';
  else if(v==='me')h=X+esc(me.nickname)+Y+'<p>Your war saves to your account about once a minute, so you can carry on from another device.</p>'+(me.owner?'<p>You own this game. During a war, tap <b>Admin</b> on the right side of the map.</p>':'')+'<button class="btn alt" data-c="out" style="width:100%">Sign out</button>';
@@ -1462,7 +1470,7 @@ function admin(c,w,x){if(!isOwner()||!S)return;if(S.hu&&!POST&&admFar(c,w))retur
  else if(c==='wipe'&&S.nat[+w]&&+w!==S.pl){S.armies=S.armies.filter(a=>a.o!==+w);POW=[];toast(S.nat[+w].name+"'s army was removed")}
  if(POST)return;save();topbar()}
 function wireAcct(){$('acb').onclick=()=>acctView(me?me.nickname?'me':'nick':'in');$('lbb').onclick=()=>acctView('lb');
- $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out'){pushOff().then(()=>sb.auth.signOut());$('acct').classList.add('hide')}else acctView(c)})}
+ $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out'){b.disabled=true;b.textContent='Signing out…';signOff().finally(()=>$('acct').classList.add('hide'))}else acctView(c)})}
 
 function end(win,by){quiet=false;$('catch')&&$('catch').classList.add('hide');S.over=win?1:2;if(onAlert)onAlert(win?'victory':'defeat',win?'You won the war!':by>=0?S.nat[by].name+' owns '+WIN*100+'% of the world and won the war':'You lost your last province. The war is over');save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
  $('endc').innerHTML=`<h1>${win?'Victory':'Defeat'}</h1><p>${S.nat[S.pl].name} ${(win?'owns '+WIN*100+'% of the world':by>=0?'lost the war: '+S.nat[by].name+' owns '+WIN*100+'% of the world':'has been defeated')+' after '+Math.max(1,Math.floor(S.h/24))+' days'}. You held ${mine} of ${S.prov.length} provinces, ${pct(share(S.pl))} of the world.</p><div class="btns"><button class="big" id="again">New game</button></div>`;
@@ -2212,7 +2220,7 @@ const netErr=e=>String(e&&e.message||'').replace(/until (\d{4}-\S+)/,(_,t)=>'unt
 async function rpc(name,args){if(!sb)throw{message:'You are offline. Try again when you have a connection'};const{data,error}=await sb.rpc(name,args);if(error)throw{message:error.code==='P0001'?error.message:'Could not reach the server. Try again',ban:/banned|suspended/.test(error.message||'')};return data}
 async function warCall(b){const{data}=await sb.auth.getSession(),k=data&&data.session&&data.session.access_token;if(!k)throw{message:'Sign in first'};const plain=typeof DecompressionStream==='undefined';
  const r=await fetch(SUPA.url+'/functions/v1/war',{method:'POST',headers:{'content-type':'application/json',apikey:SUPA.key,authorization:'Bearer '+k},body:JSON.stringify(plain?{...b,plain:1}:b)});
- if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}throw{message:m||'Could not reach the server. Try again',code:r.status}}
+ if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}if(r.status===401)liveCheck();throw{message:m||'Could not reach the server. Try again',code:r.status}}
  return/json/.test(r.headers.get('content-type')||'')?r.json():JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text())}
 
 // ---------- the war on this screen ----------
