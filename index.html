@@ -176,11 +176,11 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 <style>
 /* start screen: the picture carries the logo, so it is placed where the menu card doesn't cover it */
 #menu{background:radial-gradient(circle at 68% 45%,#0c2a55,#050b18 70%);pointer-events:auto;--cw:min(480px,44vw)}
-#menu::before{content:"";position:absolute;z-index:-1;aspect-ratio:16/9;width:min((100vw - var(--cw) - 40px)/.63,186dvh);left:calc((100vw + var(--cw) + 16px)/2);top:50%;transform:translate(-50%,-50%);background:url(img/start-wide.webp) center/100% 100%;-webkit-mask:linear-gradient(90deg,#0000,#000 14% 90%,#0000),linear-gradient(#0000,#000 12% 88%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 14% 90%,#0000) intersect,linear-gradient(#0000,#000 12% 88%,#0000)}
+#menu::before{content:"";position:absolute;z-index:-1;aspect-ratio:16/9;width:min((100vw - var(--cw) - 40px)/.63,186dvh);left:calc((100vw + var(--cw) + 16px)/2);top:50%;transform:translate(-50%,-50%);background:url(img/start-wide.webp?v=2) center/100% 100%;-webkit-mask:linear-gradient(90deg,#0000,#000 14% 90%,#0000),linear-gradient(#0000,#000 8% 96%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 14% 90%,#0000) intersect,linear-gradient(#0000,#000 8% 96%,#0000)}
 #menu .mcard{width:var(--cw)}
 #menu :is(#go,#cont){position:sticky;bottom:-8px;z-index:1;box-shadow:0 0 0 11px var(--pan)}
-@media(orientation:portrait){#menu{--ph:38dvh;align-items:flex-end;justify-content:center;background:#050b18;overflow:hidden}
- #menu::before{aspect-ratio:1080/2316;--w:min(100vw,(var(--ph) - var(--st))*1.36);width:var(--w);left:50%;top:calc(var(--st) + var(--ph)*.02 - var(--w)*.72);transform:translateX(-50%);background-image:url(img/start-tall.webp);-webkit-mask:none;mask:none}
+@media(orientation:portrait){#menu{--ph:41dvh;align-items:flex-end;justify-content:center;background:#050b18;overflow:hidden}
+ #menu::before{aspect-ratio:1080/2316;--w:min(100vw,(var(--ph) - var(--st))*1.25);width:var(--w);left:50%;top:calc(var(--st) + var(--ph)*.02 - var(--w)*.715);transform:translateX(-50%);background-image:url(img/start-tall.webp?v=2);-webkit-mask:linear-gradient(90deg,#0000,#000 7% 93%,#0000);mask:linear-gradient(90deg,#0000,#000 7% 93%,#0000)}
  #menu .mcard{width:min(480px,100%);max-height:calc(100dvh - var(--ph) - var(--st) - 16px - var(--sb))}}
 </style>
 <div id="menu" class="ov hide"><div class="mcard">
