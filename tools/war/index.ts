@@ -81,7 +81,7 @@ async function once(war, who, order) {
       if (done && res.length) await db('results?on_conflict=player,gid', { method: 'POST', headers: { prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(res) }).catch((e) => console.log(e.message));
       if (rings.length) await ring(rings).catch((e) => console.log(e.message));
     } else await stop();
-    return { out, n };
+    return { out, n, more };
   }
   return { error: 'The war is busy. Try again', code: 503 };
 }
@@ -95,6 +95,7 @@ async function whoIs(q) {
 }
 function tooMany(id) { const m = Math.floor(Date.now() / 60000), c = calls.get(id); if (!c || c.m !== m) { if (calls.size > 500) calls.clear(); calls.set(id, { m, n: 1 }); return false } return ++c.n > 90 }
 
+const later = (p) => { p = p.then((r) => r.body?.cancel()).catch((e) => console.log('next', e.message)); globalThis.EdgeRuntime?.waitUntil?.(p) };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'content-type': 'application/json' } });
 export async function handle(q) {
   if (q.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -103,7 +104,10 @@ export async function handle(q) {
     const b = JSON.parse(t || '{}'); if (!b || !UUID.test(b.war || '')) return J({ error: 'Not a war' }, 400);
     if (q.headers.get('x-cron')) {
       if (q.headers.get('x-cron') !== (await db('alert_private?select=secret'))[0].secret) return J({ error: 'not allowed' }, 403);
-      const r = await work(b.war, null, null); return J({ n: r.n ?? null, error: r.error });
+      const r = await work(b.war, null, null), hop = b.hop | 0;
+      // still behind: another call goes on from here, so a big war keeps up with the clock while nobody is looking
+      if (r.more && r.n > 0 && hop < 20) later(fetch(URL0 + '/functions/v1/war', { method: 'POST', headers: { 'content-type': 'application/json', 'x-cron': q.headers.get('x-cron') }, body: JSON.stringify({ op: 'tick', war: b.war, hop: hop + 1 }) }));
+      return J({ n: r.n ?? null, error: r.error, hop });
     }
     const id = await whoIs(q); if (!id) return J({ error: 'Sign in first' }, 401); if (tooMany(id)) return J({ error: 'Slow down a little' }, 429);
     if (b.op === 'ring') { // tell a friend's phone about an invite that was just made

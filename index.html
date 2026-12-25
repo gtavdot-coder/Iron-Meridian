@@ -541,7 +541,7 @@ function teamTick(){for(const t of S.tms){if(t.m.length<2){delete t.hold;continu
 function joinTeam(o,t){for(const u of S.tms)delete u.inv[o];t.m.push(o);for(const k of t.m)if(k!==o&&rel(o,k)==='war')setRel(o,k,'peace');rebuildWar();for(const k of t.m)if(k!==o&&S.hu[k]&&S.hu[o]){delete S.hu[k].of[o];delete S.hu[o].of[k]}
  // no strike or missile between them stays on its way
  for(const a of S.armies)if(a.tg&&TEAM[a.o]===t.id){const b=byId(a.tg);if(b&&ally(a.o,b.o)){delete a.tg;if(amode(a)!=='air')a.path=[]}}S.ms=S.ms.filter(m=>{const b=m.tg&&byId(m.tg),p=provAt(m.x1,m.y1);return!(ally(m.o,b?b.o:p>=0?S.prov[p].o:-1))})}
-function leaveTeam(o){const t=teamOf(o);if(!t)return;t.m=t.m.filter(k=>k!==o);if(t.by===o)t.by=t.m.find(k=>hum(k))??t.m[0];if(!t.m.length)S.tms=S.tms.filter(u=>u!==t);rebuildWar();for(const k of t.m)goHome(o,k)}
+function leaveTeam(o){const t=teamOf(o);if(!t)return;t.m=t.m.filter(k=>k!==o);if(t.by===o)t.by=t.m.find(k=>hum(k))??t.m[0];if(!t.m.length)S.tms=S.tms.filter(u=>u!==t);rebuildWar();for(const k of t.m)leaveLand(o,k)}
 const newTeam=(o,n)=>{const t={id:S.tid=(S.tid||0)+1,n,by:o,m:[o],inv:{}};(S.tms=S.tms||[]).push(t);rebuildWar();return t};
 // isOwn: led by an owner account. The rule above is for computer nations only, other players can fight an owner
 const isOwn=o=>S.hu?!!(S.hu[o]&&S.hu[o].own):o===S.pl&&ownerWar(),spare=(a,b)=>a!==b&&!hum(a)&&isOwn(b);
@@ -751,10 +751,10 @@ function ferryPlan(a,x,y,pf){const o=a.o,n=cnt(a),go=x!=null,F=pf?[pf]:S.armies.
  let best=null;for(const f of G.slice(0,3))for(const[i,w]of A)if(only(f)||f.fy.from===i){const s0=sail(f,i);if(!s0)continue;
   for(const[j]of B){let h=Math.max(w.length?travel(a,w):0,s0.length?lenOf(f.x,f.y,s0)/spd(f):0);if(go){const s1=portRoute(...MP[i].port,j);if(!s1)continue;h+=lenOf(...MP[i].port,s1)/spd(f);const v={...a,x:MP[j].x,y:MP[j].y},L=dist(v.x,v.y,x,y)<1?[]:roadPath(v.x,v.y,x,y,o);if(L&&L.length)h+=travel(v,L)}const P={f,from:i,to:j,x,y,h};if(!pf)return P;if(!best||h<best.h)best=P}}
  return best||{er:pf?'This carrier cannot sail to a port near them':'Your carriers cannot reach that port'}}
-function startFerry(a,P){const f=P.f;a.path=[];delete a.pat;delete a.go;a.brd=f.id;if(f.fy)f.fy.as.push(a.id);else{f.path=[];f.fy={st:0,as:[a.id],from:P.from,to:P.to,x:P.x,y:P.y}}
+function startFerry(a,P){const f=P.f;a.path=[];delete a.pat;delete a.go;a.brd=f.id;if(f.fy){if(!f.fy.as.includes(a.id))f.fy.as.push(a.id)}else{f.path=[];f.fy={st:0,as:[a.id],from:P.from,to:P.to,x:P.x,y:P.y}}
  if(who(a.o))toast(P.to<0?'Boarding at '+MP[P.from].n:'A carrier will pick them up at '+MP[P.from].n,a.o);ferry(f)}
 // a new order for a group or a fleet calls its trip off; whoever is aboard stays aboard
-function callOff(a){delete a.brd;delete a.tk;if(a.fy){for(const id of a.fy.as||[]){const b=byId(id);if(b&&b.brd===a.id)delete b.brd}delete a.fy}}
+function callOff(a){if(a.brd){const f=byId(a.brd);if(f&&f.fy&&f.fy.as)f.fy.as=f.fy.as.filter(id=>id!==a.id)}delete a.brd;delete a.tk;if(a.fy){for(const id of a.fy.as||[]){const b=byId(id);if(b&&b.brd===a.id)delete b.brd}delete a.fy}}
 function boardShip(a,f){for(const k of['brd','go','tg','pat','ch','pw','by','ft','at','bt'])delete a[k];a.path=[];(f.cg=f.cg||[]).push(a);S.armies=S.armies.filter(b=>b!==a);if(sel&&sel.t==='a'&&sel.id===a.id)sel={t:'a',id:f.id}}
 // everybody in L goes ashore from fleet f at city i, and on to x,y if that is given
 function goAshore(f,i,L,x,y){const P=MP[i];f.cg=f.cg.filter(g=>!L.includes(g));if(!f.cg.length)delete f.cg;for(const g of L){g.x=g.px=P.x;g.y=g.py=P.y;g.path=[];S.armies.push(g);if(x!=null&&dist(P.x,P.y,x,y)>1)g.path=roadPath(P.x,P.y,x,y,g.o)||[]}
@@ -763,7 +763,7 @@ function goAshore(f,i,L,x,y){const P=MP[i];f.cg=f.cg.filter(g=>!L.includes(g));i
 function ferry(f,now){const t=f.fy;if(!t)return;const mine=who(f.o),end=m=>{callOff(f);if(mine&&m)toast(m,f.o)},jump=i=>{[f.x,f.y]=MP[i].port;f.px=f.x;f.py=f.y;f.path=[]};if(f.pat||f.tg||!f.u.carr){end('');return}
  if(t.st===0){t.as=t.as.filter(id=>{const a=byId(id);return a&&a.brd===f.id});if(!t.as.length&&!t.got){end('');return}
   if(now)jump(t.from);else if(!atPort(f,t.from)&&!f.path.length){const p=sail(f,t.from);if(!p){end('The carrier cannot reach '+MP[t.from].n);return}f.path=p}
-  const P=MP[t.from];for(const id of[...t.as]){const a=byId(id);if(now){a.x=P.x;a.y=P.y}
+  const P=MP[t.from];for(const id of[...t.as]){const a=byId(id);if(!a)continue;if(now){a.x=P.x;a.y=P.y}
    if(dist(a.x,a.y,P.x,P.y)>3){if(!a.path.length&&!inFight(a)){const p=roadPath(a.x,a.y,P.x,P.y,a.o);if(p)a.path=p;else{delete a.brd;if(mine)toast('Your '+gname(a)+' has no road to '+P.n,f.o)}}continue}
    if(!atPort(f,t.from))continue;const free=seats(f)-aboard(f)-based(f);if(cnt(a)>free){delete a.brd;if(mine)toast('No room left on the carrier for your '+gname(a),f.o);continue}
    boardShip(a,f);(t.got=t.got||[]).push(a.id);t.as=t.as.filter(q=>q!==id)}
@@ -773,11 +773,14 @@ function ferry(f,now){const t=f.fy;if(!t)return;const mine=who(f.o),end=m=>{call
   f.path=[];const L=(f.cg||[]).filter(g=>t.all||t.got.includes(g.id));delete f.fy;if(L.length)goAshore(f,t.to,L,t.x,t.y)}}
 // every minute: trips go on, and troops who lost their carrier are lost with it
 function ferries(){for(const f of[...S.armies]){if(f.cg){let over=aboard(f)-seats(f),n=0;while(over>0&&f.cg.length){const g=f.cg[f.cg.length-1],k=Object.keys(g.u)[0];g.u[k]--;if(!g.u[k]){delete g.u[k];delete g.dm[k]}if(!cnt(g))f.cg.pop();over--;n++}if(!f.cg.length)delete f.cg;if(n&&who(f.o)){const t=n+(n===1?' unit':' units')+' went down with a carrier';toast(t,f.o);log(t+'.',f.o)}}
-  if(f.fy)ferry(f,ADo(f.o).tp)}}
+  if(f.fy)ferry(f,ADo(f.o).tp)}
+ // the carrier they waited for sank or left
+ for(const a of S.armies)if(a.brd){const f=byId(a.brd);if(!f||!f.fy||!f.fy.as.includes(a.id)){delete a.brd;a.path=[];if(!f&&who(a.o))toast('The carrier your '+gname(a)+' waited for is gone',a.o)}}}
 function landAt(f,p){callOff(f);if(canTake(f.o,p))for(const g of f.cg)if(foot(g))g.tk=p;delete f.pat;delete f.tg;delete f.go;f.path=[];f.fy={st:1,as:[],to:p,all:1};ferry(f,ADo(f.o).tp);if(f.fy)toast('Sailing to '+MP[p].n+' to land your troops')}
 const sunk=a=>{if(a.cg&&who(a.o))log(aboard(a)+' units went down with their carrier.',a.o)};
-// part of a fleet leaves: troops who no longer fit move over to the ships that go
-function shareCargo(a,b){while(a.cg&&a.cg.length&&aboard(a)>seats(a)&&b.u.carr)(b.cg=b.cg||[]).push(a.cg.pop());if(a.cg&&!a.cg.length)delete a.cg}
+// part of a fleet leaves: troops who no longer fit move over to the ships that go, a group that fits on neither side is split
+function shareCargo(a,b){if(b.u.carr)for(let over=aboard(a)-seats(a);over>0&&a.cg&&a.cg.length;over=aboard(a)-seats(a)){let g=a.cg[a.cg.length-1];if(cnt(g)<=over)a.cg.pop();else{const u={};for(const k in g.u){const c=Math.min(over,g.u[k]);if(c){u[k]=c;over-=c}}g=peel(g,u);S.armies=S.armies.filter(q=>q!==g)}(b.cg=b.cg||[]).push(g)}
+ if(a.cg&&!a.cg.length)delete a.cg}
 
 // silent: 1 for a computer nation's order, 2 for one that may also use a carrier
 function order(a,x,y,silent){if(a.dr){if(!silent)toast('Airborne troops are in the air');return false}callOff(a);if(overSea(a,x,y)&&silent!==1){const P=ferryPlan(a,x,y);if(P.er){if(!silent)toast(P.er);return false}startFerry(a,P);return true}
@@ -792,8 +795,8 @@ function paradrop(a,x,y){const n=S.nat[a.o],k=a.u.abn,tp=provAt(x,y);
  if(!k||dropBase(a)<0)return{er:'Airborne troops must be holding in a city with an Air Base'};
  if(tp<0)return{er:'Pick a target on land'};if(dist(a.x,a.y,x,y)>DROP)return{er:'Out of paradrop range ('+miles(DROP)+')'};
  if(blocked(a.o,S.prov[tp].o))return{er:peaceT(S.prov[tp].o)};
- if(n.fuel<k*DROPF)return{er:'Needs '+k*DROPF+' fuel'};n.fuel-=k*DROPF;
- if(a.pat)delete a.pat;let g=a;if(cnt(a)>k){g=add(a.o,a.x,a.y,{abn:k});if(a.dm.abn)g.dm.abn=a.dm.abn;delete a.u.abn;delete a.dm.abn}
+ if(n.fuel<k*DROPF)return{er:'Needs '+k*DROPF+' fuel'};n.fuel-=k*DROPF;callOff(a);for(const q of['pat','tg','go'])delete a[q];
+ let g=a;if(cnt(a)>k){g=add(a.o,a.x,a.y,{abn:k});if(a.dm.abn)g.dm.abn=a.dm.abn;delete a.u.abn;delete a.dm.abn}
  g.dr={x,y};if(canTake(a.o,tp))g.tk=tp;invade(a.o,S.prov[tp].o);return{g}}
 function basePos(a){if(a.bc){const c=S.armies.find(b=>b.id===a.bc);if(c)return[c.x,c.y]}const p=MP[a.bp];return p?[p.x,p.y]:[a.x,a.y]}
 function validBase(a){if(a.bc){const c=S.armies.find(b=>b.id===a.bc&&b.o===a.o&&b.u.carr);return!!c}const p=S.prov[a.bp];return p&&p.o===a.o&&(p.b.air||0)>0}
@@ -841,15 +844,15 @@ function research(o,k){const n=S.nat[o],T=TECH[k];if(!techOK(n,k)||n.rs.length>=
 function unresearch(o,k){const n=S.nat[o],q=n.rs.find(q=>q.k===k);if(!q)return 0;const f=Math.max(0,q.l/q.t),c=TECH[k].c;for(const e in c)n[e]+=c[e]*f;n.rs=n.rs.filter(e=>e!==q);return f}
 function spawn(o,pi,k,quiet){const u=U[k],P=MP[pi],m=u.c==='jet'?'air':(u.c==='ship'||u.c==='sub')?'sea':'land';
  let x=P.x,y=P.y;if(m==='sea'){if(!P.port)return;[x,y]=P.port}
- let a=S.armies.find(b=>b.o===o&&!b.pat&&amode(b)===m&&(m==='air'?b.st==='base'&&b.bp===pi&&!b.bc:(!b.path.length&&!b.dr&&dist(b.x,b.y,x,y)<3)));
+ let a=S.armies.find(b=>b.o===o&&!b.pat&&!b.brd&&!b.rt&&amode(b)===m&&(m!=='land'||heliOnly(b)===(u.c==='heli'))&&(m==='air'?b.st==='base'&&b.bp===pi&&!b.bc:(!b.path.length&&!b.dr&&dist(b.x,b.y,x,y)<3)));
  if(!a){a=add(o,x,y,{});if(m==='air'){a.st='base';a.bp=pi;a.bc=0}}
  const h=homes(a,k);a.u[k]=(a.u[k]||0)+1;h.push(pi);if(who(o)&&!quiet){toast(u.n+' ready in '+P.n,o);snd('ready')}}
 function setRel(a,b,r){if(r==='war'&&(spare(a,b)||ally(a,b)))return;S.rel[relKey(a,b)]=r;rebuildWar();S.rs=S.rs||{};S.rs[relKey(a,b)]=S.h;const n=S.nat;
  log(r==='war'?`${n[a].name} declared war on ${n[b].name}.`:`${n[a].name} and ${n[b].name} signed peace.`);
  if(who(b)&&r==='war'){const t=n[a].name+' declared war on you!';toast(t,b);alertMe('war',t,'','',b)}
- if(r==='peace')goHome(a,b)}
+ if(r==='peace')leaveLand(a,b)}
 // troops in each other's land go back to their own
-function goHome(a,b){S.armies.forEach(x=>{if(x.o!==a&&x.o!==b)return;const other=x.o===a?b:a;if(amode(x)==='land'){const p=provAt(x.x,x.y);if(p>=0&&S.prov[p].o===other){const h=nearestOwn(x.o,x.x,x.y);if(h>=0){x.x=x.px=MP[h].x;x.y=x.py=MP[h].y;x.path=[];delete x.dr}}}})}
+function leaveLand(a,b){S.armies.forEach(x=>{if(x.o!==a&&x.o!==b)return;const other=x.o===a?b:a;if(amode(x)==='land'){const p=provAt(x.x,x.y);if(p>=0&&S.prov[p].o===other){const h=nearestOwn(x.o,x.x,x.y);if(h>=0){callOff(x);for(const k of['dr','tg','go','pat','bk','rt'])delete x[k];x.x=x.px=MP[h].x;x.y=x.py=MP[h].y;x.path=[]}}}})}
 function nearestOwn(o,x,y){let b=-1,bd=1e9;S.prov.forEach((p,i)=>{if(p.o===o){const d=dist(MP[i].x,MP[i].y,x,y);if(d<bd){bd=d;b=i}}});return b}
 // hours a missile flies: AIRT to anywhere in range when an aircraft fires it, otherwise by distance and at least that long
 // how far a missile goes: the same from a truck, ship, plane or silo
@@ -870,7 +873,7 @@ function launch(o,src,k,x,y,by,tg){if(!hum(o)&&(provAt(x,y)>=0&&isOwn(S.prov[pro
 function peel(a,n){const u={};let m=0;for(const k in n){const c=Math.min(n[k],a.u[k]||0);if(c>0){u[k]=c;m+=c}}if(!m||m>=cnt(a))return null;
  const g=add(a.o,a.x,a.y,u);g.px=a.px;g.py=a.py;if(a.at!=null)g.at=a.at;for(const k of['em','hs'])if(a[k]!=null)g[k]=a[k];if(a.em&&a.rf!=null)g.rf=a.rf;for(const k in u){const d=(a.dm[k]||0)*u[k]/a.u[k];if(d){g.dm[k]=d;a.dm[k]-=d}moveHomes(a,g,k,u[k]);a.u[k]-=u[k];if(!a.u[k]){delete a.u[k];delete a.dm[k]}}
  if(amode(g)==='air')for(const k of['st','bp','bc','tx','ty','pt','rf'])if(a[k]!=null)g[k]=a[k];
- if(g.u.carr&&!a.u.carr)wings(a,g);if(a.cg)shareCargo(a,g);return g}
+ if(g.u.carr&&!a.u.carr)wings(a,g);else if(g.u.carr)for(const w of S.armies){if(based(a)<=seats(a))break;if(w.bc===a.id&&based(g)+cnt(w)<=seats(g))w.bc=g.id}if(a.cg)shareCargo(a,g);return g}
 // aircraft based on group a's carriers follow the carriers to group b
 // everything a new group can be picked from: the group itself and the player's other groups of its branch at the same spot, or at the same base.
 // A group on the move or in the air is only split by itself
@@ -882,7 +885,7 @@ function peelAny(a,n){const L=poolOf(a),have=poolU(L),want={};let m=0;for(const 
  let g=null;for(const s of L){const u={};let c=0;for(const k in want){const q=Math.min(want[k],s.u[k]||0);if(q>0){u[k]=q;want[k]-=q;c+=q}}if(!c)continue;let p=s;if(c<cnt(s))p=peel(s,u);else for(const q of['tg','go','tk','bk'])delete p[q];if(!p)continue;if(g)absorb(g,p);else g=p}
  return g}
 function wings(a,b){for(const w of S.armies)if(w.bc===a.id)w.bc=b.id}
-function absorb(a,b){if(b.em){if(!a.em)a.em=1;if(a.st==='base'||b.rf!=null)a.rf=Math.max(a.rf||0,b.rf??REARM)}if(b.at>(a.at??-1))a.at=b.at;for(const k in b.u){moveHomes(b,a,k,b.u[k]);a.u[k]=(a.u[k]||0)+b.u[k];if(b.dm[k])a.dm[k]=(a.dm[k]||0)+b.dm[k]}b.u={};wings(b,a);callOff(b);if(b.cg)a.cg=[...(a.cg||[]),...b.cg];S.armies=S.armies.filter(c=>c!==b)}
+function absorb(a,b){if(b.em){if(!a.em)a.em=1;if(a.st==='base'||b.rf!=null)a.rf=Math.max(a.rf||0,b.rf??REARM)}if(b.at>(a.at??-1))a.at=b.at;for(const k in b.u){moveHomes(b,a,k,b.u[k]);a.u[k]=(a.u[k]||0)+b.u[k];if(b.dm[k])a.dm[k]=(a.dm[k]||0)+b.dm[k]}b.u={};if(a.em&&!flies(a)){delete a.em;delete a.rf;delete a.bk}wings(b,a);callOff(b);if(b.cg)a.cg=[...(a.cg||[]),...b.cg];S.armies=S.armies.filter(c=>c!==b)}
 
 // ---------- patrols ----------
 // Armies and ships go back and forth between two points. Aircraft circle one spot, land to refuel, then go back.
@@ -903,7 +906,7 @@ function segD(x,y,p){const dx=p.bx-p.ax,dy=p.by-p.ay,l=dx*dx+dy*dy,t=l?Math.max(
 function trespass(a,path){let x=a.x,y=a.y;for(const[tx,ty]of path){const n=Math.max(1,Math.ceil(dist(x,y,tx,ty)/2));for(let i=1;i<=n;i++){const p=provAt(x+(tx-x)*i/n,y+(ty-y)*i/n);if(p>=0){const o=S.prov[p].o;if(o!==a.o&&!hostile(a.o,o)&&!ally(a.o,o))return S.nat[o].name}}x=tx;y=ty}return''}
 function patGo(a,x,y){const m=amode(a),dp=provAt(x,y);if(m==='land'&&dp>=0&&blocked(a.o,S.prov[dp].o))return'You are at peace with '+S.nat[S.prov[dp].o].name;const p=routeFor(a,x,y,20000,1);if(!p)return m==='sea'?'Ships cannot reach that point':'No route there';
  if(m==='land'){const t=trespass(a,p);if(t)return'That route crosses '+t+'. Patrols stay out of nations you are not at war with'}a.path=p;return''}
-function patFoe(a,ok){let best=null,bd=1e9;for(const b of S.armies){if(!hostile(a.o,b.o)||!(S.hu?canSpot(a.o,b):VIS.has(b.id))||!cnt(b)||amode(b)==='air'&&!airborne(b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d<bd&&ok(b,d)&&canHit(a,b)){bd=d;best=b}}return best}
+function patFoe(a,ok){let best=null,bd=1e9;for(const b of S.armies){if(!hostile(a.o,b.o)||!cnt(b)||amode(b)==='air'&&!airborne(b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d<bd&&ok(b,d)&&canHit(a,b)&&(canSpot(a.o,b)||a.o===S.pl&&AD().rev)){bd=d;best=b}}return best}
 function setPatrol(a,x,y){callOff(a);delete a.tg;if(amode(a)==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a))return'Out of range ('+miles(opRange(a))+')';// a patrol that is out already goes straight to the new area, with the fuel it has left
   const left=a.pat&&(a.st==='pat'?a.pt:a.st==='out'?a.left:0);a.pat={x,y};if(left>0)a.left=left;else delete a.left;if(a.em){delete a.bk;if(a.st!=='base')a.st='back';return''}if(a.st==='base'&&a.rf>0)return'';a.rf=0;a.st='out';a.tx=x;a.ty=y;a.pt=0;return''}
  if(heliOnly(a)){if(a.em){a.pat={x,y};delete a.bk;a.ch=a.pw=0;return''}if(dist(a.x,a.y,x,y)<3)a.path=[];else{const e=patGo(a,x,y);if(e)return e}a.pat={x,y};a.ch=a.pw=0;if(ADo(a.o).tp){a.x=a.px=x;a.y=a.py=y;a.path=[]}return''}
@@ -997,7 +1000,7 @@ function hourly(){
  if(S.hu)atDesk();
  const frozen=people().some(k=>ADo(k).frz);
  NN.forEach((n,k)=>{if(!hum(k)&&n.major&&n.alive&&(S.h+k)%(S.diff===2?1:2)===0&&!frozen)ai(k)});
- updVis();
+ if(!quiet)updVis();
  const tot=S.prov.length,mine=S.prov.filter(p=>p.o===S.pl).length,goal=goalN(),cn=NN.map(()=>0);S.prov.forEach(p=>cn[p.o]++);const top=cn.indexOf(Math.max(...cn));
  if(S.hu)groupEnd(cn,top,goal);
  else if(!mine)end(false);else if(cn[top]>=goal)end(top===S.pl,top);
@@ -1070,14 +1073,17 @@ function shot(a,b,t){if(shots.length>=200)return;const o=OFF.get(a.id),e=OFF.get
 function blast(b,n,dead,t){const o=OFF.get(b.id);if(blasts.length>80)blasts.shift();blasts.push({id:b.id,x:b.x+(o?o.cx:0),y:b.y+(o?o.cy:0),t,n,dead,sea:amode(b)==='sea',me:b.o===S.pl})}
 function fightStep(dt,clocked,only){const show=!quiet&&typeof document!=='undefined'&&!document.hidden,T0=performance.now();
  // combat (spatial buckets)
- if(!clocked||!quiet||S.m%RND===0||SRCM.length!==S.nat.length)buildSight();const L=S.armies,hits=new Map(),BY=new Map(),BS=100,BK2=new Map(),INF=new Map();
- for(const a of L){const m=amode(a),ab=m==='air'&&a.st!=='base',emb=m==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0;let rc=0;
-  for(const k in a.u)rc=Math.max(rc,hitTo(U[k],'h'))
-  INF.set(a,{m,ab,emb,cl:classesOf(a),st:stealthy(a),dug:dug(a),rc,fresh:who(a.o)&&!inFight(a)});if(m==='air'&&!ab)continue;
-  const key=Math.floor(a.x/BS)*64+Math.floor(a.y/BS);(BK2.get(key)||BK2.set(key,[]).get(key)).push(a)}
- for(const a of L){if(only?!only.has(a):clocked&&!(ready(a)&&(hot(a)||(S.m+a.id)%RND===0)))continue;const ia=INF.get(a),ma=ia.m;if(ma==='air'&&a.st!=='pat')continue;if(ia.emb||a.dr||a.rt||a.em)continue;const fl=flies(a);
+ buildSight();const L=S.armies,hits=new Map(),BY=new Map(),BS=100,BK2=new Map(),FR=new Set();
+ // what the fight needs to know about a group, worked out only for those that get into one: most of a war stands still
+ const IM=new Map(),INF={get(a){let i=IM.get(a);if(!i){const m=amode(a);let rc=0;for(const k in a.u)rc=Math.max(rc,hitTo(U[k],'h'));IM.set(a,i={m,emb:m==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0,cl:classesOf(a),dug:dug(a),rc})}return i}};
+ for(const a of L){if(who(a.o)&&!inFight(a))FR.add(a);if(a.st==='base'&&amode(a)==='air')continue;
+  const key=Math.floor(a.x/BS)*64+Math.floor(a.y/BS);const q=BK2.get(key)||BK2.set(key,[]).get(key);q.push(a);(q.o=q.o||new Set()).add(a.o)}
+ // is anybody in this block at war with nation o?
+ const foes=new Map(),foesIn=(q,o)=>{let m=foes.get(q);if(!m)foes.set(q,m=new Map());let v=m.get(o);if(v==null){v=false;for(const k of q.o)if(hostile(o,k)){v=true;break}m.set(o,v)}return v};
+ for(const a of L){if(only?!only.has(a):clocked&&!(ready(a)&&(hot(a)||(S.m+a.id)%RND===0)))continue;{const gx=Math.floor(a.x/BS),gy=Math.floor(a.y/BS);let any=false;for(let dx=-1;dx<=1&&!any;dx++)for(let dy=-1;dy<=1;dy++){const q=BK2.get((gx+dx)*64+gy+dy);if(q&&foesIn(q,a.o)){any=true;break}}if(!any)continue}
+  const ia=INF.get(a),ma=ia.m;if(ma==='air'&&a.st!=='pat')continue;if(ia.emb||a.dr||a.rt||a.em)continue;const fl=flies(a);
   const all=[];let best=null,bd=1e9,got=false;const gx=Math.floor(a.x/BS),gy=Math.floor(a.y/BS);
-  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const arr=BK2.get((gx+dx)*64+gy+dy);if(!arr)continue;
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const arr=BK2.get((gx+dx)*64+gy+dy);if(!arr||!foesIn(arr,a.o))continue;
    for(const b of arr){if(b===a||only&&!only.get(a).has(b.id)||!hostile(a.o,b.o)||spare(a.o,b.o)&&!hitsBack(a,b))continue;const d=dist(a.x,a.y,b.x,b.y);const tg=b.id===a.tg;if(d>ia.rc||got||!only&&!tg&&d>=bd)continue;
     if(!canSpot(a.o,b))continue;const cl=INF.get(b).cl;let ok=false;
     for(const k in a.u){const u=U[k];for(const c of cl)if(d<=hitTo(u,c)&&(ia.dug?u.df[c]:u.d[c]||ma!=='air'&&u.df[c])){ok=true;break}if(ok)break}
@@ -1089,7 +1095,7 @@ function fightStep(dt,clocked,only){const show=!quiet&&typeof document!=='undefi
    while(near.length){const e=near.pop();if(canSpot(a.o,e[0]))return e}};
   for(const[best,bd]of all){
   // tell the player once when somebody starts on a group of theirs that was not looking for a fight
-  if(who(best.o)&&INF.get(best).fresh&&!best.tg&&!best.pat)alertMe('attacked',S.nat[a.o].name+' is attacking your forces '+nearCity(best.x,best.y),'a'+provAt(best.x,best.y),3,best.o);
+  if(who(best.o)&&FR.has(best)&&!best.tg&&!best.pat)alertMe('attacked',S.nat[a.o].name+' is attacking your forces '+nearCity(best.x,best.y),'a'+provAt(best.x,best.y),3,best.o);
   const cl=INF.get(best).cl,p=provAt(best.x,best.y),bk=p>=0&&S.prov[p].o===best.o?(S.prov[p].b.bunk||0):0;
   // Planes attack. Troops dug in a city only defend. Everybody else attacks and hits back, unless what they attack is dug in and doesn't strike out
   const def=ia.dug,both=ma!=='air'&&!def&&!INF.get(best).dug,lead=new Set(Object.keys(a.u).filter(k=>U[k].off).map(k=>kindOf(U[k]))),ta=terrAt(a.x,a.y),tb=terrAt(best.x,best.y);
@@ -1109,7 +1115,8 @@ function fightStep(dt,clocked,only){const show=!quiet&&typeof document!=='undefi
  const dead=S.armies.filter(a=>!cnt(a));dead.forEach(a=>{sunk(a);if(who(a.o)){const p=provAt(a.x,a.y);log('A unit group was destroyed'+(p>=0?' near '+MP[p].n:'')+'.',a.o)}});
  S.armies=S.armies.filter(a=>cnt(a)>0);
  if(sel&&sel.t==='a'&&!S.armies.some(a=>a.id===sel.id))sel=null;
- updVis()}
+ // what the player sees is only worked out while somebody looks
+ if(!quiet||!clocked)updVis()}
 const RND=Math.max(1,Math.round(20/SPEED)),LATE=RND*1.1/60;// minutes between rounds; what happened in the last one counts until the next
 const nowH=()=>S.h+(S.m||0)/60,byId=id=>S.armies.find(b=>b.id===id),
  // can a still hit b where they both are now? Not once one is dead, gone, out of reach or sight, back at base, or at peace
@@ -1156,7 +1163,9 @@ function attack(a,b){if(b.o===a.o){toast('Those are your own units');return fals
  {const p=provAt(b.x,b.y);if(foot(a)&&canTake(a.o,p)&&dist(b.x,b.y,MP[p].x,MP[p].y)<=16)a.tk=p}invade(a.o,b.o);if(a.em){a.bk={x:b.x,y:b.y,id:b.id};return true}a.tg=b.id;if(!AD().tp||near)chase(a);toast('Attacking '+S.nat[b.o].name+(near?'. First hit in '+nextHit(a):''));return true}
 // the owner's switches work for every owner account in an online war
 function asOwners(f){if(!S.hu||S.vw){f();return}const was=S.pl;for(const k of people())if(S.hu[k].own&&S.hu[k].ad){S.pl=k;f()}S.pl=was}
-function minute(){S.m=(S.m||0)+1;moveStep(1/60);flyMissiles(1/60);chaseTick();carryOn();ferries();rearmTick();captureTick();siege(1/60);asOwners(()=>{if(AD().tp)settle()});jobs(1/60);asOwners(()=>instNow());if(!quiet)updVis();if(S.m%RND===0)patrolTick();fightStep(RND/60,1);if(S.m>=60){S.m=0;hourly()}if(S.tms&&S.hu&&!S.over)teamTick()}
+// A step that fails is reported and left out, so that one odd group can never stop the clock of a whole war
+const STEPS=[()=>moveStep(1/60),()=>flyMissiles(1/60),chaseTick,carryOn,ferries,rearmTick,captureTick,()=>siege(1/60),()=>asOwners(()=>{if(AD().tp)settle()}),()=>jobs(1/60),()=>asOwners(()=>instNow()),()=>{if(!quiet)updVis()},()=>{if(S.m%RND===0)patrolTick()},()=>fightStep(RND/60,1),()=>{if(S.m>=60){S.m=0;hourly()}},()=>{if(S.tms&&S.hu&&!S.over)teamTick()}];
+function minute(){S.m=(S.m||0)+1;for(const f of STEPS)try{f()}catch(e){console.error('minute',S.h,S.m,e)}}
 function tick(){for(let i=0;i<60&&!S.over;i++)minute()}
 // ---------- sound ----------
 // Every sound is made in the browser, so there is nothing to download. On or off is kept on the device.
@@ -1204,7 +1213,7 @@ function startClock(){const fix=q=>{if(q){q.l=Math.min(q.l,JOB);q.t=JOB}};S.prov
 function runClock(){const due=Math.floor(minsDue()),t=performance.now();let left=due-minsDone();const big=left>3;if(big&&!quiet){quiet=true;away=Math.max(away,left)}
  while(left-->0&&!S.over){minute();if(performance.now()-t>40)break}
  left=due-minsDone();const L=$('catch');if(quiet&&left>0&&!S.over){L.classList.remove('hide');L.textContent='Catching up on the war… '+(left>=60?Math.ceil(left/60)+' h':left+' min')+' to go'}
- else if(quiet){quiet=false;L.classList.add('hide');dirty=true;if(!S.over){save();if(away>=60){view='news';sel=null;toast('The war went on for '+awayT(away)+' while you were away')}}away=0;ui(true)}
+ else if(quiet){quiet=false;L.classList.add('hide');updVis();dirty=true;if(!S.over){save();if(away>=60){view='news';sel=null;toast('The war went on for '+awayT(away)+' while you were away')}}away=0;ui(true)}
  if(!S.over&&!quiet&&Date.now()-lastSave>60000){lastSave=Date.now();save()}}
 const awayT=m=>m>=1440?Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h':Math.floor(m/60)+' h';
 const gname=a=>!known(a)?'unknown army':({air:'air wing',sea:'fleet',land:'army'})[amode(a)];
@@ -1277,7 +1286,7 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
  const mine2=S.armies.filter(a=>a.o===k);
  // merge idle land armies close together
  const idle=mine2.filter(a=>amode(a)==='land'&&!a.path.length&&!a.dr&&!a.brd);
- for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){const a=idle[i],b=idle[j];if(cnt(a)&&cnt(b)&&cnt(a)+cnt(b)<=16&&dist(a.x,a.y,b.x,b.y)<4){for(const t in b.u){moveHomes(b,a,t,b.u[t]);a.u[t]=(a.u[t]||0)+b.u[t]}b.u={}}}
+ for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){const a=idle[i],b=idle[j];if(cnt(a)&&cnt(b)&&cnt(a)+cnt(b)<=16&&dist(a.x,a.y,b.x,b.y)<4&&heliOnly(a)===heliOnly(b))absorb(a,b)}
  S.armies=S.armies.filter(a=>cnt(a)>0);
  const threat=mine.filter(i=>P[i].sg>0);
  let orders=0,aim=null;const cp=capOf(k),big=mine2.filter(a=>amode(a)==='land'&&!a.dr&&!a.path.length&&cnt(a)>=3);
@@ -1572,7 +1581,7 @@ const someU=n=>{const u={};if(n&&typeof n==='object')for(const k in n)if(keyIn(U
 const undoSplit=(a,g)=>{if(g&&g!==a)absorb(a,g)};
 const ACT={
  recruit(o,i,k,m){if(!isP(i)||!keyIn(m?MS:U,k))return NO();if(recruit(o,i,k,!!m)){toast((m?MS:U)[k].n+' added to queue');return OK}
-  return NO(!m&&room(o,i,k)<=0?MP[i].n+' already has '+MAXU+' × '+U[k].n+', the most for one city':'Not enough resources')},
+  return NO(!m&&room(o,i,k)<=0?MP[i].n+' already has '+MAXU+' × '+U[k].n+', the most for one city':S.prov[i].o===o&&S.prov[i].q.length>=6?'The queue in '+MP[i].n+' is full':'Not enough resources')},
  build(o,i,k){return isP(i)&&keyIn(BLD,k)&&build(o,i,k)?OK:NO('Not enough resources')},
  research(o,k){if(!keyIn(TECH,k)||!research(o,k))return NO();toast('Researching '+TECH[k].n);return OK},
  unresearch(o,k){const f=keyIn(TECH,k)&&unresearch(o,k);if(!f)return NO();toast('Research stopped. '+Math.round(f*100)+'% of its cost is back');return OK},

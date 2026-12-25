@@ -42,7 +42,7 @@ async function getGame() {
 export function playOn(G, S, owner, id) {
   const L = [], t = performance.now(); G.start(S, owner, id, (k, x) => L.push([k, x]));
   let n = 0; while (G.due() > 0 && !G.over() && performance.now() - t < BUDGET) { G.minute(); n++ }
-  const over = G.over(), s = G.state(); s.over = 0; return { S: s, alerts: L, over, n };
+  const over = G.over(), s = G.state(); s.over = 0; return { S: s, alerts: L, over, n, more: !over && G.due() > 0 };
 }
 const HEAD = { missile: 'Missile incoming', lost: 'City lost', siege: 'City under siege', attacked: 'Under attack', war: 'War declared', victory: 'Victory', defeat: 'War over' };
 export function wording(L) {
@@ -105,9 +105,10 @@ async function tick(player, v) {
   const now = (await db(`saves?player=eq.${player}&select=updated_at`))[0]; if (!now || now.updated_at !== sv.updated_at) return { skip: 4 };
   await db('away', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ player, gid: sv.gid, base: sv.updated_at, hours: r.S.h, data: await pack(r.S), done: !!r.over, at: new Date().toISOString() }) });
   const sent = r.alerts.length ? await push(player, wording(r.alerts), v) : 0;
-  return { minutes: r.n, alerts: r.alerts.length, sent };
+  return { minutes: r.n, alerts: r.alerts.length, sent, more: r.more };
 }
 
+const later = (p) => { p = p.then((r) => r.body?.cancel()).catch((e) => console.log('next', e.message)); globalThis.EdgeRuntime?.waitUntil?.(p) };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'content-type': 'application/json' } });
 export async function handle(q) {
   if (q.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -115,7 +116,11 @@ export async function handle(q) {
     const p = await priv();
     if (q.method === 'GET') return J({ key: p.vapid.pub });
     const b = await q.json();
-    if (q.headers.get('x-cron') === p.secret && /^[0-9a-f-]{36}$/.test(b.player || '')) { const r = await tick(b.player, p.vapid); console.log(JSON.stringify(r)); return J(r) }
+    if (q.headers.get('x-cron') === p.secret && /^[0-9a-f-]{36}$/.test(b.player || '')) { 
+      const r = await tick(b.player, p.vapid), hop = b.hop | 0; console.log(JSON.stringify(r));
+      // still behind: another call goes on from here, so that the war is up to date when the player comes back
+      if (r.more && r.minutes > 0 && hop < 20) later(fetch(URL0 + '/functions/v1/alerts', { method: 'POST', headers: { 'content-type': 'application/json', 'x-cron': p.secret }, body: JSON.stringify({ player: b.player, hop: hop + 1 }) }));
+      return J(r) }
     if (b.test) { // a signed-in player asking for a test message on their own devices
       const u = await fetch(URL0 + '/auth/v1/user', { headers: { apikey: KEY, authorization: q.headers.get('authorization') || '' } }), d = u.ok && await u.json();
       if (!d || !d.id) return J({ error: 'sign in' }, 401);
