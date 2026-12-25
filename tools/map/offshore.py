@@ -117,6 +117,130 @@ for w, a, b, p in sorted(new, key=lambda t: t[0]):
     good.append((a, b, p)); link(a, b, l)
     if dry(p) > 1: left.append((round(dry(p), 1), min(d['provs'], key=lambda z: math.dist(z[2:4], p[len(p) // 2]))[0]))
 print('junctions moved', len(moved), 'lanes redrawn', len(new) - dropped, 'dropped', dropped, 'still over land', sorted(left, reverse=True))
-d['lanes'] = [[a, b] + [round(float(v), 1) for q in p for v in q] for a, b, p in good]
+# harbors: every city that has one gets it on the water closest to the city, in a sea with lanes. The game's own pick can lie on the
+# wrong side (Havana's was south of Cuba)
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra
+r1 = lambda q: (round(float(q[0]), 1), round(float(q[1]), 1))
+lanes = [[r1(q) for q in p] for a, b, p in good]
+used = {lab[c(*q)] for p in lanes for q in (p[0], p[-1])} - {0}
+size = np.bincount(lab.ravel()); body = sea & np.isin(lab, [u for u in used if size[u] > 40])
+own = np.repeat(r[::2].astype(int) - 1, r[1::2]).reshape(H, W)
+coast = set(own[land & nd.binary_dilation(sea)].tolist())
+nh = math.ceil(H / 4); full = np.zeros((nh * 4, W), int); full[:H] = land
+big = full.reshape(nh, 4, W // 4, 4).sum((1, 3)) < 8
+for i in d['straits']: big[divmod(i, W // 4)] = True
+for i in d['shut']: big[divmod(i, W // 4)] = False
+port = {}
+for i, q in enumerate(d['provs']):
+    y, x = int(q[3] / 8), int(q[2] / 8)
+    if i not in coast or not big[max(0, y - 6):y + 7, max(0, x - 6):x + 7].any(): continue
+    Y, X = c(q[2], q[3]); t = 26; box = np.argwhere(body[max(0, Y - t):Y + t, max(0, X - t):X + t])
+    if not len(box): continue
+    # not right in a corner of the coast when there is open water almost as close
+    e = [(math.dist((u * CS + CS / 2, v * CS + CS / 2), (q[2], q[3])) + (1 if off[v, u] < 1.5 else 0), u, v) for v, u in box + (max(0, Y - t), max(0, X - t))]
+    _, u, v = min(e); port[i] = (u * CS + 1.0, v * CS + 1.0)
+print('harbors', len(port))
+
+class Net:
+    """the lanes, cut into pieces wherever two of them meet"""
+    def __init__(o, lanes):
+        o.id = {}; o.pos = []; o.E = {}; cell16 = {}; seg = []
+        for i, p in enumerate(lanes):
+            for k in range(1, len(p)):
+                (ax, ay), (bx, by) = p[k - 1], p[k]; n = len(seg); seg.append((i, k, ax, ay, bx, by))
+                for X in range(int(min(ax, bx) - .1) // 16, int(max(ax, bx) + .1) // 16 + 1):
+                    for Y in range(int(min(ay, by) - .1) // 16, int(max(ay, by) + .1) // 16 + 1): cell16.setdefault((X, Y), []).append(n)
+        cut = [[] for _ in lanes]
+        ends = {q for p in lanes for q in (p[0], p[-1])} | {r1(q) for q in port.values()}
+        for x, y in ends:
+            for n in cell16.get((int(x) // 16, int(y) // 16), ()):
+                i, k, ax, ay, bx, by = seg[n]; L2 = (bx - ax) ** 2 + (by - ay) ** 2 or 1; t = max(0, min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2))
+                if math.dist((x, y), (ax + (bx - ax) * t, ay + (by - ay) * t)) < .08: cut[i].append((k - 1 + t, (x, y)))
+        seen = set()
+        for S in cell16.values():
+            for a in range(len(S)):
+                for b in range(a + 1, len(S)):
+                    if (S[a], S[b]) in seen: continue
+                    seen.add((S[a], S[b])); i, k, ax, ay, bx, by = seg[S[a]]; j, l, cx, cy, dx, dy = seg[S[b]]
+                    if i == j: continue
+                    D = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx)
+                    if not D: continue
+                    u = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / D; v = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / D
+                    if 0 <= u <= 1 and 0 <= v <= 1: q = r1((ax + (bx - ax) * u, ay + (by - ay) * u)); cut[i].append((k - 1 + u, q)); cut[j].append((l - 1 + v, q))
+        for p, C in zip(lanes, cut):
+            cur = [p[0]]; k = 1
+            for t, q in sorted(C) + [(len(p), p[-1])]:
+                while k < len(p) and k < t: cur.append(p[k]); k += 1
+                if math.dist(q, cur[0]) > .15 or len(cur) > 2 and length(cur + [q]) > 1:
+                    if cur[-1] != q: cur.append(q)
+                    o.add(cur); cur = [q]
+    def node(o, q):
+        for x in (0, -.1, .1):
+            for y in (0, -.1, .1):
+                k = r1((q[0] + x, q[1] + y))
+                if k in o.id: return o.id[k]
+        o.id[r1(q)] = len(o.pos); o.pos.append(r1(q)); return len(o.pos) - 1
+    def add(o, p):
+        a, b = o.node(p[0]), o.node(p[-1])
+        if a == b: return
+        p = [o.pos[a]] + p[1:-1] + [o.pos[b]]
+        if a > b: a, b, p = b, a, p[::-1]
+        o.E.setdefault((a, b, round(length(p))), p)
+    def graph(o):
+        G = {}
+        for (a, b, _), p in o.E.items(): l = length(p); G.setdefault(a, []).append((b, l)); G.setdefault(b, []).append((a, l))
+        return G
+lanes = [p for p in lanes if length(p) > .1]
+net = Net(lanes)
+# a harbor off the lanes gets the shortest way by water to the closest one
+spur = 0
+raster = np.zeros((H, W), object)
+def paint(p):
+    for (ax, ay), (bx, by) in zip(p, p[1:]):
+        n = max(1, int(math.dist((ax, ay), (bx, by)) / .5))
+        for t in range(n + 1): raster[c(ax + (bx - ax) * t / n, ay + (by - ay) * t / n)] = (ax + (bx - ax) * t / n, ay + (by - ay) * t / n)
+for p in lanes: paint(p)
+def closest(A):
+    a = c(*A); g = {a: 0}; h = [(0, a)]; done = set()
+    while h:
+        v, q = heapq.heappop(h)
+        if q in done: continue
+        done.add(q)
+        if raster[q]: return raster[q]
+        for i, j, l in N8:
+            z = (q[0] + i, q[1] + j)
+            if 0 <= z[0] < H and 0 <= z[1] < W and wet[z] and v + l * (cost[q] + cost[z]) / 2 < g.get(z, 1e9): g[z] = v + l * (cost[q] + cost[z]) / 2; heapq.heappush(h, (g[z], z))
+for i, q in port.items():
+    if r1(q) in net.id: continue
+    z = closest(q)
+    if not z: print('no lane near', d['provs'][i][0]); continue
+    if math.dist(q, z) < .1: continue
+    p, _ = route(q, z, 25); p = [r1(t) for t in p]; lanes.append(p); paint(p); spur += 1
+# shortest way by water between harbors that are close to each other
+IDX = np.arange(W * H).reshape(H, W); I = []; J = []; V = []
+for a, b in ((0, 1), (1, 0), (1, 1), (1, -1)):
+    ya, xa = slice(0, H - a), slice(max(0, -b), W - max(0, b)); yb, xb = slice(a, H), slice(max(0, b), W + min(0, b))
+    k = wet[ya, xa] & wet[yb, xb]; I.append(IDX[ya, xa][k]); J.append(IDX[yb, xb][k]); V.append(np.full(k.sum(), CS * math.hypot(a, b)))
+grid = coo_matrix((np.concatenate(V), (np.concatenate(I), np.concatenate(J))), shape=(W * H, W * H)).tocsr()
+keys = list(port); at = np.array([c(*port[i])[0] * W + c(*port[i])[1] for i in keys]); pairs = []
+for n, i in enumerate(keys):
+    v = dijkstra(grid, directed=False, indices=at[n], limit=260)[at]
+    pairs += [(float(v[k]), i, keys[k]) for k in np.argsort(v)[:11] if keys[k] > i and v[k] < 260] + [(float(v[k]), i, keys[k]) for k in sorted(range(len(keys)), key=lambda k: math.dist(d['provs'][keys[k]][2:4], d['provs'][i][2:4]))[1:9] if keys[k] != i and v[k] < 260]
+pairs = sorted({(v, min(i, j), max(i, j)) for v, i, j in pairs}); cuts = 0
+for turn in range(4):
+    net = Net(lanes); G = net.graph(); add = 0
+    for v, i, j in pairs:
+        a, b = net.node(port[i]), net.node(port[j]); lim = v * 1.2 + 5
+        if a == b or along(a, b, lim) < lim: continue
+        p, _ = route(port[i], port[j], 60); p = [r1(t) for t in p]; l = length(p)
+        if dry(p) > 4 or along(a, b, l * 1.12 + 3) < l * 1.12 + 3: continue
+        lanes.append(p); add += 1; G.setdefault(a, []).append((b, l)); G.setdefault(b, []).append((a, l))
+    cuts += add; print('round', turn, 'shortcuts', add)
+    if not add: break
+net = Net(lanes)
+print('spurs', spur, 'shortcuts', cuts, 'lanes', len(net.E), 'junctions', len(net.pos))
+d['lanes'] = [[a, b] + [v for q in p for v in q] for (a, b, _), p in net.E.items()]
+d['ports'] = [[i, *r1(q)] for i, q in port.items()]
 s = s[:m.start(2)] + json.dumps(d, ensure_ascii=False, separators=(',', ':')) + s[m.end(2):]
 open('index.html', 'w', encoding='utf8', newline='').write(s)
