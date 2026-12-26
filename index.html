@@ -1585,7 +1585,7 @@ function canStore(){try{localStorage.setItem(LS+'-t','1');localStorage.removeIte
 function arm(b,t){if(b._arm)return true;const o=b.textContent;b._arm=1;b.textContent=t;setTimeout(()=>{b._arm=0;if(b.textContent===t)b.textContent=o},4000);return false}
 // One save per player. Signed in, that is the account save, and this device only keeps a copy of it.
 // You have to delete the save (or finish the war) before you can start another.
-let cloudOk=false,lastUp=0;
+let cloudOk=false,lastUp=0,sentUp=0,freshAt=0;// lastUp: the account save this war goes on from. sentUp: the last one this page sent, even if the answer never came. freshAt: when the war was opened or came back on screen
 const realH=(h,at)=>h+(at?Math.max(0,Date.now()-at)/3600000:0);
 function theSave(){let d=localSave();if(d&&me&&d.uid&&d.uid!==me.id)d=null;const L=d&&{d,nation:d.nat[d.pl].name,h:realH(d.h,d.sv)};
  if(!me||!cloudOk||!cloud)return L;if(cloud.over)return d&&d.gid===cloud.gid?null:L;
@@ -1598,19 +1598,27 @@ async function deleteSave(){const b=$('delb');if(!arm(b,'Delete this war for goo
  try{for(let i=0;i<50&&cloudBusy;i++)await new Promise(q=>setTimeout(q,100));if(me&&me.nickname){const{error}=await sb.from('saves').delete().eq('player',me.id);if(error)throw error;cloud=null}
   try{localStorage.removeItem(LS)}catch(e){}toast('Save deleted. Pick a nation to start over')}catch(e){toast('Could not delete your account save. Try again')}
  b.disabled=false;b._arm=0;b.textContent='Delete save';contBtns()}
-async function continueSave(){const v=theSave();if(!v)return;const b=$('cont');if(v.d){if(pushOn){b.disabled=true;const w=await awayWar(v.d);b.disabled=false;if(w){load(w.d);lastUp=w.at;return}}load(v.d);return}b.disabled=true;const{data,error}=await sb.from('saves').select('data').eq('player',me.id).maybeSingle();b.disabled=false;
+// the page still signs in for a moment after it opens. Wait for that, so the war goes on from the account save and not from an old copy
+let accReady=false;const signKept=()=>{try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){return false}};
+async function continueSave(){const b=$('cont');if(b.disabled)return;if(!accReady&&navigator.onLine!==false&&signKept()){b.disabled=true;b.textContent='Opening your war…';for(let i=0;i<60&&!accReady;i++)await new Promise(q=>setTimeout(q,100));b.disabled=false;contBtns();if(S&&S.started)return}
+ const v=theSave();if(!v)return;if(v.d){if(pushOn){b.disabled=true;const w=await awayWar(v.d);b.disabled=false;if(w){load(w.d);lastUp=w.at;return}}load(v.d);return}b.disabled=true;const{data,error}=await sb.from('saves').select('data').eq('player',me.id).maybeSingle();b.disabled=false;
  if(error||!data||!data.data||!data.data.prov){toast('Could not load your account save. Try again');return}const w=await awayWar(data.data);load(w?w.d:data.data);if(w)lastUp=w.at}
 async function cloudSave(force){if(POST||S&&S.hu||!me||!me.nickname||!S||!S.started||quiet||cloudBusy||(!force&&Date.now()-lastCloud<55000))return;cloudBusy=true;lastCloud=Date.now();const G=S;
  try{const at=new Date(),row={player:me.id,gid:G.gid,nation:G.nat[G.pl].name,hours:G.h,over:!!G.over,data:G,updated_at:at.toISOString()};
   const q=await sb.from('saves').select('updated_at').eq('player',me.id).maybeSingle();if(q.error)throw q.error;
-  if(q.data&&Date.parse(q.data.updated_at)>lastUp+1){cloudBusy=false;if(S===G&&S.started){try{localStorage.removeItem(LS)}catch(e){}sel=null;view=null;setTap(null);openMenu();toast('This war was continued on another device. Tap Continue to pick it up here')}return}
+  const up=q.data?Date.parse(q.data.updated_at):0;if(up>lastUp+1&&up!==sentUp){await otherSave(G);cloudBusy=false;return}sentUp=at.getTime();
   const{error}=await sb.from('saves').upsert(row);if(error)throw error;lastUp=at.getTime();cloudSave.bad=0}catch(e){if(!cloudSave.bad){cloudSave.bad=1;toast('Could not save to your account. Still saving on this device.')}}
  cloudBusy=false}
+// The account save is newer than this war: it was played on another device. Just opened or just back on screen: go on from that save, right here.
+// Otherwise two screens are playing at once and only one can go on. A different war in the account is the player's choice, so that one goes to the menu too
+async function otherSave(G){const{data,error}=await sb.from('saves').select('gid,over,updated_at,data').eq('player',me.id).maybeSingle();if(error)throw error;if(S!==G||!S.started||!data)return;
+ const d=data.data;if(data.gid===G.gid&&!data.over&&d&&d.prov&&Date.now()-freshAt<120000){const v={...V};load(d);lastUp=Date.parse(data.updated_at);requestAnimationFrame(()=>{Object.assign(V,v);clampV()});toast('Picked up where you left off on your other device');return}
+ if(data.gid===G.gid)try{localStorage.removeItem(LS)}catch(e){}sel=null;view=null;setTap(null);openMenu();toast(data.gid===G.gid?'This war was continued on another device. Tap Continue to pick it up here':'Your account has a different war. Tap Continue to open it')}
 async function refreshCloud(){if(!me||!me.nickname)return false;const{data,error}=await sb.from('saves').select('gid,nation,hours,over,updated_at').eq('player',me.id).maybeSingle();cloudOk=!error;if(!error)cloud=data||null;contBtns();return cloudOk}
 async function sendResult(win){if(ownerWar()||!me||!me.nickname)return;try{await sb.from('results').insert({player:me.id,gid:S.gid,nation:S.nat[S.pl].name,difficulty:S.diff,days:Math.floor(S.h/24)+1,provinces:S.prov.filter(p=>p.o===S.pl).length,won:!!win})}catch(e){}}
 async function initOnline(){contBtns();if(!SUPA.url||!SUPA.key)return;
  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
-  sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){return}
+  sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){accReady=true;return}
  contBtns();sb.auth.onAuthStateChange((ev,ses)=>setTimeout(()=>onUser(ses&&ses.user),0))}
 // Signs out this device only. The server may already have ended the session (signed out elsewhere), and then the library keeps it: clear it here
 async function signOff(why){await Promise.race([pushOff(),new Promise(q=>setTimeout(q,3000))]);
@@ -1620,9 +1628,9 @@ async function signOff(why){await Promise.race([pushOff(),new Promise(q=>setTime
 const SOUT='You are signed out on this device. Sign in again to go on';
 // a saved sign-in that the server no longer knows
 async function liveCheck(){const u=me;try{const{error}=await sb.auth.getUser();if(error&&me===u&&(error.status===401||error.status===403||error.name==='AuthSessionMissingError'))await signOff(SOUT)}catch(e){}}
-async function onUser(u){if(!u){if(WN.id)netQuit();N.home=null;N.lob=null;N.start=0;netShow(false);me=null;admMeta=null;cloud=null;cloudOk=false;pushOn=false;contBtns();return}if(me&&me.id===u.id)return;cloud=null;cloudOk=false;me={id:u.id,nickname:'',owner:false};
- const{data,error}=await sb.from('players').select('nickname').eq('id',u.id).maybeSingle();if(error){me=null;contBtns();toast('Could not reach your account. Try again later.');return}
- me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;if(me.owner)await admFetch();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');refreshCloud();pushCheck()}else acctView('nick');liveCheck()}
+async function onUser(u){if(!u){accReady=true;if(WN.id)netQuit();N.home=null;N.lob=null;N.start=0;netShow(false);me=null;admMeta=null;cloud=null;cloudOk=false;pushOn=false;contBtns();return}if(me&&me.id===u.id)return;cloud=null;cloudOk=false;me={id:u.id,nickname:'',owner:false};
+ const{data,error}=await sb.from('players').select('nickname').eq('id',u.id).maybeSingle();if(error){me=null;accReady=true;contBtns();toast('Could not reach your account. Try again later.');return}
+ me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;if(me.owner)await admFetch();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');await Promise.all([refreshCloud(),pushCheck()])}else acctView('nick');accReady=true;liveCheck()}
 function acctView(v){const X='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0;flex:1;font-size:24px">',Y='</h3><button class="xb" data-c="x" aria-label="Close">×</button></div>';let h;
  if(v==='nick')h=X+'Pick a nickname'+Y+'<form id="acf"><input id="acn" placeholder="2 to 16 letters, numbers or _" aria-label="Nickname" maxlength="16" autocomplete="nickname" required><div id="acerr"></div><button class="btn" style="width:100%;height:46px">Save nickname</button></form>';
  else if(v==='me')h=X+esc(me.nickname)+Y+'<p>Your war saves to your account about once a minute, so you can carry on from another device.</p>'+(me.owner?'<p>You own this game. During a war, tap <b>Admin</b> on the right side of the map.</p>':'')+'<button class="btn alt" data-c="out" style="width:100%">Sign out</button>';
@@ -2868,7 +2876,7 @@ function load(d){S=d;if(!S.eco){S.eco=1;S.prov.forEach((p,i)=>p.res=siteOf(i))}S
  // wars from before the world ran this fast: missiles already up fly on at the new speed
  {const was=S.sp||(S.x2?2:1);if(was!==SPEED){for(const m of S.ms)if(m.dur>.25)m.dur=Math.max(.25,m.dur*was/SPEED);S.sp=SPEED}}
  quickMs();
- NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;delete S.spd;lastUp=cloud?Date.parse(cloud.updated_at):0;startClock();setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
+ NCOL=null;dirty=true;sel=null;view=null;setTap(null);startHud();S.over=0;delete S.spd;lastUp=Math.max(cloud&&cloud.gid===S.gid?Date.parse(cloud.updated_at):0,(S.sv||0)+1000);freshAt=Date.now();startClock();setCaps();updVis();requestAnimationFrame(()=>{const cp=capOf(S.pl);cp>=0?centerOn(MP[cp].x,MP[cp].y,2.4):fit()});ui(true)}
 function loop(t){last=t;
  if(S&&S.started&&!S.over&&!hold){if(S.vw)netClock();else runClock()}
  if(S&&(t<busyTill||fx.length||t-lastDraw>(orbiting?32:66))){lastDraw=t;draw()}if(t-lastUi>400){if(S&&S.started&&!S.over&&!quiet&&!S.vw&&AD().tp)settle();ui();lastUi=t}requestAnimationFrame(loop)}
@@ -2876,7 +2884,7 @@ async function boot(hd){
  try{initMap(JSON.parse($('mapd').textContent))}catch(e){$('load').textContent='The map could not be read. Download the game file again.';return}
  wireUI();TEX=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='map/world.webp'+MAPV});$('load').remove();initOnline();
  if(hd&&hd.S&&hd.S.prov&&hd.S.started)load(hd.S);else openMenu();
- window.claude?.hot?.snapshot?.(()=>({S}));const bye=()=>{if(S&&S.started){save();cloudSave(true)}};addEventListener('pagehide',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();bye()}else backAgain()});requestAnimationFrame(loop)}
+ window.claude?.hot?.snapshot?.(()=>({S}));const bye=()=>{if(S&&S.started){save();cloudSave(true)}};addEventListener('pagehide',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();bye()}else{freshAt=Date.now();backAgain()}});requestAnimationFrame(loop)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
