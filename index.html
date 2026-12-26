@@ -896,10 +896,8 @@ function paradrop(a,x,y){const n=S.nat[a.o],k=a.u.abn,tp=provAt(x,y);
  g.dr={x,y};if(canTake(a.o,tp))g.tk=tp;invade(a.o,S.prov[tp].o);return{g}}
 function basePos(a){if(a.bc){const c=S.armies.find(b=>b.id===a.bc);if(c)return[c.x,c.y]}const p=MP[a.bp];return p?[p.x,p.y]:[a.x,a.y]}
 function validBase(a){if(cargo(a))return pad(a.o,a.bp);if(a.bc){const c=S.armies.find(b=>b.id===a.bc&&b.o===a.o&&b.u.carr);return!!c}const p=S.prov[a.bp];return p&&p.o===a.o&&(p.b.air||0)>0}
-// changing bases is one way and without weapons, so it goes three times as far as a mission
-const hopR=a=>(heliOnly(a)?HELIR:opRange(a))*3;
-// how far a carrier may be to go aboard: as far as they can fly, their own range (the owner's wish), not the three hops of a rebase
-const deckR=a=>heliOnly(a)?HELIR:opRange(a);
+// changing bases, a carrier included, goes as far as they can fly: their own range (the owner's wish)
+const hopR=a=>heliOnly(a)?HELIR:opRange(a);
 // Planes come first on a carrier. planeRoom: seats they can have on f. Land units on their way to it don't count, and those aboard
 // get off when it lies in a port of its own. seatPlanes does that for group a, and returns why not when there is no room.
 const homePort=f=>f.cg&&!f.path.length?MP.findIndex((p,i)=>p.port&&S.prov[i].o===f.o&&atPort(f,i)):-1,
@@ -925,11 +923,12 @@ function deckTick(a){const c=deckOf(a),D=c&&dist(a.x,a.y,c.x,c.y);
  if(!e||dist(e[0],e[1],c.x,c.y)>3){const L=routeFor(a,c.x,c.y,20000);if(L&&L.length){a.path=L;a.hm=1}else if(a.em){a.rf=REARM;delete a.hm}}else{a.path[a.path.length-1]=[c.x,c.y];a.hm=1}
  return true}
 // the nearest carrier in range that can take group a of planes or helicopters, with room if there is one
-function planeShip(a){const[x,y]=basePos(a),L=S.armies.filter(f=>f.o===a.o&&f.u.carr&&f.id!==a.bc&&Math.min(dist(x,y,f.x,f.y),dist(a.x,a.y,f.x,f.y))<=deckR(a)).sort((p,q)=>dist(a.x,a.y,p.x,p.y)-dist(a.x,a.y,q.x,q.y));return L.find(f=>planeRoom(f,a)>=cnt(a))||L[0]}
-function boardPlanes(a,f){if(!f)return'No carrier in range';if(dist(...basePos(a),f.x,f.y)>deckR(a)&&dist(a.x,a.y,f.x,f.y)>deckR(a))return'Carrier out of range. They can fly '+miles(deckR(a));const L=heliOnly(a)&&dist(a.x,a.y,f.x,f.y)>1?routeFor(a,f.x,f.y,20000):[];if(!L)return'No route to that carrier: a peace treaty blocks the way';const e=seatPlanes(f,a);if(e)return e;if(heliOnly(a)){for(const k of['dk','ho','go','rf','rt'])delete a[k];a.path=L;a.hm=1}delete a.pat;delete a.bk;delete a.tg;delete a.left;if(ADo(a.o).tp)settle();updVis();return''}
+function planeShip(a){const[x,y]=basePos(a),L=S.armies.filter(f=>f.o===a.o&&f.u.carr&&f.id!==a.bc&&Math.min(dist(x,y,f.x,f.y),dist(a.x,a.y,f.x,f.y))<=hopR(a)).sort((p,q)=>dist(a.x,a.y,p.x,p.y)-dist(a.x,a.y,q.x,q.y));return L.find(f=>planeRoom(f,a)>=cnt(a))||L[0]}
+function boardPlanes(a,f){if(!f)return'No carrier in range';if(dist(...basePos(a),f.x,f.y)>hopR(a)&&dist(a.x,a.y,f.x,f.y)>hopR(a))return'Carrier out of range. They can fly '+miles(hopR(a));const L=heliOnly(a)&&dist(a.x,a.y,f.x,f.y)>1?routeFor(a,f.x,f.y,20000):[];if(!L)return'No route to that carrier: a peace treaty blocks the way';const e=seatPlanes(f,a);if(e)return e;if(heliOnly(a)){for(const k of['dk','ho','go','rf','rt'])delete a[k];a.path=L;a.hm=1}delete a.pat;delete a.bk;delete a.tg;delete a.left;if(ADo(a.o).tp)settle();updVis();return''}
 function rebase(a,o){// find nearest friendly air base
  if(cargo(a)){const i=nearestOwn(o,a.x,a.y);if(i<0)return false;a.bp=i;a.bc=0;if(a.st!=='out')a.st='back';return true}
- const[x,y]=[a.x,a.y],r=hopR(a);let best=null,bd=1e9;
+ // planes that lost their base may stretch it to three times their range, they would be lost otherwise
+ const[x,y]=[a.x,a.y],r=hopR(a)*3;let best=null,bd=1e9;
  S.prov.forEach((p,i)=>{if(p.o===o&&p.b.air){const d=dist(MP[i].x,MP[i].y,x,y);if(d<bd&&d<=r){bd=d;best={bp:i}}}});
  S.armies.forEach(c=>{if(c.o===o&&c.u.carr&&planeRoom(c,a)>=cnt(a)){const d=dist(c.x,c.y,x,y);if(d<bd&&d<=r){bd=d;best={bc:c.id}}}});
  if(!best)return false;if(best.bc)return!seatPlanes(byId(best.bc),a);a.bp=best.bp;a.bc=0;a.st='back';return true}
@@ -1149,10 +1148,10 @@ function backOut(a){const k=a.bk,air=amode(a)==='air';delete a.em;delete a.rf;de
 const HELIR=75;
 function heliHome(a){const P=S.prov,c=deckOf(a),D=c?dist(a.x,a.y,c.x,c.y):1e9;if(D<=HELIR)return c;if(a.hs!=null&&P[a.hs].o===a.o&&dist(a.x,a.y,MP[a.hs].x,MP[a.hs].y)<=HELIR)return MP[a.hs];const i=nearestOwn(a.o,a.x,a.y);return i<0||D<dist(a.x,a.y,MP[i].x,MP[i].y)?c:MP[i]}
 // Helicopters follow the planes' rule: a move, a patrol or an attack has to be within HELIR of their base, the carrier or city they rearm at.
-// Flying to another own city is changing bases and goes three times as far, unless strict (attacks and patrols). Returns what is wrong, or ''
+// Flying to another own city is changing bases and goes just as far, unless strict (attacks and patrols). Returns what is wrong, or ''
 const heliBase=a=>{const h=heliHome(a);return h?[h.x,h.y]:[a.x,a.y]};
 function heliFar(a,x,y,strict){const d=dist(...heliBase(a),x,y);if(d<=HELIR)return'';const i=strict?-1:provAt(x,y);
- return i>=0&&S.prov[i].o===a.o&&dist(x,y,MP[i].x,MP[i].y)<=6?d<=hopR(a)?'':'That city is out of range ('+miles(hopR(a))+')':'Out of range ('+miles(HELIR)+')'}
+ return i>=0&&S.prov[i].o===a.o&&dist(x,y,MP[i].x,MP[i].y)<=6?'That city is out of range ('+miles(HELIR)+')':'Out of range ('+miles(HELIR)+')'}
 // those left out of range, because their city fell or their carrier sailed off, end the patrol and fly to the closest city or carrier
 function heliBack(a){const p=a.pat;if(p?!orbits(a):a.path.length||a.tg||a.go||inFight(a))return;if(!heliFar(a,p?p.x:a.x,p?p.y:a.y,1))return;
  if(p)endPatrol(a,'out of range of the closest base');const[x,y]=heliBase(a),L=routeFor(a,x,y,20000);delete a.ho;if(L&&L.length)a.path=L}
@@ -1774,7 +1773,7 @@ const ACT={
  // a cargo plane: ground troops n in its city go aboard, or everybody gets off
  load(o,id,n){const f=ownG(o,id);if(!f||!haul(f))return NO(GONE);if(padOf(f)<0)return NO(cargo(f)?'Land the C-17 in a city first':'Sail to one of your ports first');if(f.fy)return NO('This '+ride(f)+' is on its way to pick up other troops');const e=loadUp(f,someU(n));if(e)return NO(e);toast(cargo(f)?'Aboard. Now tap Fly to and pick any city in the world':ABOARD);return OK},
  unload(o,id){const f=ownG(o,id);if(!f||!cargo(f)||!f.cg)return NO(GONE);if(f.st!=='base')return NO('Land the C-17 in a city first');callOff(f);goAshore(f,f.bp,[...f.cg]);return OK},
- rebase(o,id,p){const a=ownG(o,id);if(!a||amode(a)!=='air')return NO(GONE);if(cargo(a))return isP(p)&&order(a,MP[p].x,MP[p].y)?OK:NO();if(!isP(p)||S.prov[p].o!==o||!S.prov[p].b.air)return NO('Tap one of your air bases or carriers');if(dist(...basePos(a),MP[p].x,MP[p].y)>hopR(a))return NO('Air base out of range');a.bp=p;a.bc=0;a.st='back';delete a.bk;toast('Rebasing to '+MP[p].n);return OK},
+ rebase(o,id,p){const a=ownG(o,id);if(!a||amode(a)!=='air')return NO(GONE);if(cargo(a))return isP(p)&&order(a,MP[p].x,MP[p].y)?OK:NO();if(!isP(p)||S.prov[p].o!==o||!S.prov[p].b.air)return NO('Tap one of your air bases or carriers');if(dist(...basePos(a),MP[p].x,MP[p].y)>hopR(a))return NO('Air base out of range. They can fly '+miles(hopR(a)));a.bp=p;a.bc=0;a.st='back';delete a.bk;toast('Rebasing to '+MP[p].n);return OK},
  // a group boards carrier f, or the closest one: planes fly to a carrier, a C-17 picks ground troops up
  board(o,id,f){const a=ownG(o,id);if(!a)return NO(GONE);if(cargo(a))return NO('A C-17 is too big for a carrier');if(!foot(a)&&amode(a)!=='sea'){const c=f?ownG(o,f):planeShip(a);if(f&&!(c&&c.u.carr))return NO('No carrier in range');const e=boardPlanes(a,c);if(e)return NO(e);toast('Your '+(heliOnly(a)?'helicopters':'planes')+' fly to the carrier near '+MP[cityAt(c.x,c.y)].n);return OK}
   if(!foot(a))return NO();const c=f?ownG(o,f):null;if(c&&c.u.carr)return NO('Only planes and helicopters go on aircraft carriers. Land units cross the sea in a C-17 or a Transport Ship');if(f&&!(c&&fits(c,a)))return NO('That one is gone');const P=liftPlan(a,null,null,c);if(P.er)return NO(P.er);if(c){delete c.pat;delete c.tg;delete c.go}callOff(a);startFerry(a,P);if(AD().tp)settle();return OK},
@@ -2093,7 +2092,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  if(sel&&sel.t==='p'){const q=MP[sel.i],[x,y]=sc(q.x,q.y);c.strokeStyle='#ffd54a';c.lineWidth=2.5;c.beginPath();c.arc(x,y,15+2*Math.sin(now/250),0,7);c.stroke()}
  const sa=sel&&sel.t==='a'?S.armies.find(a=>a.id===sel.id):null;
  const hl=sa&&sa.o===S.pl&&heliOnly(sa);if(sa&&!(tapMode&&tapMode.map)&&(hl||amode(sa)==='air'&&sa.st==='base'&&!cargo(sa))){const[bx,by]=hl?heliBase(sa):basePos(sa),[x,y]=sc(bx,by);c.strokeStyle='rgba(120,200,255,.7)';c.setLineDash([6,6]);c.lineWidth=1.5;c.beginPath();c.arc(x,y,(hl?HELIR:opRange(sa))*V.z,0,7);c.stroke();c.setLineDash([])}
- if(tapMode&&(tapMode.t==='msl'||tapMode.t==='drop'||tapMode.rg)){if(tapMode.t==='msl'&&tapMode.a){const q=S.armies.find(q=>q.id===tapMode.a);if(q){tapMode.x=q.x;tapMode.y=q.y}}const[x,y]=sc(tapMode.x,tapMode.y);c.strokeStyle=tapMode.map?'rgba(127,224,138,.9)':'rgba(229,73,58,.85)';c.setLineDash([8,6]);c.lineWidth=2;c.beginPath();c.arc(x,y,Math.min(6000,(tapMode.rg||rgOf(tapMode.k))*V.z),0,7);c.stroke();const a=tapMode.map&&byId(tapMode.a);if(a&&dist(a.x,a.y,tapMode.x,tapMode.y)>1){c.beginPath();c.arc(...sc(a.x,a.y),tapMode.rg*V.z,0,7);c.stroke()}c.setLineDash([])}
+ if(tapMode&&(tapMode.t==='msl'||tapMode.t==='drop'||tapMode.rg)){if(tapMode.t==='msl'&&tapMode.a){const q=S.armies.find(q=>q.id===tapMode.a);if(q){tapMode.x=q.x;tapMode.y=q.y}}const[x,y]=sc(tapMode.x,tapMode.y);c.strokeStyle=tapMode.map?'rgba(127,224,138,.9)':'rgba(229,73,58,.85)';c.setLineDash([8,6]);c.lineWidth=2;c.beginPath();c.arc(x,y,Math.min(6000,(tapMode.rg||rgOf(tapMode.k))*V.z),0,7);c.stroke();const a=tapMode.map&&tapMode.t==='board'&&byId(tapMode.a);if(a&&dist(a.x,a.y,tapMode.x,tapMode.y)>1){c.beginPath();c.arc(...sc(a.x,a.y),tapMode.rg*V.z,0,7);c.stroke()}c.setLineDash([])}
  // bridges that stand, and from close by the river crossings that still need one
  if(V.z>=1.6)for(const[k,f]of FORD){const on=seeBr(k);if(!on&&(V.z<3||!f.m||!routesOn))continue;const[x,y]=sc(f.x,f.y);if(x<-20||y<-20||x>cv.clientWidth+20||y>cv.clientHeight+20)continue;c.save();c.translate(x,y);c.rotate(f.a);
   if(on){const l=Math.min(15,5+V.z*2),w=Math.min(6,2+V.z*.7);c.fillStyle='#0b1318';c.fillRect(-l-1.5,-w-1.5,l*2+3,w*2+3);c.fillStyle='#c9b48a';c.fillRect(-l,-w,l*2,w*2);c.strokeStyle='#5b4a2c';c.lineWidth=1;for(let q=-l+3;q<l;q+=4){c.beginPath();c.moveTo(q,-w);c.lineTo(q,w);c.stroke()}c.strokeStyle=col(S.br[k][0]);c.lineWidth=2;for(const e of[-w,w]){c.beginPath();c.moveTo(-l,e);c.lineTo(l,e);c.stroke()}}
@@ -2151,7 +2150,9 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   if(pend.tm&&pend.tm.t==='msl')mslLine({x0:pend.tm.x,y0:pend.tm.y,x1:e?e.x:pend.x,y1:e?e.y:pend.y},0,sc);
   if(pend.R){c.beginPath();c.arc(x,y,Math.min(6000,pend.R*V.z),0,7);c.globalAlpha=.16;c.fillStyle=hot;c.fill();c.globalAlpha=1;c.lineWidth=2;c.strokeStyle=hot;c.stroke()}
   const r=(tk?tk.w*.72:13)+5+pu;for(const[lw,st]of[[6,'rgba(0,0,0,.65)'],[3,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);if(!tk){c.moveTo(x-4,y);c.lineTo(x+4,y);c.moveTo(x,y-4);c.lineTo(x,y+4)}c.stroke()}c.lineCap='butt'}
- if(tapMode&&tapMode.t==='board'&&!pend){const a=byId(tapMode.a),pu=2*Math.sin(now/200),n=a?cnt(a):0;wake(300);if(a)for(const k of tokens){const L=(STK.get(k.id)||[byId(k.id)]).filter(b=>b&&b.o===S.pl&&fits(b,a)&&b.id!==a.bc&&b.id!==a.brd&&(!tapMode.map||deckIn(a,b)));if(!L.length)continue;
+ // the air bases they can move to
+ if(tapMode&&tapMode.t==='rebase'&&tapMode.L&&!pend){const pu=2*Math.sin(now/200);wake(300);for(const i of tapMode.L){const[x,y]=sc(MP[i].x,MP[i].y);for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.4,'#7fe08a']]){c.strokeStyle=st;c.lineWidth=lw;c.beginPath();c.arc(x,y,13+pu,0,7);c.stroke()}}}
+ if(tapMode&&(tapMode.t==='board'||tapMode.t==='rebase')&&!pend){const a=byId(tapMode.a),pu=2*Math.sin(now/200),n=a?cnt(a):0;wake(300);if(a)for(const k of tokens){const L=(STK.get(k.id)||[byId(k.id)]).filter(b=>b&&b.o===S.pl&&fits(b,a)&&b.id!==a.bc&&b.id!==a.brd&&(!tapMode.map||deckIn(a,b)));if(!L.length)continue;
   const free=Math.max(0,...L.map(b=>seatsFor(b,a))),ok=free>=n;if(!ok&&!tapMode.map)continue;const x=k.x+k.w/2,y=k.y+k.h/2,R=Math.max(12,k.w*.72)+5+pu;for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.4,ok?'#7fe08a':'#ff8a7a']]){c.strokeStyle=st;c.lineWidth=lw;c.beginPath();c.arc(x,y,R,0,7);c.stroke()}
   if(tapMode.map){const t=ok?free+' free':free?'Only '+free+' free':'Full';c.font='700 12px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';const w2=c.measureText(t).width+12;c.fillStyle='rgba(6,12,16,.9)';rr(x-w2/2,y+R+5-pu,w2,18,6);c.fill();c.fillStyle=ok?'#7fe08a':'#ff8a7a';c.fillText(t,x,y+R+14.5-pu)}}}
  if(tapMode&&tapMode.t==='atk'){const a=S.armies.find(q=>q.id===tapMode.a),pu=2*Math.sin(now/200);wake(300);if(a)for(const k of tokens){const b=S.armies.find(q=>q.id===k.id);if(!b||b.o===S.pl||!attackable(S.pl,b.o)||!canHit(a,b))continue;const x=k.x+k.w/2,y=k.y+k.h/2,r=k.w*.72+5+pu;for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.5,'#ff5a48']]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);for(let n=0;n<4;n++){const u=Math.cos(n*Math.PI/2),v=Math.sin(n*Math.PI/2);c.moveTo(x+u*(r-5),y+v*(r-5));c.lineTo(x+u*(r+6),y+v*(r+6))}c.stroke()}}}
@@ -2217,7 +2218,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  else if(t&&t.t==='drop'){if(p<0)return no('Pick a city on land');x=MP[p].x;y=MP[p].y;txt='Paradrop on '+nm+'?'}
  else if(t&&t.t==='land'){if(p<0||!MP[p].port)return no('Pick a city on the coast');if(blocked(S.pl,S.prov[p].o))return no(peaceT(S.prov[p].o));const w=sail(cur,p);if(!w)return no('The '+ride(cur)+' cannot reach that port');txt='Land your troops at '+nm+(w.length&&!AD().tp?' · arrives in '+about(lenOf(cur.x,cur.y,w)/spd(cur)):'')+'?';[x,y]=MP[p].port;path=w}
  else if(t&&t.t==='board'){const f=carrierAt(sx,sy,wx,wy,cur);if(!f)return no('Tap your '+shipKind(cur)[1]);const q=boardInfo(cur,f);if(q.er)return no(q.er);x=f.x;y=f.y;if(m!=='air')path=[];txt='Board the '+ride(f)+' '+shipAt(f)+q.t+'?'}
- else if(t&&t.t==='rebase')txt=carrierAt(sx,sy,wx,wy)?'Board this aircraft carrier?':'Rebase '+(nm?'to '+nm:'here')+'?';
+ else if(t&&t.t==='rebase'){const f=carrierAt(sx,sy,wx,wy);if(f){const q=boardInfo(cur,f);if(q.er)return no(q.er);x=f.x;y=f.y;txt='Board this aircraft carrier?'}else{if(p<0||S.prov[p].o!==S.pl||!S.prov[p].b.air)return no('Tap one of your air bases or carriers');if(dist(t.x,t.y,MP[p].x,MP[p].y)>t.rg)return no(nm+' is out of range. They can fly '+miles(t.rg));x=MP[p].x;y=MP[p].y;txt='Rebase to '+nm+'?'}}
  else if(t&&t.t==='pat'){if(m==='air'||heliOnly(u)){txt=(cur.pat?'Move the patrol to this area':'Patrol this area')+near+'?';R=PR(u)}else{if(m==='land'&&p<0&&!heliOnly(u))return no('Pick a spot on land');if(ls){x=ls.x;y=ls.y}else if(p>=0&&MP[p].port)[x,y]=MP[p].port;else if(m==='sea'&&p>=0&&nearSea(nidx(x,y))<0)return no('Ships need water');txt='Patrol to '+(m==='sea'&&!(p>=0&&MP[p].port)?'the closest spot on a sea route':ls?spotName(ls):nm||'here')+'?'}}
  else if(t&&t.t==='atk'){if(p<0||S.prov[p].o===S.pl)return no('Tap an enemy');if(m!=='land')return no('Only ground troops can take a city. Tap an enemy unit');if(!attackable(S.pl,S.prov[p].o))return no(peaceT(S.prov[p].o));x=MP[p].x;y=MP[p].y;txt='Attack '+nm+'?'}
  else{if(cur.dr)return no('Airborne troops are in the air');if(m==='air'){const[bx,by]=basePos(cur);if(dist(bx,by,x,y)>opRange(u))return no('Out of range ('+miles(opRange(u))+')');txt='Fly a 6-hour mission here?';R=PR(u)}
@@ -2356,15 +2357,17 @@ function pickSheet(a0){const ld=pick.ld,G=pkPool(a0),a={o:a0.o,u:poolU(G),dm:{}}
 const seatsFor=(f,a)=>!foot(a)?planeRoom(f,a):freeSeats(f),shipAt=f=>{if(cargo(f))return(f.st==='base'?'at ':'in the air near ')+MP[f.st==='base'?f.bp:cityAt(f.x,f.y)].n;const own=MP.findIndex((p,i)=>p.port&&S.prov[i].o===f.o&&atPort(f,i)),i=own>=0?own:cityAt(f.x,f.y);return(MP[i].port&&atPort(f,i)?'in port at ':'near ')+MP[i].n};
 const otherShips=a=>S.armies.filter(f=>f.o===a.o&&fits(f,a)&&f.id!==a.bc&&f.id!==a.brd);
 function boardInfo(a,f){const n=cnt(a),d=dist(a.x,a.y,f.x,f.y);
- if(!foot(a)){const far=Math.min(dist(...basePos(a),f.x,f.y),d)>deckR(a);return{er:far?'Too far: they can fly '+miles(deckR(a)):seatsFor(f,a)>=n?'':n>seats(f)?'Too many: this group has '+n:'Only '+Math.max(0,seatsFor(f,a))+' seats free, and this group has '+n,t:(AD().tp?' · aboard right away':' · aboard in '+about(d/spd(a)))+(aboard(f)&&seats(f)-based(f)-aboard(f)<n?'. Troops on it get off':'')}}
+ if(!foot(a)){const far=Math.min(dist(...basePos(a),f.x,f.y),d)>hopR(a);return{er:far?'Too far: they can fly '+miles(hopR(a)):seatsFor(f,a)>=n?'':n>seats(f)?'Too many: this group has '+n:'Only '+Math.max(0,seatsFor(f,a))+' seats free, and this group has '+n,t:(AD().tp?' · aboard right away':' · aboard in '+about(d/spd(a)))+(aboard(f)&&seats(f)-based(f)-aboard(f)<n?'. Troops on it get off':'')}}
  const P=liftPlan(a,null,null,f);return P.er?P:{t:' · boards at '+MP[P.from].n+(AD().tp?'':P.h<.02?' right away':' in '+about(P.h))}}
 let shipN=8,shipL=null;
 // planes and helicopters pick their carrier on the map: the panel closes, the map shows how far they can fly and every carrier in there, with its free seats
-const deckIn=(a,f)=>Math.min(dist(...basePos(a),f.x,f.y),dist(a.x,a.y,f.x,f.y))<=deckR(a);
-function pickDeck(a){const L=otherShips(a).filter(f=>deckIn(a,f)),n=cnt(a);if(!L.length){toast('No carrier within '+miles(deckR(a))+'. Bring one closer');return}if(!L.some(f=>seatsFor(f,a)>=n)){toast('No carrier in range has '+n+' free seats. Split the group or make room');return}
- view=null;const[bx,by]=basePos(a);setTap({t:'board',map:1,a:a.id,x:bx,y:by,rg:deckR(a),txt:'Tap a carrier inside the circle'});
+const deckIn=(a,f)=>Math.min(dist(...basePos(a),f.x,f.y),dist(a.x,a.y,f.x,f.y))<=hopR(a);
+const baseIn=a=>{const[bx,by]=basePos(a);return S.prov.map((p,i)=>i).filter(i=>S.prov[i].o===a.o&&S.prov[i].b.air&&(a.bc||a.bp!==i)&&dist(bx,by,MP[i].x,MP[i].y)<=hopR(a))};
+function pickDeck(a){const L=otherShips(a).filter(f=>deckIn(a,f)),n=cnt(a);if(!L.length){toast('No carrier within '+miles(hopR(a))+'. Bring one closer');return}if(!L.some(f=>seatsFor(f,a)>=n)){toast('No carrier in range has '+n+' free seats. Split the group or make room');return}
+ const[bx,by]=basePos(a);pickOn(a,{t:'board',map:1,a:a.id,x:bx,y:by,rg:hopR(a),txt:'Tap a carrier inside the circle'})}
+function pickOn(a,t){view=null;setTap(t);const bx=t.x,by=t.y;
  // the whole circle in view
- const R=deckR(a),x0=Math.min(bx,a.x)-R,x1=Math.max(bx,a.x)+R,y0=Math.min(by,a.y)-R,y1=Math.max(by,a.y)+R;
+ const R=hopR(a),x0=Math.min(bx,a.x)-R,x1=Math.max(bx,a.x)+R,y0=Math.min(by,a.y)-R,y1=Math.max(by,a.y)+R;
  centerOn((x0+x1)/2,(y0+y1)/2,Math.max(minZ(),Math.min(4,(cv.clientWidth-20)/Math.max(1,x1-x0),(cv.clientHeight*.62)/Math.max(1,y1-y0))))}
 // what a group can go aboard here: its picture and its name
 const shipKind=a=>!foot(a)?['carr','carrier']:['c17','transport'];
@@ -2525,7 +2528,7 @@ function wireUI(){
   else if(a==='fire2'){const src=launchers(me,v).find(s=>(w&&s.a===+w)||(x!==''&&s.p===+x));if(src){view=null;setTap({t:'msl',k:v,a:w?+w:0,p:x!==''?+x:null,x:src.x,y:src.y,txt:'Tap an enemy unit or a place for the '+MS[v].n});const X=(src.x-V.x)*V.z,Y=(src.y-V.y)*V.z;if(X<0||Y<0||X>cv.clientWidth||Y>cv.clientHeight)centerOn(src.x,src.y,V.z)}}
   else if(cur){
    if(a==='fire'){view=null;setTap({t:'msl',k:v,a:cur.id,p:null,x:cur.x,y:cur.y,txt:'Tap an enemy unit or a place for the '+MS[v].n})}
-   else if(a==='rebase'){view=null;setTap({t:'rebase',a:cur.id,x:basePos(cur)[0],y:basePos(cur)[1],rg:hopR(cur),txt:'Tap an air base or carrier in range'})}
+   else if(a==='rebase'){const L=baseIn(cur);if(!L.length&&!otherShips(cur).some(f=>deckIn(cur,f)))toast('No other air base or carrier within '+miles(hopR(cur)));else{const[bx,by]=basePos(cur);pickOn(cur,{t:'rebase',map:1,a:cur.id,x:bx,y:by,rg:hopR(cur),L,txt:'Tap an air base or carrier inside the circle'})}}
    else if(a==='retreat')act('retreat',[cur.id],shut);
    else if(a==='take')act('take',[cur.id],shut);
    else if(a==='board'&&!foot(cur))pickDeck(cur);
