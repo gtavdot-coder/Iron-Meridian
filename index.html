@@ -100,7 +100,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 .card .row1 b{font-size:14px;line-height:1.15}
 .ib{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;background:#2d4458;color:#fff;flex:none;border:2px solid #0008}
 .ib svg.i{width:22px;height:22px}
-.ua{display:block;height:100%;aspect-ratio:4/3;background:url(units.webp?v=8) 0 0/800% 1100% no-repeat;margin:auto;filter:drop-shadow(0 2px 2px #0007)}.ib:has(.ua),.badge:has(.ua){width:56px!important;height:42px!important;overflow:visible;background:none!important;border-color:transparent;box-shadow:none}
+.ua{display:block;height:100%;aspect-ratio:4/3;background:url(units.webp?v=9) 0 0/800% 1300% no-repeat;margin:auto;filter:drop-shadow(0 2px 2px #0007)}.ib:has(.ua),.badge:has(.ua){width:56px!important;height:42px!important;overflow:visible;background:none!important;border-color:transparent;box-shadow:none}
 .ib.bn:has(.ua){width:100%!important;height:104px!important;background-image:linear-gradient(#ffffff22,#0006)}.ib.bn:not(:has(.ua)){width:34px}
 .card small{color:var(--mut);font-size:12px;line-height:1.3}
 .card.lock{opacity:.5}
@@ -1872,9 +1872,9 @@ const cv=$('cv'),c=cv.getContext('2d');let TEX=null,NCOL=null;
 const P2={};const ip=n=>P2[n]||(P2[n]=new Path2D(IC[n]));
 const ico=(n,st='')=>`<svg class="i" viewBox="0 0 24 24" ${st?`style="${st}"`:''}><path d="${IC[n]}"/></svg>`;
 // unit pictures: one sheet, 8 across, 256x192 each. A ^ marks the view from above, used in flight. Made by tools/unit-art.
-const ARO={};'minf natg spec abn mech recon mbt afv td arty mlrs maa sam tds mml tart mar radr oinf otnk ahel ashel asf sf nsf stf uav awacs bmb stb gun npa c17 f22 f35 ohel ojet corv frig dest cru carr onav asub bsub m_cm m_bm m_chem m_nbm m_icbm tshp abe f16 ac13 ahel^ ashel^ uav^ asf^ sf^ nsf^ awacs^ bmb^ stf^ stb^ gun^ npa^ ohel^ ojet^ c17^ f22^ f35^ f16^ ac13^ corv^ frig^ dest^ cru^ carr^ onav^ asub^ bsub^ tshp^ abe^'.split(' ').forEach((k,i)=>ARO[k]=i);let ART=null;
-if(typeof Image!=='undefined'){const im=new Image();im.onload=()=>{ART=im;wake()};im.src='units.webp?v=8'}
-const art=(k,alt)=>!k?'':ART&&ARO[k]!=null?`<i class="ua" style="background-position:${ARO[k]%8/7*100}% ${(ARO[k]>>3)/10*100}%"></i>`:ico(alt||(k.startsWith('m_')?'missile':U[k].ic));
+const ARO={};'minf natg spec abn mech recon mbt afv td arty mlrs maa sam tds mml tart mar radr oinf otnk ahel ashel asf sf nsf stf uav awacs bmb stb gun npa c17 f22 f35 ohel ojet corv frig dest cru carr onav asub bsub m_cm m_bm m_chem m_nbm m_icbm tshp abe f16 ac13 ahel^ ashel^ uav^ asf^ sf^ nsf^ awacs^ bmb^ stf^ stb^ gun^ npa^ ohel^ ojet^ c17^ f22^ f35^ f16^ ac13^ corv^ frig^ dest^ cru^ carr^ onav^ asub^ bsub^ tshp^ abe^ mech^ recon^ mbt^ afv^ td^ arty^ mlrs^ maa^ sam^ tds^ mml^ tart^ radr^ otnk^'.split(' ').forEach((k,i)=>ARO[k]=i);let ART=null;
+if(typeof Image!=='undefined'){const im=new Image();im.onload=()=>{ART=im;wake()};im.src='units.webp?v=9'}
+const art=(k,alt)=>!k?'':ART&&ARO[k]!=null?`<i class="ua" style="background-position:${ARO[k]%8/7*100}% ${(ARO[k]>>3)/12*100}%"></i>`:ico(alt||(k.startsWith('m_')?'missile':U[k].ic));
 // pictures are shrunk once per size and kept, which is much faster than shrinking them on every frame
 const SPR=new Map();
 function sprite(k,x,y,w,rot,flip){const W2=Math.ceil(w*Math.min(2,devicePixelRatio||1)/32)*32,key=k+W2;let q=SPR.get(key);
@@ -2022,14 +2022,16 @@ const PILL=new Map(),pillOf=k=>PILL.get(k)||PILL.set(k,(q=>{const m=Math.min(1,1
 const face=a=>a.dr?'c17':lead(a);
 // which way a ship points: along the route it sails, or the way it moves when its route is not known (somebody else's). Once it stops
 // it stays that way, and one that has not moved yet lies along its sea lane
-const HEADS=new Map();
+const HEADS=new Map(),sails=a=>amode(a)==='sea';
+// a tank or truck turns along its road while it drives; standing still it shows its usual picture, and so do foot soldiers
+const drives=a=>amode(a)==='land'&&(a.path.length>0||dist(a.x,a.y,a.px,a.py)>.01);
 function shipDir(a){let h=HEADS.get(a.id);if(h&&h.x===a.x&&h.y===a.y&&h.p===a.path[0])return h.d;let d=null;
  const n=a.path.find(q=>dist(a.x,a.y,q[0],q[1])>.05);
  if(n)d=Math.atan2(n[1]-a.y,n[0]-a.x);else if(dist(a.x,a.y,a.px,a.py)>.01)d=Math.atan2(a.y-a.py,a.x-a.px);else if(h&&dist(a.x,a.y,h.x,h.y)>.01)d=Math.atan2(a.y-h.y,a.x-h.x);else if(h)d=h.d;
  else{const l=laneSpot(a.x,a.y),e=l&&SL[l.i];d=0;if(e){let k=1;while(k<e.p.length-1&&e.at[k]<=l.q.s)k++;d=Math.atan2(e.p[k][1]-e.p[k-1][1],e.p[k][0]-e.p[k-1][0])}}
  if(HEADS.size>3000)HEADS.clear();HEADS.set(a.id,{x:a.x,y:a.y,p:a.path[0],d});return d}
 function badge(x,y,a,on,s,hd){if(!known(a)){c.font=`700 ${Math.round(s*.95)}px Oswald,sans-serif`;c.lineJoin='round';c.lineWidth=7;c.strokeStyle='rgba(5,9,12,.6)';c.strokeText('?',x,y+s*.05);c.lineWidth=5;c.strokeStyle=on?'#ffd54a':col(a.o);c.strokeText('?',x,y+s*.05);c.lineJoin='miter';c.fillStyle='#fff';c.fillText('?',x,y+s*.05);return}const col0=col(a.o),k0=face(a),fs=Math.max(9,Math.min(13,Math.round(s*.23)));
- if(ART)hd!=null?outlined(k0+'^',x,y,s*1.6,hd,0,on?'#ffd54a':col0,on):ARO[k0+'^']!=null&&amode(a)==='sea'?outlined(k0+'^',x,y,s*(abe(a)?2.3:k0==='carr'?2:1.7),shipDir(a),0,on?'#ffd54a':col0,on):outlined(k0,x,y,(s*1.2+8)*(amode(a)==='land'?1.17:abe(a)?1.35:1),0,a.path.length&&a.path[0][0]<a.x-.5,on?'#ffd54a':col0,on);
+ if(ART)hd!=null?outlined(k0+'^',x,y,s*1.6,hd,0,on?'#ffd54a':col0,on):ARO[k0+'^']!=null&&!a.dr&&(sails(a)||drives(a))?outlined(k0+'^',x,y,s*(sails(a)?abe(a)?2.3:k0==='carr'?2:1.7:1.35),shipDir(a),0,on?'#ffd54a':col0,on):outlined(k0,x,y,(s*1.2+8)*(amode(a)==='land'?1.17:abe(a)?1.35:1),0,a.path.length&&a.path[0][0]<a.x-.5,on?'#ffd54a':col0,on);
  else{
  c.fillStyle='rgba(0,0,0,.45)';rr(x-s/2+2,y-s/2+2,s,s,5);c.fill();
  const g=c.createLinearGradient(0,y-s/2,0,y+s/2);g.addColorStop(0,col0);g.addColorStop(1,'rgba(0,0,0,.35)');

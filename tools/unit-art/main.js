@@ -4,7 +4,7 @@ const env=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;
 const VIEW={air:[.75,1.5,1],ground:[1,.62,1.25],sea:[1.3,.78,.98]};
 const AIR=new Set('uav asf sf nsf awacs bmb stf stb npa ojet c17 f22 f35 f16 ac13'.split(' ')),SEA=new Set('corv frig dest cru carr asub bsub onav tshp abe'.split(' '));
 window.keys=Object.keys(U);
-window.TOP='ahel ashel uav asf sf nsf awacs bmb stf stb gun npa ohel ojet c17 f22 f35 f16 ac13 corv frig dest cru carr onav asub bsub tshp abe'.split(' ');
+window.TOP='ahel ashel uav asf sf nsf awacs bmb stf stb gun npa ohel ojet c17 f22 f35 f16 ac13 corv frig dest cru carr onav asub bsub tshp abe mech recon mbt afv td arty mlrs maa sam tds mml tart radr otnk'.split(' ');
 window.shot=(k,top)=>{const s=new T.Scene();s.environment=env;s.environmentIntensity=.55;const u=U[k]();const g=new T.Group();g.add(u);if(AIR.has(k)&&!top)g.rotation.x=.12;// ships from above are drawn wider than they are, or they would be thin lines on the map
  if(SEA.has(k)&&top)g.scale.z=/^(carr|abe)$/.test(k)?1.25:1.6;if(k.startsWith('m_'))g.rotation.z=.5;s.add(g);g.updateMatrixWorld(true);
  u.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
