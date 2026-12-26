@@ -94,6 +94,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 .chips b{font-weight:700}
 .meter{height:6px;background:#0a1218;border-radius:3px;overflow:hidden;margin:5px 0}
 .meter i{display:block;height:100%;background:var(--acc)}
+.gj{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}.gj button{padding:7px 11px;border-radius:14px;border:1px solid var(--line,#2c4354);background:none;color:inherit;font:600 12.5px Inter,sans-serif}.gh{scroll-margin-top:8px}.sc>.gj,.sc>.gh{column-span:all}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
 .card{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;text-align:left}
 .card .row1{display:flex;gap:8px;align-items:center}
@@ -396,7 +397,7 @@ const BLD={
 const BK=Object.keys(BLD);
 // research tree
 const TECH={};
-UK.forEach(k=>{const u=U[k];if(u.tech)TECH['u_'+k]={n:u.n,cat:{inf:'Land',veh:'Land',arty:'Land',aa:'Land',heli:'Helicopters',jet:'Air',ship:'Naval',sub:'Naval'}[u.c],tier:u.tech,req:u.req?'u_'+u.req:null,d:'Unlocks '+u.n+(u.rough?'. Fast and strong in forest, mountains and towns':'')+(u.aas?'. Hits harder right after helicopters land it':'')+(u.hcap?'. Carries '+u.hcap+' land units':'')+(u.med?'. Heals ground troops close to it':'')+(u.cap?'. Flies '+u.cap+' land units anywhere in the world':'')}});
+UK.forEach(k=>{const u=U[k];if(u.tech)TECH['u_'+k]={n:u.n,cat:{inf:'Land',veh:'Land',arty:'Land',aa:'Land',heli:'Helicopters',jet:'Air',ship:'Naval',sub:'Naval'}[u.c],tier:u.tech,req:u.req?'u_'+u.req:null,d:'Unlocks '+u.n+(u.rough?'. Fast and strong in forest, mountains and towns':'')+(u.aas?'. Hits harder right after helicopters land it':'')+(u.hcap?'. Carries '+u.hcap+' land units':'')+(u.med?'. Heals ground troops close to it':'')+(u.cap?'. Flies '+u.cap+' land units up to 750 miles':'')}});
 MK.forEach(k=>{const m=MS[k];TECH['m_'+k]={n:m.n,cat:'Missiles',tier:m.tech,req:m.req.startsWith('m_')?m.req:'u_'+m.req,d:'Unlocks '+m.n+(m.nuke?' (nuclear)':'')}});
 Object.assign(TECH,{
  g_eco1:{n:'Industrial Planning I',cat:'Doctrine',tier:1,d:'+20% resource output'},g_eco2:{n:'Industrial Planning II',cat:'Doctrine',tier:3,req:'g_eco1',d:'+20% resource output'},
@@ -1691,7 +1692,7 @@ function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Clo
   if(!own)h+='<p class="tip">Take the city first to add units.</p>';else{
    h+=`<div class="tabs">${[1,5,20].map(q=>`<button data-a="ad:n:${q}" class="${admN===q?'on':''}">×${q}</button>`).join('')}</div><div class="tabs">${['Land','Helicopters','Air','Naval'].map(q=>`<button data-a="ad:cat:${q}" class="${admCat===q?'on':''}">${q}</button>`).join('')}</div>`;
    const no=admCat==='Naval'&&!P.port?'Ships need a coastal city.':admCat==='Air'&&!T.b.air?'Aircraft need an Air Base here. Max buildings adds one.':'';
-   h+=no?`<p class="tip">${no}</p>`:'<div class="cards">'+UK.filter(k=>catOf(U[k])===admCat&&!U[k].one).map(k=>`<button class="card" data-a="ad:unit:${k}" style="color:inherit"><span class="row1">${ub(k,S.pl)}<b>${U[k].n}</b></span></button>`).join('')+'</div>'}}
+   h+=no?`<p class="tip">${no}</p>`:'<div class="cards">'+UK.filter(k=>catOf(U[k])===admCat&&!U[k].one).sort(byRank).map(k=>`<button class="card" data-a="ad:unit:${k}" style="color:inherit"><span class="row1">${ub(k,S.pl)}<b>${U[k].n}</b></span></button>`).join('')+'</div>'}}
  else if(admTab==='nat'){
   h+='<div class="acts" style="margin:0 0 6px">'+B('Peace with everyone','calm','')+'</div><div class="lst">'+S.nat.map((q,k)=>[q,k]).filter(([q,k])=>q.major&&k!==S.pl&&q.alive).map(([q,k])=>{const w=rel(S.pl,k)==='war';return`<div class="li"><span class="badge" style="background:${q.col};width:34px;height:34px">${ico('flag')}</span><div class="g"><b>${q.name}</b><small class="${w?'dn':'up'}">${w?'At war with you':'Peace'}</small></div>${B(w?'Make peace':'Start war','rel:'+k)}${B('Remove army','wipe:'+k,'red')}</div>`}).join('')+'</div>'}
  else{
@@ -2364,6 +2365,15 @@ function doTap(sx,sy,wx,wy){
 // ---------- UI ----------
 let pick=null;const picked=()=>{let s=0;for(const k in pick.n)s+=pick.n[k];return s};
 let othOpen=false,helpOn=false,prevSel=0,view=null,ptab='ov',pcat='Land',rcat='Land',lastSheetTouch=0;
+// The order of units in every list, by kind and from basic to advanced within each. A new unit has to be put in here; one that is
+// missing ends up under Other
+const GRP={Land:[['Infantry','natg minf linf mech stry abn aasl mar'],['Scouts and special forces','recon mrec spec'],['Tanks and armor','afv td mbt'],['Artillery','tart arty mlrs mml'],['Air defense and radar','maa sam radr tds'],['Officers','oinf otnk']],
+ Helicopters:[['Attack helicopters','ahel gun ashel'],['Transport and rescue','huey wolf joly ospr'],['Officers','ohel']],
+ Air:[['Fighters','asf sf f16 nsf stf f22 f35'],['Bombers and gunships','bmb ac13 stb'],['Drones, radar and sea patrol','uav awacs npa'],['Transport','c17'],['Officers','ojet']],
+ Naval:[['Warships','corv frig dest cru'],['Submarines','asub bsub'],['Carriers and transport','tshp carr abe'],['Officers','onav']],
+ Missiles:[['Conventional and chemical','cm bm chem'],['Nuclear','nbm icbm']]};
+const RANK={};for(const c in GRP)for(const g of GRP[c])g[1]=g[1].split(' ').map(k=>(RANK[k]=Object.keys(RANK).length,k));
+const byRank=(a,b)=>(RANK[a]??999)-(RANK[b]??999),grouped=(cat,ks)=>[...GRP[cat].map(([n,L])=>[n,L.filter(k=>ks.includes(k))]),['Other',ks.filter(k=>RANK[k]==null)]].filter(g=>g[1].length);
 const catOf=u=>u.c==='jet'?'Air':(u.c==='ship'||u.c==='sub')?'Naval':u.c==='heli'?'Helicopters':'Land';
 const costH=(c,n)=>Object.keys(c).map(k=>`<span style="white-space:nowrap;${n&&n[k]<c[k]?'color:var(--red)':''}">${ico(k,`color:${RCOL[k]};width:1em;height:1em`)} ${c[k]}</span>`).join(' ');
 const ub=(k,o,big)=>`<span class="ib${big?' bn':''}" style="background-color:${col(o)}">${art(k)}</span>`;
@@ -2399,15 +2409,16 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
  }else{
   if(p.q.length)h+=queueH(i);
   h+=`<div class="tabs">${['Land','Helicopters','Air','Naval','Missiles'].map(cc=>`<button data-a="pc:${cc}" class="${pcat===cc?'on':''}">${cc}</button>`).join('')}</div>`;
-  const list=pcat==='Missiles'?MK.map(k=>[k,1]):UK.filter(k=>catOf(U[k])===pcat&&!U[k].one&&(!U[k].adm||elite(me))).map(k=>[k,0]);
+  const isM=pcat==='Missiles'?1:0,groups=grouped(pcat,isM?MK:UK.filter(k=>catOf(U[k])===pcat&&!U[k].one&&(!U[k].adm||elite(me))));
+  if(groups.length>2)h+='<div class="gj">'+groups.map((g,j)=>`<button data-a="gj:${j}">${g[0]}</button>`).join('')+'</div>';
   const cntU=cityUnits(me)[i]||{};
   if(pcat==='Naval'&&elite(me)){const u=U.abe,ok=!S.abe&&q.port&&p.b.naval>0;
    h+=`<div class="card" style="margin-bottom:8px">${ub('abe',me,1)}<div class="row1"><b>${u.n}</b></div>${stTable(u)}<small>Cannot be sunk · speed ${mph(u.sp*SPEED)} · range ${miles(hitR(u))} · holds ${u.car} planes and helicopters and ${u.lcap} land units · a base at sea · one per war</small>${S.abe?`<small>${noAbe()}</small>`:ok?`<button class="btn" data-a="abe:${i}">Deploy here</button>`:'<small>Needs a coastal city with a Naval Base</small>'}</div>`}
-  h+='<div class="cards">'+list.map(([k,isM])=>{const u=(isM?MS:U)[k],ok=recruitOK(me,i,k,isM),cst=ucost(me,k,isM),tk=(isM?'m_':'u_')+k;
+  h+=groups.map(([name,ks],j)=>`<h4 class="gh" id="gh${j}">${name.toUpperCase()}</h4><div class="cards">`+ks.map(k=>{const u=(isM?MS:U)[k],ok=recruitOK(me,i,k,isM),cst=ucost(me,k,isM),tk=(isM?'m_':'u_')+k;
    const why=!isM&&u.off&&hasOff(me,k)?'You already have one. A new one can be trained if it falls':u.tech&&!n.tech[tk]?'Research '+u.n+' first':(!isM&&(u.c==='ship'||u.c==='sub')&&!q.coast)?'Needs a coastal city':'Needs '+BLD[u.b[0]].n+' '+u.b[1];
    const icn=ub((isM?'m_':'')+k,me,1);
    const info=isM?`<small>Range ${u.rg>9000?'global':miles(u.rg)} · blast ${miles(u.r)}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${mph(u.sp*SPEED)}${Object.keys(u.d).length?' · range '+miles(hitR(u))+(u.c==='aa'?', '+miles(hitTo(u,'j'))+' against aircraft':''):''}${u.adm?' · flies anywhere in the world':u.op||u.c==='heli'?' · flies '+miles(u.op||HELIR):''}${u.cap?' · carries '+u.cap+' land units up to '+miles(C17R)+' · only planes can shoot it down':''}${u.lcap?' · carries '+u.lcap+' land units · no weapons':''}${u.hcap?' · carries '+u.hcap+' land units':''}${u.med?' · heals ground troops within '+miles(MEDR):''}${!Object.keys(u.d).length&&u.c==='heli'?' · no weapons':''}${u.rough?' · full speed and '+Math.round((ROUGH-1)*100)+'% stronger in forest, mountains and towns':''}${u.aas?' · '+Math.round((AASB-1)*100)+'% stronger for '+AASH+' hours after a helicopter landing':''}${u.para?' · paradrop '+miles(DROP):''}${u.st?' · stealth':''}${u.ml?' · fires missiles':''}${u.off?' · makes its kind in the group 15% stronger':''}${RDR[k]?' · radar '+miles(RDR[k][0]):''}</small>`;
-   return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>From this city: <b style="color:var(--ink)">${cntU[k]||0} of ${MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small>${isM?'':`<small>Upkeep ${RES.filter(r=>keepOf(me,k,r)*SPEED>=.05).map(r=>`<span style="white-space:nowrap">${ico(r,`color:${RCOL[r]};width:1em;height:1em`)} ${(keepOf(me,k,r)*SPEED).toFixed(1)}</span>`).join(' ')} an hour</small>`}<button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6&&(isM||(cntU[k]||0)<MAXU)?'':'disabled'}>${!isM&&(cntU[k]||0)>=MAXU?'Limit reached':'Mobilize'}</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>';
+   return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>From this city: <b style="color:var(--ink)">${cntU[k]||0} of ${MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small>${isM?'':`<small>Upkeep ${ADo(me).free?'is free':RES.filter(r=>keepOf(me,k,r)*SPEED>=.05).map(r=>`<span style="white-space:nowrap">${ico(r,`color:${RCOL[r]};width:1em;height:1em`)} ${(keepOf(me,k,r)*SPEED).toFixed(1)}</span>`).join(' ')+' an hour'}</small>`}<button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6&&(isM||(cntU[k]||0)<MAXU)?'':'disabled'}>${!isM&&(cntU[k]||0)>=MAXU?'Limit reached':'Mobilize'}</button>`:`<small>${why}</small>`}</div>`}).join('')+'</div>').join('');
  }
  return[head,h]}
 function queueH(i){const p=S.prov[i];return'<h4>PRODUCTION QUEUE</h4><div class="lst">'+p.q.map((x,j)=>{const u=(x.m?MS:U)[x.k];return`<div class="li"><span class="ib" style="background:${col(p.o)};width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:#fff">${art((x.m?'m_':'')+x.k)}</span><div class="g">${u.n}<small>${j?'Waiting':x.hold?'Paused: enemy troops in the city':tl(x.l)+' left'}</small>${j?'':`<div class="meter"><i style="width:${100-100*Math.max(0,x.l)/x.t}%"></i></div>`}</div></div>`}).join('')+'</div>'}
@@ -2490,7 +2501,7 @@ function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a)
 function resSheet(){const n=S.nat[S.pl],day=dayNow();
  let h=`<div class="lst">${[0,1].map(j=>{const r=n.rs[j];return r?`<div class="li"><span class="badge" style="background:var(--pan3)">${r.k.startsWith('m_')?art(r.k):r.k.startsWith('u_')?art(r.k.slice(2)):TECH[r.k].up?art(TECH[r.k].up):ico('flask')}</span><div class="g">${TECH[r.k].n}<small>${tl(r.l)} left</small><div class="meter"><i style="width:${100-100*r.l/r.t}%"></i></div></div><button class="btn alt" data-a="unrs:${r.k}">Cancel</button></div>`:`<div class="li"><span class="badge" style="background:var(--pan2);color:var(--mut)">${ico('flask')}</span><div class="g">Research slot free<small>Pick a project below</small></div></div>`}).join('')}</div>`;
  h+=`<div class="tabs" style="margin-top:10px">${['Land','Helicopters','Air','Naval','Missiles','Upgrades','Doctrine'].map(cc=>`<button data-a="rc:${cc}" class="${rcat===cc?'on':''}">${cc}</button>`).join('')}</div><div class="tiers">`;
- for(let t=1;t<=4;t++){const ks=TK.filter(k=>TECH[k].cat===rcat&&(!admT_(k)||elite(S.pl))&&TECH[k].tier===t&&!(TECH[k].up&&TECH[k].req&&!n.tech[TECH[k].req]));if(!ks.length)continue;
+ for(let t=1;t<=4;t++){const ks=TK.filter(k=>TECH[k].cat===rcat&&(!admT_(k)||elite(S.pl))&&TECH[k].tier===t&&!(TECH[k].up&&TECH[k].req&&!n.tech[TECH[k].req])).sort((a,b)=>byRank(TECH[a].up||a.slice(2),TECH[b].up||b.slice(2)));if(!ks.length)continue;
   h+=`<div class="tier"><header>Tier ${['','I','II','III','IV'][t]}<small>${day>=TDAY[t]?'available':'unlocks day '+TDAY[t]}</small></header>`+ks.map(k=>{const T=TECH[k],done=n.tech[k],on=n.rs.some(r=>r.k===k),lock=(T.req&&!n.tech[T.req])||day<TDAY[t];
    const uk=k.slice(2),icn=k.startsWith('u_')?art(uk):k.startsWith('g_bmb')?art('bmb'):k.startsWith('m_')?art(k):T.up?art(T.up):ico('flask');
    return`<div class="card ${done?'done':on?'act':lock?'lock':''}"><span class="ib bn" style="background-color:${done?'#2f6b45':col(S.pl)}">${icn}</span><div class="row1"><b>${T.n}</b></div>${k.startsWith('u_')?stTable(U[uk]):''}<small>${T.d}${T.req&&!n.tech[T.req]?' · needs '+TECH[T.req].n:''}</small>${done?'<small class="up">Researched</small>':on?'<small>In progress</small>':`<small>${costH(T.c,n)} · ${tl(T.t)}</small><button class="btn" data-a="rs:${k}" ${!lock&&n.rs.length<2&&afford(n,T.c)?'':'disabled'}>Research</button>`}</div>`}).join('')+'</div>'}
@@ -2590,7 +2601,7 @@ function wireUI(){
   else if(a==='qm')helpOn=!helpOn;
   else if(a==='x'){if(tapMode&&tapMode.t==='board')setTap(null);sel=null;view=null}
   else if(a==='close'){view=null}
-  else if(a==='pt')ptab=v;else if(a==='pc')pcat=v;else if(a==='rc')rcat=v;
+  else if(a==='pt')ptab=v;else if(a==='gj'){const e=$('gh'+v);if(e)e.scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'});return}else if(a==='pc')pcat=v;else if(a==='rc')rcat=v;
   else if(a==='r')act('recruit',[sel.i,v,w==='1'?1:0]);
   else if(a==='b')act('build',[sel.i,v]);
   else if(a==='sa'){const y=S.armies.find(q=>q.id===+v);if(y){sel={t:'a',id:y.id};view='sel';centerOn(y.x,y.y,Math.max(V.z,2.5))}}
