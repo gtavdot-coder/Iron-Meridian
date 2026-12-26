@@ -898,6 +898,8 @@ function basePos(a){if(a.bc){const c=S.armies.find(b=>b.id===a.bc);if(c)return[c
 function validBase(a){if(cargo(a))return pad(a.o,a.bp);if(a.bc){const c=S.armies.find(b=>b.id===a.bc&&b.o===a.o&&b.u.carr);return!!c}const p=S.prov[a.bp];return p&&p.o===a.o&&(p.b.air||0)>0}
 // changing bases is one way and without weapons, so it goes three times as far as a mission
 const hopR=a=>(heliOnly(a)?HELIR:opRange(a))*3;
+// how far a carrier may be to go aboard: as far as they can fly, their own range (the owner's wish), not the three hops of a rebase
+const deckR=a=>heliOnly(a)?HELIR:opRange(a);
 // Planes come first on a carrier. planeRoom: seats they can have on f. Land units on their way to it don't count, and those aboard
 // get off when it lies in a port of its own. seatPlanes does that for group a, and returns why not when there is no room.
 const homePort=f=>f.cg&&!f.path.length?MP.findIndex((p,i)=>p.port&&S.prov[i].o===f.o&&atPort(f,i)):-1,
@@ -923,8 +925,8 @@ function deckTick(a){const c=deckOf(a),D=c&&dist(a.x,a.y,c.x,c.y);
  if(!e||dist(e[0],e[1],c.x,c.y)>3){const L=routeFor(a,c.x,c.y,20000);if(L&&L.length){a.path=L;a.hm=1}else if(a.em){a.rf=REARM;delete a.hm}}else{a.path[a.path.length-1]=[c.x,c.y];a.hm=1}
  return true}
 // the nearest carrier in range that can take group a of planes or helicopters, with room if there is one
-function planeShip(a){const[x,y]=basePos(a),L=S.armies.filter(f=>f.o===a.o&&f.u.carr&&f.id!==a.bc&&Math.min(dist(x,y,f.x,f.y),dist(a.x,a.y,f.x,f.y))<=hopR(a)).sort((p,q)=>dist(a.x,a.y,p.x,p.y)-dist(a.x,a.y,q.x,q.y));return L.find(f=>planeRoom(f,a)>=cnt(a))||L[0]}
-function boardPlanes(a,f){if(!f)return'No carrier in range';if(dist(...basePos(a),f.x,f.y)>hopR(a)&&dist(a.x,a.y,f.x,f.y)>hopR(a))return'Carrier out of range';const L=heliOnly(a)&&dist(a.x,a.y,f.x,f.y)>1?routeFor(a,f.x,f.y,20000):[];if(!L)return'No route to that carrier: a peace treaty blocks the way';const e=seatPlanes(f,a);if(e)return e;if(heliOnly(a)){for(const k of['dk','ho','go','rf','rt'])delete a[k];a.path=L;a.hm=1}delete a.pat;delete a.bk;delete a.tg;delete a.left;if(ADo(a.o).tp)settle();updVis();return''}
+function planeShip(a){const[x,y]=basePos(a),L=S.armies.filter(f=>f.o===a.o&&f.u.carr&&f.id!==a.bc&&Math.min(dist(x,y,f.x,f.y),dist(a.x,a.y,f.x,f.y))<=deckR(a)).sort((p,q)=>dist(a.x,a.y,p.x,p.y)-dist(a.x,a.y,q.x,q.y));return L.find(f=>planeRoom(f,a)>=cnt(a))||L[0]}
+function boardPlanes(a,f){if(!f)return'No carrier in range';if(dist(...basePos(a),f.x,f.y)>deckR(a)&&dist(a.x,a.y,f.x,f.y)>deckR(a))return'Carrier out of range. They can fly '+miles(deckR(a));const L=heliOnly(a)&&dist(a.x,a.y,f.x,f.y)>1?routeFor(a,f.x,f.y,20000):[];if(!L)return'No route to that carrier: a peace treaty blocks the way';const e=seatPlanes(f,a);if(e)return e;if(heliOnly(a)){for(const k of['dk','ho','go','rf','rt'])delete a[k];a.path=L;a.hm=1}delete a.pat;delete a.bk;delete a.tg;delete a.left;if(ADo(a.o).tp)settle();updVis();return''}
 function rebase(a,o){// find nearest friendly air base
  if(cargo(a)){const i=nearestOwn(o,a.x,a.y);if(i<0)return false;a.bp=i;a.bc=0;if(a.st!=='out')a.st='back';return true}
  const[x,y]=[a.x,a.y],r=hopR(a);let best=null,bd=1e9;
@@ -1989,7 +1991,9 @@ const ZMAX=18; // closest zoom
 const iconW=()=>onPhone()?Math.max(16,Math.min(34,13.5+V.z*2.2)):Math.max(16,Math.min(36,13+V.z*2.5));
 // the owner's color, dark enough for white numbers on it
 const PILL=new Map(),pillOf=k=>PILL.get(k)||PILL.set(k,(q=>{const m=Math.min(1,105/(q[0]*.3+q[1]*.59+q[2]*.11));return`rgb(${q.map(v=>Math.round(v*m))})`})(rgbOf(k))).get(k);
-function badge(x,y,a,on,s,hd){if(!known(a)){c.font=`700 ${Math.round(s*.95)}px Oswald,sans-serif`;c.lineJoin='round';c.lineWidth=7;c.strokeStyle='rgba(5,9,12,.6)';c.strokeText('?',x,y+s*.05);c.lineWidth=5;c.strokeStyle=on?'#ffd54a':col(a.o);c.strokeText('?',x,y+s*.05);c.lineJoin='miter';c.fillStyle='#fff';c.fillText('?',x,y+s*.05);return}const col0=col(a.o),k0=lead(a),fs=Math.max(9,Math.min(13,Math.round(s*.23)));
+// the picture of a group: airborne troops on their way to a drop fly in a C-17
+const face=a=>a.dr?'c17':lead(a);
+function badge(x,y,a,on,s,hd){if(!known(a)){c.font=`700 ${Math.round(s*.95)}px Oswald,sans-serif`;c.lineJoin='round';c.lineWidth=7;c.strokeStyle='rgba(5,9,12,.6)';c.strokeText('?',x,y+s*.05);c.lineWidth=5;c.strokeStyle=on?'#ffd54a':col(a.o);c.strokeText('?',x,y+s*.05);c.lineJoin='miter';c.fillStyle='#fff';c.fillText('?',x,y+s*.05);return}const col0=col(a.o),k0=face(a),fs=Math.max(9,Math.min(13,Math.round(s*.23)));
  if(ART)hd!=null?outlined(k0+'^',x,y,s*1.6,hd,0,on?'#ffd54a':col0,on):outlined(k0,x,y,(s*1.2+8)*(amode(a)==='land'?1.17:1),0,a.path.length&&a.path[0][0]<a.x-.5,on?'#ffd54a':col0,on);
  else{
  c.fillStyle='rgba(0,0,0,.45)';rr(x-s/2+2,y-s/2+2,s,s,5);c.fill();
@@ -2052,11 +2056,11 @@ let orbiting=false,busyTill=0;const wake=ms=>{busyTill=Math.max(busyTill,perform
 // Units move in real time, about a pixel or two a minute, so each group on its way also shows it: a trail streams out behind it (dust, a wake or
 // vapor), an arrow pulses in front, and arrows run ahead along its own route. A group that is held up shows none of it.
 const HELD=new Map();
-function onMove(a,now){const m=amode(a);if(a.dr||a.brd||a.dk)return false;if(m==='air')return a.st==='out'||a.st==='back';
+function onMove(a,now){const m=amode(a);if(a.dr)return true;if(a.brd||a.dk)return false;if(m==='air')return a.st==='out'||a.st==='back';
  if(Math.abs(a.x-a.px)+Math.abs(a.y-a.py)>1e-4){HELD.delete(a.id);return true}if(!a.path||!a.path.length){HELD.delete(a.id);return false}
  const t=HELD.get(a.id);if(t==null){HELD.set(a.id,now);return true}return now-t<75000}
 const chev=(x,y,an,r)=>{const u=Math.cos(an),v=Math.sin(an);c.beginPath();c.moveTo(x-u*r-v*r,y-v*r+u*r);c.lineTo(x+u*r*.6,y+v*r*.6);c.lineTo(x-u*r+v*r,y-v*r-u*r);for(const[lw,k]of[[r*.6+1.6,'rgba(6,12,16,.8)'],[r*.6,c.fillStyle]]){c.lineWidth=lw;c.strokeStyle=k;c.stroke()}};
-function motion(a,X,Y,s,on,an,L,now){const m=amode(a),air=m==='air'||heliOnly(a),T=CALM?0:now/1000+a.id*.37,u=Math.cos(an),v=Math.sin(an),R=s/2,rgb=m==='sea'?'225,244,255':air?'255,255,255':'232,206,150';c.save();c.lineJoin=c.lineCap='round';
+function motion(a,X,Y,s,on,an,L,now){const m=amode(a),air=m==='air'||heliOnly(a)||!!a.dr,T=CALM?0:now/1000+a.id*.37,u=Math.cos(an),v=Math.sin(an),R=s/2,rgb=m==='sea'?'225,244,255':air?'255,255,255':'232,206,150';c.save();c.lineJoin=c.lineCap='round';
  // behind: puffs that drift off, grow and fade
  const len=Math.max(15,R+s*(air?1.4:1.15)),n=air?10:9,big=s>18,wd=big?R*(m==='sea'?.4:.21):1.5;
  {const g=c.createLinearGradient(X,Y,X-u*len,Y-v*len);g.addColorStop(0,`rgba(${rgb},.7)`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.beginPath();if(m==='sea'){c.moveTo(X,Y);c.lineTo(X-u*len-v*wd,Y-v*len+u*wd);c.lineTo(X-u*len+v*wd,Y-v*len-u*wd)}else{c.moveTo(X-v*wd,Y+u*wd);c.lineTo(X-u*len,Y-v*len);c.lineTo(X+v*wd,Y-u*wd)}c.closePath();c.fill()}
@@ -2088,8 +2092,8 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  if(routesOn)for(const a of S.armies)if(a.pat&&a.pat.ax!=null&&a.o===S.pl&&amode(a)!=='air'){const q=a.pat,A=sc(q.ax,q.ay),B=sc(q.bx,q.by);c.strokeStyle='rgba(120,220,255,.75)';c.lineWidth=1.6;for(const e of[A,B]){c.beginPath();c.arc(e[0],e[1],7,0,7);c.stroke()}}
  if(sel&&sel.t==='p'){const q=MP[sel.i],[x,y]=sc(q.x,q.y);c.strokeStyle='#ffd54a';c.lineWidth=2.5;c.beginPath();c.arc(x,y,15+2*Math.sin(now/250),0,7);c.stroke()}
  const sa=sel&&sel.t==='a'?S.armies.find(a=>a.id===sel.id):null;
- const hl=sa&&sa.o===S.pl&&heliOnly(sa);if(sa&&(hl||amode(sa)==='air'&&sa.st==='base'&&!cargo(sa))){const[bx,by]=hl?heliBase(sa):basePos(sa),[x,y]=sc(bx,by);c.strokeStyle='rgba(120,200,255,.7)';c.setLineDash([6,6]);c.lineWidth=1.5;c.beginPath();c.arc(x,y,(hl?HELIR:opRange(sa))*V.z,0,7);c.stroke();c.setLineDash([])}
- if(tapMode&&(tapMode.t==='msl'||tapMode.t==='drop'||tapMode.rg)){if(tapMode.t==='msl'&&tapMode.a){const q=S.armies.find(q=>q.id===tapMode.a);if(q){tapMode.x=q.x;tapMode.y=q.y}}const[x,y]=sc(tapMode.x,tapMode.y);c.strokeStyle='rgba(229,73,58,.85)';c.setLineDash([8,6]);c.lineWidth=2;c.beginPath();c.arc(x,y,Math.min(6000,(tapMode.rg||rgOf(tapMode.k))*V.z),0,7);c.stroke();c.setLineDash([])}
+ const hl=sa&&sa.o===S.pl&&heliOnly(sa);if(sa&&!(tapMode&&tapMode.map)&&(hl||amode(sa)==='air'&&sa.st==='base'&&!cargo(sa))){const[bx,by]=hl?heliBase(sa):basePos(sa),[x,y]=sc(bx,by);c.strokeStyle='rgba(120,200,255,.7)';c.setLineDash([6,6]);c.lineWidth=1.5;c.beginPath();c.arc(x,y,(hl?HELIR:opRange(sa))*V.z,0,7);c.stroke();c.setLineDash([])}
+ if(tapMode&&(tapMode.t==='msl'||tapMode.t==='drop'||tapMode.rg)){if(tapMode.t==='msl'&&tapMode.a){const q=S.armies.find(q=>q.id===tapMode.a);if(q){tapMode.x=q.x;tapMode.y=q.y}}const[x,y]=sc(tapMode.x,tapMode.y);c.strokeStyle=tapMode.map?'rgba(127,224,138,.9)':'rgba(229,73,58,.85)';c.setLineDash([8,6]);c.lineWidth=2;c.beginPath();c.arc(x,y,Math.min(6000,(tapMode.rg||rgOf(tapMode.k))*V.z),0,7);c.stroke();const a=tapMode.map&&byId(tapMode.a);if(a&&dist(a.x,a.y,tapMode.x,tapMode.y)>1){c.beginPath();c.arc(...sc(a.x,a.y),tapMode.rg*V.z,0,7);c.stroke()}c.setLineDash([])}
  // bridges that stand, and from close by the river crossings that still need one
  if(V.z>=1.6)for(const[k,f]of FORD){const on=seeBr(k);if(!on&&(V.z<3||!f.m||!routesOn))continue;const[x,y]=sc(f.x,f.y);if(x<-20||y<-20||x>cv.clientWidth+20||y>cv.clientHeight+20)continue;c.save();c.translate(x,y);c.rotate(f.a);
   if(on){const l=Math.min(15,5+V.z*2),w=Math.min(6,2+V.z*.7);c.fillStyle='#0b1318';c.fillRect(-l-1.5,-w-1.5,l*2+3,w*2+3);c.fillStyle='#c9b48a';c.fillRect(-l,-w,l*2,w*2);c.strokeStyle='#5b4a2c';c.lineWidth=1;for(let q=-l+3;q<l;q+=4){c.beginPath();c.moveTo(q,-w);c.lineTo(q,w);c.stroke()}c.strokeStyle=col(S.br[k][0]);c.lineWidth=2;for(const e of[-w,w]){c.beginPath();c.moveTo(-l,e);c.lineTo(l,e);c.stroke()}}
@@ -2119,6 +2123,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   let hd=null;const orb=m!=='air'&&known(a)&&orbits(a);if(orb){const t=now/7500+a.id*2.4;ix=a.pat.x+Math.cos(t)*PR(a);iy=a.pat.y+Math.sin(t)*PR(a);hd=t+Math.PI/2;orbiting=true}
   else if(m==='air'&&a.st==='pat'){const f=a.pat&&a.ch,sw=f&&SW.get(a),R=f?Math.min(PR(a),Math.max(7,S0*1.75/V.z)):PR(a),t=f?now/2600+sw[0]/sw[1]*Math.PI*2:now/6500+a.id*2.4,q=a.pat&&!f?a.pat:{x:a.tx,y:a.ty};ix=q.x+Math.cos(t)*R;iy=q.y+Math.sin(t)*R;hd=t+Math.PI/2;orbiting=true}
   else if(m==='air'&&a.st==='out')hd=a.tx==null?a.x!==a.px||a.y!==a.py?Math.atan2(a.y-a.py,a.x-a.px):0:Math.atan2(a.ty-iy,a.tx-ix);else if(m==='air'&&a.st==='back'){const b=basePos(a);hd=Math.atan2(b[1]-iy,b[0]-ix)}
+  else if(a.dr)hd=Math.atan2(a.dr.y-iy,a.dr.x-ix);
   else if(m==='land'&&a.path.length&&heliOnly(a))hd=Math.atan2(a.path[0][1]-iy,a.path[0][0]-ix);
   if(a.o!==S.pl&&(hd!=null||a.px!==a.x||a.py!==a.y)){if(!inView(a,ix,iy)){GONE_.add(a.id);wake(250);continue}GONE_.delete(a.id)}
   if(m==='air'){if(a.st!=='base')SHOWN.set(a.id,[ix,iy]);else SHOWN.delete(a.id)}
@@ -2128,7 +2133,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  // aircraft float over ground groups, lower ones over higher ones, and the selected group over everything
  all.sort((p,q)=>p[8]-q[8]||p[7]-q[7]||p[0].id-q[0].id);
  for(const[a,X,Y,s,,hd,rx,ry]of all)if(hd==null&&s>12&&Math.hypot(X-rx,Y-ry)>3){for(const[lw,k]of[[4,'rgba(0,0,0,.6)'],[1.8,col(a.o)]]){c.strokeStyle=c.fillStyle=k;c.lineWidth=lw;c.beginPath();c.moveTo(X,Y);c.lineTo(rx,ry);c.stroke();c.beginPath();c.arc(rx,ry,1.5+lw/2,0,7);c.fill()}}
- for(const[a,X,Y,s,on,hd,rx,ry]of all){if(!onMove(a,now))continue;const q=amode(a)==='air'?a.st==='back'?[basePos(a)]:a.tx!=null?[[a.tx,a.ty]]:null:a.o===S.pl&&a.path.length?a.path:null;let dx=0,dy=0;
+ for(const[a,X,Y,s,on,hd,rx,ry]of all){if(!onMove(a,now))continue;const q=a.dr?a.o===S.pl||VIS.has(a.id)?[[a.dr.x,a.dr.y]]:null:amode(a)==='air'?a.st==='back'?[basePos(a)]:a.tx!=null?[[a.tx,a.ty]]:null:a.o===S.pl&&a.path.length?a.path:null;let dx=0,dy=0;
   const L=q&&[[rx,ry],...q.map(p=>sc(p[0],p[1]))];if(L)for(const p of L){dx=p[0]-rx;dy=p[1]-ry;if(Math.hypot(dx,dy)>4)break}if(Math.hypot(dx,dy)<=4){dx=a.x-a.px;dy=a.y-a.py}if(!dx&&!dy)continue;
   orbiting=true;motion(a,X,Y,s,on,Math.atan2(dy,dx),routesOn&&a.o===S.pl&&(amode(a)!=='air'||a.st==='out')?L:null,now)}
  for(const[a,X,Y,s,on,hd]of all)icon(a,X,Y,s,on,hd);
@@ -2139,14 +2144,16 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
    const[x,y]=L[L.length-1],at=[[x,y+S0/2+4],[x,y-S0/2-24],[x+D,y-10],[x-D,y-10]];let n=0;
    // back along the line, a spot every 26 pixels
    for(let i=L.length-1,left=40;i>0&&n<40;i--){const[x1,y1]=L[i],[x0,y0]=L[i-1],l=Math.hypot(x0-x1,y0-y1);while(left<=l&&n<40){const k=left/l,X=x1+(x0-x1)*k,Y=y1+(y0-y1)*k;if(X>w2/2&&X<w-w2/2&&Y>0&&Y<h)at.push([X,Y-10]);left+=26;n++}left-=l}
-   const q=at.find(q=>free(...q))||(on?at[0]:null);if(!q)continue;const[X,Y]=q,l=X-w2/2;put.push([X,Y,w2]);LBT.push([a.id,X,Y+10,L]);c.fillStyle='rgba(6,12,16,.88)';rr(l,Y,w2,20,6);c.fill();if(ART)sprite(lead(a),l+4+IW/2,Y+10,IW);c.textAlign='left';c.fillStyle=hue;c.fillText(t,l+IW+7,Y+10.5)}}
+   const q=at.find(q=>free(...q))||(on?at[0]:null);if(!q)continue;const[X,Y]=q,l=X-w2/2;put.push([X,Y,w2]);LBT.push([a.id,X,Y+10,L]);c.fillStyle='rgba(6,12,16,.88)';rr(l,Y,w2,20,6);c.fill();if(ART)sprite(face(a),l+4+IW/2,Y+10,IW);c.textAlign='left';c.fillStyle=hue;c.fillText(t,l+IW+7,Y+10.5)}}
  battle(all,sc,now,far);
  if(pend){const e=pend.id&&S.armies.find(q=>q.id===pend.id),tk=e&&tokens.find(q=>q.id===e.id),a=S.armies.find(q=>q.id===pend.a);let[x,y]=e?sc(e.x,e.y):sc(pend.x,pend.y);if(tk){x=tk.x+tk.w/2;y=tk.y+tk.h/2}const hot=e||pend.tm&&/msl|atk/.test(pend.tm.t)?'#ff5a48':'#ffd54a',pu=2*Math.sin(now/200);wake(300);
   c.lineJoin=c.lineCap='round';if(a&&!(pend.tm&&pend.tm.t==='msl')){const L=[sc(a.x,a.y),...(pend.path||[]).map(q=>sc(...q))];if(!pend.path)L.push([x,y]);for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.4,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.setLineDash([8,7]);c.beginPath();L.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.stroke()}c.setLineDash([])}
   if(pend.tm&&pend.tm.t==='msl')mslLine({x0:pend.tm.x,y0:pend.tm.y,x1:e?e.x:pend.x,y1:e?e.y:pend.y},0,sc);
   if(pend.R){c.beginPath();c.arc(x,y,Math.min(6000,pend.R*V.z),0,7);c.globalAlpha=.16;c.fillStyle=hot;c.fill();c.globalAlpha=1;c.lineWidth=2;c.strokeStyle=hot;c.stroke()}
   const r=(tk?tk.w*.72:13)+5+pu;for(const[lw,st]of[[6,'rgba(0,0,0,.65)'],[3,hot]]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);if(!tk){c.moveTo(x-4,y);c.lineTo(x+4,y);c.moveTo(x,y-4);c.lineTo(x,y+4)}c.stroke()}c.lineCap='butt'}
- if(tapMode&&tapMode.t==='board'&&!pend){const a=byId(tapMode.a),pu=2*Math.sin(now/200);wake(300);if(a)for(const k of tokens){if(!(STK.get(k.id)||[byId(k.id)]).some(b=>b&&b.o===S.pl&&fits(b,a)&&b.id!==a.bc&&b.id!==a.brd&&seatsFor(b,a)>=cnt(a)))continue;for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.4,'#7fe08a']]){c.strokeStyle=st;c.lineWidth=lw;c.beginPath();c.arc(k.x+k.w/2,k.y+k.h/2,k.w*.72+5+pu,0,7);c.stroke()}}}
+ if(tapMode&&tapMode.t==='board'&&!pend){const a=byId(tapMode.a),pu=2*Math.sin(now/200),n=a?cnt(a):0;wake(300);if(a)for(const k of tokens){const L=(STK.get(k.id)||[byId(k.id)]).filter(b=>b&&b.o===S.pl&&fits(b,a)&&b.id!==a.bc&&b.id!==a.brd&&(!tapMode.map||deckIn(a,b)));if(!L.length)continue;
+  const free=Math.max(0,...L.map(b=>seatsFor(b,a))),ok=free>=n;if(!ok&&!tapMode.map)continue;const x=k.x+k.w/2,y=k.y+k.h/2,R=Math.max(12,k.w*.72)+5+pu;for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.4,ok?'#7fe08a':'#ff8a7a']]){c.strokeStyle=st;c.lineWidth=lw;c.beginPath();c.arc(x,y,R,0,7);c.stroke()}
+  if(tapMode.map){const t=ok?free+' free':free?'Only '+free+' free':'Full';c.font='700 12px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';const w2=c.measureText(t).width+12;c.fillStyle='rgba(6,12,16,.9)';rr(x-w2/2,y+R+5-pu,w2,18,6);c.fill();c.fillStyle=ok?'#7fe08a':'#ff8a7a';c.fillText(t,x,y+R+14.5-pu)}}}
  if(tapMode&&tapMode.t==='atk'){const a=S.armies.find(q=>q.id===tapMode.a),pu=2*Math.sin(now/200);wake(300);if(a)for(const k of tokens){const b=S.armies.find(q=>q.id===k.id);if(!b||b.o===S.pl||!attackable(S.pl,b.o)||!canHit(a,b))continue;const x=k.x+k.w/2,y=k.y+k.h/2,r=k.w*.72+5+pu;for(const[lw,st]of[[5,'rgba(0,0,0,.6)'],[2.5,'#ff5a48']]){c.lineWidth=lw;c.strokeStyle=st;c.beginPath();c.arc(x,y,r,0,7);for(let n=0;n<4;n++){const u=Math.cos(n*Math.PI/2),v=Math.sin(n*Math.PI/2);c.moveTo(x+u*(r-5),y+v*(r-5));c.lineTo(x+u*(r+6),y+v*(r+6))}c.stroke()}}}
  if(sa&&(inFight(sa)||sa.tg)){const k=tokens.find(t=>t.id===sa.id),f=attacking(sa)||S.armies.find(b=>b.id===sa.tg),q=f&&tokens.find(t=>t.id===f.id);if(k){const x=k.x+k.w/2,y=k.y+k.h/2;if(q){const X=q.x+q.w/2,Y=q.y+q.h/2,L=Math.hypot(X-x,Y-y)||1,u=(X-x)/L,v=(Y-y)/L;if(L>k.w){c.strokeStyle='#ff5a48';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.moveTo(x+u*k.w*.7,y+v*k.w*.7);c.lineTo(X-u*q.w*.7,Y-v*q.w*.7);c.stroke();c.setLineDash([])}}}}
  // one clock for each fight the player is in, over the group most of the others are hitting
@@ -2197,14 +2204,14 @@ cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(!pts.size){dr
 cv.addEventListener('wheel',e=>{e.preventDefault();const wx=V.x+e.offsetX/V.z,wy=V.y+e.offsetY/V.z;V.z=Math.max(minZ(),Math.min(ZMAX,V.z*(e.deltaY<0?1.2:1/1.2)));V.x=wx-e.offsetX/V.z;V.y=wy-e.offsetY/V.z},{passive:false});
 // A tap on the map never gives an order by itself. It marks the spot (pend) and asks; the order goes out on Confirm.
 let pend=null,forced;
-function ban(){const b=$('banner');b.classList.toggle('hide',!pend&&(!tapMode||tapMode.t==='board'));b.classList.toggle('ask',!!pend);$('banok').classList.toggle('hide',!pend);$('bantx').textContent=pend?pend.txt:tapMode?tapMode.txt:'';wake(400)}
+function ban(){const b=$('banner');b.classList.toggle('hide',!pend&&(!tapMode||tapMode.t==='board'&&!tapMode.map));b.classList.toggle('ask',!!pend);$('banok').classList.toggle('hide',!pend);$('bantx').textContent=pend?pend.txt:tapMode?tapMode.txt:'';wake(400)}
 function setTap(t){tapMode=t;pend=null;ban()}
 function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a):sel&&sel.t==='a'&&S.armies.find(q=>q.id===sel.id);if(t?t.t==='adm':!cur||cur.o!==S.pl)return false;
  const k=hitTok(sx,sy,cur?cur.id:0),b=k&&S.armies.find(q=>q.id===k.id),fly=cur&&cargo(cur)&&(!t||t.t==='fly'),foe=b&&b.o!==S.pl&&!fly?b:null;if(!t&&(k&&b&&b.o===S.pl||!k&&hitTok(sx,sy)||k&&!fly)&&!foe)return false;if(fly)return askFly(cur,t,wx,wy);
  const no=m=>{toast(m);return true},p=provSeen(wx,wy),nm=p>=0?MP[p].n:'',u=t&&t.n?{...cur,u:t.n}:cur,m=cur?amode(u):'',near=nm?' near '+nm:'';let x=wx,y=wy,txt='',path=null,R=0;let ls=m==='land'&&!foe?landSpot(S.pl,wx,wy,Math.max(2,16/V.z)):null;
  // a patrol may start right next to the city the group stands in
  if(ls&&!ls.rd&&t&&t.t==='pat'&&dist(u.x,u.y,ls.x,ls.y)<4&&dist(wx,wy,ls.x,ls.y)*V.z>6)ls=landSpot(S.pl,wx,wy,.3);
- if(t&&t.rg&&t.t!=='atk'&&t.t!=='rebase'&&dist(t.x,t.y,x,y)>t.rg)return no('Out of range. Pick a spot inside the ring');
+ if(t&&t.rg&&t.t!=='atk'&&t.t!=='rebase'&&t.t!=='board'&&dist(t.x,t.y,x,y)>t.rg)return no('Out of range. Pick a spot inside the ring');
  if(foe&&(!t||t.t==='go'||t.t==='atk')){if(!attackable(S.pl,foe.o))return no(peaceT(foe.o));if(!armed(u))return no(noAtk(u));if(!canHit(u,foe))return no(cargo(foe)?ONLYJ:'These units cannot hit that target');x=foe.x;y=foe.y;txt='Attack '+S.nat[foe.o].name+' '+gname(foe)+'?'}
  else if(t&&t.t==='msl'){if(foe){if(cargo(foe))return no(ONLYJ);x=foe.x;y=foe.y}if(dist(t.x,t.y,x,y)>rgOf(t.k))return no('Out of range. Pick a target inside the ring');const to=foe?foe.o:p>=0?S.prov[p].o:-1;if(to>=0&&ally(S.pl,to))return no(peaceT(to));txt='Launch '+MS[t.k].n+(foe?' at '+S.nat[foe.o].name+' '+gname(foe):nm?' at '+nm:' here')+'? '+(to>=0&&to!==S.pl&&S.nat[to].major&&rel(S.pl,to)!=='war'?'This declares war on '+S.nat[to].name+'. ':'')+(AD().tp?'Hits right away':'Arrives in '+tl(flyH(t.k,dist(t.x,t.y,x,y),(launchers(S.pl,t.k).find(q=>q.a&&q.a===t.a)||{}).air)));R=MS[t.k].r}
  else if(t&&t.t==='drop'){if(p<0)return no('Pick a city on land');x=MP[p].x;y=MP[p].y;txt='Paradrop on '+nm+'?'}
@@ -2241,7 +2248,7 @@ function act(name,a,then){if(S.hu){const f=after;netAct(name,a,r=>{did=false;if(
 function carrierAt(sx,sy,wx,wy,a){const k=hitTok(sx,sy),t=k&&byId(k.id),g=t&&t.o===S.pl?[t,...(STK.get(t.id)||[])]:[];const ok=b=>(a?fits(b,a):b.u.carr)&&(!a||b.id!==a.bc&&b.id!==a.brd);return a&&g.find(b=>ok(b)&&seatsFor(b,a)>=cnt(a))||g.find(ok)||S.armies.filter(b=>b.o===S.pl&&ok(b)&&dist(b.x,b.y,wx,wy)<14/V.z+6).sort((a,b)=>dist(a.x,a.y,wx,wy)-dist(b.x,b.y,wx,wy))[0]}
 function tap(sx,sy){if(!S||!S.started||S.over)return;const wx=V.x+sx/V.z,wy=V.y+sy/V.z;if(!tapMode&&!pend){const q=mslPick(sx,sy);if(q){mslSel=mslSel===q?null:q;if(!mslSel)$('mslc').classList.add('hide');wake(400);return}if(mslSel){mslSel=null;$('mslc').classList.add('hide')}}if(ask(sx,sy,wx,wy))return;if(pend){pend=null;ban()}doTap(sx,sy,wx,wy)}
 // leaving an order goes back to the panel it came from: the unit, or the picker of a split
-function cancelTap(){if(pend){const t=tapMode;pend=null;if(!t||t.t==='board'){view='sel';sheet(true)}ban();return}const q=tapMode,back=q&&(q.n||sel&&sel.t==='a'&&sel.id===q.a);setTap(null);if(back){view='sel';sheet(true)}}
+function cancelTap(){if(pend){const t=tapMode;pend=null;if(!t||t.t==='board'&&!t.map){view='sel';sheet(true)}ban();return}const q=tapMode,back=q&&(q.n||sel&&sel.t==='a'&&sel.id===q.a);setTap(null);if(back){view='sel';sheet(true)}}
 // right-click, a two-finger tap or Esc: first drops the order being placed, then closes the panel and lets go of the unit
 function cancelAll(){if(!S||!S.started||S.over)return;if(tapMode||pend)cancelTap();else if(sel||view){sel=null;view=null;pick=null;sheet(true)}wake(400)}
 // small icons still have a finger-sized area to tap
@@ -2349,9 +2356,16 @@ function pickSheet(a0){const ld=pick.ld,G=pkPool(a0),a={o:a0.o,u:poolU(G),dm:{}}
 const seatsFor=(f,a)=>!foot(a)?planeRoom(f,a):freeSeats(f),shipAt=f=>{if(cargo(f))return(f.st==='base'?'at ':'in the air near ')+MP[f.st==='base'?f.bp:cityAt(f.x,f.y)].n;const own=MP.findIndex((p,i)=>p.port&&S.prov[i].o===f.o&&atPort(f,i)),i=own>=0?own:cityAt(f.x,f.y);return(MP[i].port&&atPort(f,i)?'in port at ':'near ')+MP[i].n};
 const otherShips=a=>S.armies.filter(f=>f.o===a.o&&fits(f,a)&&f.id!==a.bc&&f.id!==a.brd);
 function boardInfo(a,f){const n=cnt(a),d=dist(a.x,a.y,f.x,f.y);
- if(!foot(a)){const far=Math.min(dist(...basePos(a),f.x,f.y),d)>hopR(a);return{er:far?'Too far: they can fly '+miles(hopR(a)):seatsFor(f,a)>=n?'':n>seats(f)?'Too many: this group has '+n:'Only '+Math.max(0,seatsFor(f,a))+' seats free, and this group has '+n,t:(AD().tp?' · aboard right away':' · aboard in '+about(d/spd(a)))+(aboard(f)&&seats(f)-based(f)-aboard(f)<n?'. Troops on it get off':'')}}
+ if(!foot(a)){const far=Math.min(dist(...basePos(a),f.x,f.y),d)>deckR(a);return{er:far?'Too far: they can fly '+miles(deckR(a)):seatsFor(f,a)>=n?'':n>seats(f)?'Too many: this group has '+n:'Only '+Math.max(0,seatsFor(f,a))+' seats free, and this group has '+n,t:(AD().tp?' · aboard right away':' · aboard in '+about(d/spd(a)))+(aboard(f)&&seats(f)-based(f)-aboard(f)<n?'. Troops on it get off':'')}}
  const P=liftPlan(a,null,null,f);return P.er?P:{t:' · boards at '+MP[P.from].n+(AD().tp?'':P.h<.02?' right away':' in '+about(P.h))}}
 let shipN=8,shipL=null;
+// planes and helicopters pick their carrier on the map: the panel closes, the map shows how far they can fly and every carrier in there, with its free seats
+const deckIn=(a,f)=>Math.min(dist(...basePos(a),f.x,f.y),dist(a.x,a.y,f.x,f.y))<=deckR(a);
+function pickDeck(a){const L=otherShips(a).filter(f=>deckIn(a,f)),n=cnt(a);if(!L.length){toast('No carrier within '+miles(deckR(a))+'. Bring one closer');return}if(!L.some(f=>seatsFor(f,a)>=n)){toast('No carrier in range has '+n+' free seats. Split the group or make room');return}
+ view=null;const[bx,by]=basePos(a);setTap({t:'board',map:1,a:a.id,x:bx,y:by,rg:deckR(a),txt:'Tap a carrier inside the circle'});
+ // the whole circle in view
+ const R=deckR(a),x0=Math.min(bx,a.x)-R,x1=Math.max(bx,a.x)+R,y0=Math.min(by,a.y)-R,y1=Math.max(by,a.y)+R;
+ centerOn((x0+x1)/2,(y0+y1)/2,Math.max(minZ(),Math.min(4,(cv.clientWidth-20)/Math.max(1,x1-x0),(cv.clientHeight*.62)/Math.max(1,y1-y0))))}
 // what a group can go aboard here: its picture and its name
 const shipKind=a=>!foot(a)?['carr','carrier']:['c17','transport'];
 function shipSheet(a){const now=performance.now(),k=a.id+','+shipN;if(!shipL||shipL.k!==k||now-shipL.t>8000){const n=cnt(a),L=otherShips(a).map(f=>[f,seatsFor(f,a)>=n?0:1,dist(a.x,a.y,f.x,f.y)]).sort((p,q)=>p[1]-q[1]||p[2]-q[2]);
@@ -2363,7 +2377,7 @@ function shipSheet(a){const now=performance.now(),k=a.id+','+shipN;if(!shipL||sh
 const lastR=a=>{const on=q=>q&&nowH()-q[0]<=LATE,g=on(a.gv),t=on(a.ls);return g||t?`<small style="flex-basis:100%;font-weight:600">Last strike: ${[g?`dealt <b style="font-size:inherit;color:var(--ok)">${fmt(a.gv[1])}</b> damage`:'',t?`took <b style="font-size:inherit">${fmt(a.ls[1])}</b>`:''].filter(Boolean).join(', ')}</small>`:''};
 const sideOf=o=>ally(S.pl,o)?'<b class="up">Ally</b>':hostile(S.pl,o)?'<b class="dn">Enemy</b>':'At peace';
 function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a))return[`<span class="badge" style="background:${col(a.o)}">${QM}</span><h3>Unknown army<span class="sub">${sideOf(a.o)} · ${S.nat[a.o].name} · ${a.path.length?'moving':'holding'}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`,'<p class="tip">Your troops see an army here, but not what is in it. Bring a Recon Vehicle, Special Forces or an Infantry Officer close, or circle it with a UAV drone. Fighting it also shows what it is.</p>'+(attackable(S.pl,a.o)?'':`<div class="acts">${relBtn(a.o)}</div>`)];if(pick&&pick.id===a.id&&own&&!a.dr&&cnt({u:poolU(pkPool(a))})>(pick.ld?0:1))return pickSheet(a);if(own&&tapMode&&tapMode.t==='board'&&tapMode.a===a.id)return shipSheet(a);
- const head=`<span class="badge" style="background:${col(a.o)}">${art(lead(a))}</span><h3>${own?'Your ':S.nat[a.o].name+' '}${cargo(a)?'C-17':m==='air'?'air wing':boat(a)?'transport':m==='sea'?'fleet':heliOnly(a)?'helicopters':'army'}<span class="sub">${own?'':sideOf(a.o)+' · '}${statusOf(a)}</span></h3><button class="xb qm${helpOn?' on':''}" data-a="qm" aria-label="Details and help" aria-pressed="${helpOn}">?</button><button class="xb" data-a="x" aria-label="Close">×</button>`;
+ const head=`<span class="badge" style="background:${col(a.o)}">${art(face(a))}</span><h3>${own?'Your ':S.nat[a.o].name+' '}${cargo(a)?'C-17':m==='air'?'air wing':boat(a)?'transport':m==='sea'?'fleet':heliOnly(a)?'helicopters':'army'}<span class="sub">${own?'':sideOf(a.o)+' · '}${statusOf(a)}</span></h3><button class="xb qm${helpOn?' on':''}" data-a="qm" aria-label="Details and help" aria-pressed="${helpOn}">?</button><button class="xb" data-a="x" aria-label="Close">×</button>`;
  const[H1,H2]=hpOf(a),hc=q=>q>.6?'var(--ok)':q>.3?'var(--acc)':'var(--red)';let h=`<div class="hpb"><div><span>Health</span><b>${H1} / ${H2} · ${Math.round(H1/H2*100)}%</b></div><div class="hb"><i style="width:${H1/H2*100}%;background:${hc(H1/H2)}"></i></div></div>${armed(a)?`<div class="rates">${KINDS.map(([n,q])=>{const r=rate(a,q);return`<span class="${r||'No'}">${n}<b>${r||'None'}</b></span>`}).join('')}</div>`:''}`;
  {const L=[!armed(a)?'<span>Unarmed</span>':'',own&&healOf(a)&&health(a)<1?`<span>Healing <b>+${healOf(a)}</b> a day each</span>`:''].filter(Boolean);if(L.length)h+='<div class="chips">'+L.join('')+'</div>'}
  if(helpOn){let v=q=>[0,1].map(i=>Math.round(Object.keys(a.u).reduce((t,k)=>t+a.u[k]*Math.max(0,...q.map(z=>(i?U[k].df:U[k].d)[z]||0)),0))).join(' / ');
@@ -2457,7 +2471,7 @@ function dock(){const sh=$('sheet'),d=docked()&&!sh.classList.contains('hide')?s
  const y=tk?tk.y+tk.h/2:(q.y-V.y)*V.z,x=(q.x-V.x)*V.z,over=y+iconW()/2+44-(cv.clientHeight-d);if(over>0&&y<cv.clientHeight+20&&x>-20&&x<cv.clientWidth+20){PAN={d:over/V.z,t:performance.now()};wake(400)}}
 function slide(now){if(!PAN)return;if(pts.size){PAN=null;return}const dt=Math.min(60,now-PAN.t);PAN.t=now;const q=Math.abs(PAN.d)*V.z<1?1:1-Math.exp(-dt/70),m=PAN.d*q;V.y+=m;PAN.d-=m;if(q===1)PAN=null;else wake(200)}
 function sheet(force){sheet1(force);dock()}
-function sheet1(force){if(!S||!S.started)return;const sh=$('sheet');if(pick&&!tapMode&&!sel)pick=null;if(tapMode&&tapMode.t==='board'&&!pend&&!(view==='sel'&&sel&&sel.id===tapMode.a))setTap(null);
+function sheet1(force){if(!S||!S.started)return;const sh=$('sheet');if(pick&&!tapMode&&!sel)pick=null;if(tapMode&&tapMode.t==='board'&&!tapMode.map&&!pend&&!(view==='sel'&&sel&&sel.id===tapMode.a))setTap(null);
  if(view==='sel'&&sel){if(sel.t==='a'&&!S.armies.some(a=>a.id===sel.id&&(a.o===S.pl||VIS.has(a.id)))){sel=null;view=null}}
  if(!view||(view==='sel'&&!sel)){sh.classList.add('hide');prevH=prevB='';menuOn();return}
  if(pick&&!tapMode&&!(view==='sel'&&sel&&sel.t==='a'&&sel.id===pick.id))pick=null;
@@ -2514,6 +2528,7 @@ function wireUI(){
    else if(a==='rebase'){view=null;setTap({t:'rebase',a:cur.id,x:basePos(cur)[0],y:basePos(cur)[1],rg:hopR(cur),txt:'Tap an air base or carrier in range'})}
    else if(a==='retreat')act('retreat',[cur.id],shut);
    else if(a==='take')act('take',[cur.id],shut);
+   else if(a==='board'&&!foot(cur))pickDeck(cur);
    else if(a==='board'){const L=otherShips(cur);shipN=8;shipL=null;if(L.length===1)act('board',[cur.id,L[0].id],shut);else setTap({t:'board',a:cur.id,txt:''})}
    else if(a==='ship')act('board',[cur.id,+v],r=>{shipL=null;if(r.ok)setTap(null);shut(r)});
    else if(a==='shipm')shipN+=8;
