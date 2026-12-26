@@ -165,3 +165,10 @@ U.tshp=()=>G(hull(112,21,7,P.navy),mir(s=>B(66,4.2,.7,8,8.9,s*8.9,P.navy)),X([[4
  [[30,-4],[30,4],[17,-4],[17,4],[4,-4],[4,4]].map(([x,z])=>at(U.mbt(),x,7.2,z,0,0,0,1.25)),[[-9,-4],[-9,4],[-20,-4],[-20,4]].map(([x,z])=>G(B(8.4,1,4.4,x,8,z,P.gun),B(5.4,3.6,4.2,x-1.4,10.2,z,P.olive),B(2.4,3,4,x+3,9.9,z,P.tan))),
  house([[-49,6.6],[-49,14],[-30,14],[-29,6.6]],17.5),house([[-46,14],[-46,20],[-32,20],[-30.4,14]],15),win(-30.6,18,13,.7),house([[-45,20],[-44.4,24],[-39,24],[-38.4,20]],7),B(4.6,.6,5,-41.6,24.2,0,P.blk),mast(-34,20,10,1.4),
  mir(s=>[at(C(1,1,6,0,0,0,'x',P.orn),-39,15.4,s*8.6),C(.5,.6,13,27,13,s*8.9,'y',P.navd),R([27,19.5,s*8.9],[14,17,s*3],.35,P.navd,.25)]));
+// the Abraham Lincoln, CVN-72: a supercarrier with a packed deck, a bigger island, helicopters aft and its number on the bow
+U.abe=()=>{const c=document.createElement('canvas');c.width=256;c.height=160;const q=c.getContext('2d');q.fillStyle='#fff';q.font='900 190px Arial';q.textAlign='center';q.fillText('72',128,148);
+ const num=new T.Mesh(new T.PlaneGeometry(44,25),new T.MeshStandardMaterial({map:new T.CanvasTexture(c),transparent:true,alphaTest:.4}));num.rotation.x=-Math.PI/2;const pad=new T.Group();pad.add(num);
+ const heli=(x,z)=>G(B(10,3.6,3.6,x,23,z,P.gun),B(10,1,.8,x-8,23.6,z,P.gun),B(18,.25,1,x,25.6,z,P.blk),B(1,.25,18,x,25.6,z,P.blk));
+ return G(U.carr(),at(pad,104,21.2,2,0,0,0),
+ at(G(house([[-21,0],[-19,16],[17,16],[19,0]],14),house([[-14,16],[-12,27],[12,27],[15,16]],12),B(23,1.7,13,1,19.5,0,P.gls,0),B(16,1.7,12.6,1,24,0,P.gls,0),B(3,17,3,-3,35,0,P.navd),B(13,1.2,1.2,-3,41,0,P.gun),B(9,6,1.4,8,31,0,P.gun)),-32,20.5,-17),
+ [[-140,18,.2],[-125,20,.1],[-110,22,0],[-95,24,-.2],[16,18,-.5],[32,15,-.5],[48,13,-.5]].map(([x,z,a])=>deckjet(x,z,a,20)),heli(-148,-8),heli(-131,-10),heli(66,-12))};
