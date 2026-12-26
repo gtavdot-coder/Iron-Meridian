@@ -24,7 +24,7 @@ export const P={
  msl:mat(0xc9cdcb,{r:.45,m:.2}),orn:mat(0xd2622a,{r:.5}),sub:mat(0x24282b,{r:.5,m:.3,d:.12}),skin:mat(0xb98a68,{r:.8,m:0}),
  uni:mat(0x7d7a58,{c2:0x55593c,c3:0x4a3f2e,s:9,r:.95,m:0}),vest:mat(0x57583f,{c2:0x45472f,s:7,r:.95,m:0}),helm:mat(0x6d6a4c,{c2:0x4d5035,s:8,r:.9,m:0}),
  ops:mat(0x3b4044,{c2:0x2a2e31,s:9,r:.95,m:0}),opv:mat(0x23272a,{r:.95,m:0}),boot:mat(0x5a4936,{r:.9,m:0}),sand:mat(0xb09a72,{r:1,m:0,c2:0x9c8761,s:3}),chute:mat(0x6b7050,{c2:0x5b6044,s:1,r:.9,m:0}),cord:mat(0xcfcab8,{r:1,m:0})};
-export const G=(...k)=>{const g=new T.Group();k.flat(9).forEach(x=>x&&g.add(x));return g};
+export const G=(...k)=>{const g=new T.Group();k.flat(9).forEach(x=>x&&x.isObject3D&&g.add(x));return g};
 export const at=(o,x=0,y=0,z=0,rx=0,ry=0,rz=0,sc)=>{if(sc)o.scale.setScalar(sc);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);return o};
 const mesh=(g,m)=>new T.Mesh(g,m);
 // box: length (x), height (y), width (z)
