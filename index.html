@@ -2240,8 +2240,8 @@ function act(name,a,then){if(S.hu){const f=after;netAct(name,a,r=>{did=false;if(
 // the player's carrier at a tapped spot. It wins from the city or air base next to it
 function carrierAt(sx,sy,wx,wy,a){const k=hitTok(sx,sy),t=k&&byId(k.id),g=t&&t.o===S.pl?[t,...(STK.get(t.id)||[])]:[];const ok=b=>(a?fits(b,a):b.u.carr)&&(!a||b.id!==a.bc&&b.id!==a.brd);return a&&g.find(b=>ok(b)&&seatsFor(b,a)>=cnt(a))||g.find(ok)||S.armies.filter(b=>b.o===S.pl&&ok(b)&&dist(b.x,b.y,wx,wy)<14/V.z+6).sort((a,b)=>dist(a.x,a.y,wx,wy)-dist(b.x,b.y,wx,wy))[0]}
 function tap(sx,sy){if(!S||!S.started||S.over)return;const wx=V.x+sx/V.z,wy=V.y+sy/V.z;if(!tapMode&&!pend){const q=mslPick(sx,sy);if(q){mslSel=mslSel===q?null:q;if(!mslSel)$('mslc').classList.add('hide');wake(400);return}if(mslSel){mslSel=null;$('mslc').classList.add('hide')}}if(ask(sx,sy,wx,wy))return;if(pend){pend=null;ban()}doTap(sx,sy,wx,wy)}
-// leaving a split order goes back to the unit picker
-function cancelTap(){if(pend){const t=tapMode;pend=null;if(!t||t.t==='board'){view='sel';sheet(true)}ban();return}const n=tapMode&&tapMode.n;setTap(null);if(n){view='sel';sheet(true)}}
+// leaving an order goes back to the panel it came from: the unit, or the picker of a split
+function cancelTap(){if(pend){const t=tapMode;pend=null;if(!t||t.t==='board'){view='sel';sheet(true)}ban();return}const q=tapMode,back=q&&(q.n||sel&&sel.t==='a'&&sel.id===q.a);setTap(null);if(back){view='sel';sheet(true)}}
 // right-click, a two-finger tap or Esc: first drops the order being placed, then closes the panel and lets go of the unit
 function cancelAll(){if(!S||!S.started||S.over)return;if(tapMode||pend)cancelTap();else if(sel||view){sel=null;view=null;pick=null;sheet(true)}wake(400)}
 // small icons still have a finger-sized area to tap
@@ -2483,6 +2483,8 @@ function wireUI(){
  $('sheet').addEventListener('pointerdown',()=>{lastSheetTouch=performance.now()});
  $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||!S)return;const[a,v,w,x]=b.dataset.a.split(':'),me=S.pl;lastSheetTouch=0;
   const cur=sel&&sel.t==='a'?S.armies.find(y=>y.id===sel.id):null;
+  // an order that is complete closes the panel, so the map shows it being carried out; when it is refused, or the player went on to something else, the panel stays
+  const s0=sel,shut=r=>{if(r&&r.ok&&view==='sel'&&sel===s0){sel=null;view=null;pick=null;prevSel=0;if(tapMode)setTap(null)}sheet(true)};
   if(a==='ad'){admin(v,w,x);sheet(true);return}
   if(a==='othg')othOpen=!othOpen;
   else if(a==='qm')helpOn=!helpOn;
@@ -2496,8 +2498,8 @@ function wireUI(){
   else if(a==='annex')act('annex',[+v]);
   else if(a==='trade')act('trade',[v,+w]);
   else if(a==='tq')tradeQ=+v;else if(a==='et')etab=v;else if(a==='er')ecoR=ecoR===v?'':v;
-  else if(a==='scout')act('scout',[+v]);
-  else if(a==='takec')act('takeAll',[+v]);
+  else if(a==='scout')act('scout',[+v],shut);
+  else if(a==='takec')act('takeAll',[+v],shut);
   else if(a==='op'){const i=+v;sel={t:'p',i};view='sel';ptab='mob';centerOn(MP[i].x,MP[i].y,Math.max(V.z,2.5))}
   else if(a==='rs')act('research',[v]);
   else if(a==='dt'){dtab=v;sheet(true);$('sbody').scrollTop=0;return}
@@ -2509,17 +2511,17 @@ function wireUI(){
   else if(a==='fire2'){const src=launchers(me,v).find(s=>(w&&s.a===+w)||(x!==''&&s.p===+x));if(src){view=null;setTap({t:'msl',k:v,a:w?+w:0,p:x!==''?+x:null,x:src.x,y:src.y,txt:'Tap an enemy unit or a place for the '+MS[v].n});const X=(src.x-V.x)*V.z,Y=(src.y-V.y)*V.z;if(X<0||Y<0||X>cv.clientWidth||Y>cv.clientHeight)centerOn(src.x,src.y,V.z)}}
   else if(cur){
    if(a==='fire'){view=null;setTap({t:'msl',k:v,a:cur.id,p:null,x:cur.x,y:cur.y,txt:'Tap an enemy unit or a place for the '+MS[v].n})}
-   else if(a==='rebase')setTap({t:'rebase',a:cur.id,x:basePos(cur)[0],y:basePos(cur)[1],rg:hopR(cur),txt:'Tap an air base or carrier in range'});
-   else if(a==='retreat')act('retreat',[cur.id]);
-   else if(a==='take')act('take',[cur.id]);
-   else if(a==='board'){const L=otherShips(cur);shipN=8;shipL=null;if(L.length===1)act('board',[cur.id,L[0].id]);else setTap({t:'board',a:cur.id,txt:''})}
-   else if(a==='ship')act('board',[cur.id,+v],r=>{shipL=null;if(r.ok)setTap(null);sheet(true)});
+   else if(a==='rebase'){view=null;setTap({t:'rebase',a:cur.id,x:basePos(cur)[0],y:basePos(cur)[1],rg:hopR(cur),txt:'Tap an air base or carrier in range'})}
+   else if(a==='retreat')act('retreat',[cur.id],shut);
+   else if(a==='take')act('take',[cur.id],shut);
+   else if(a==='board'){const L=otherShips(cur);shipN=8;shipL=null;if(L.length===1)act('board',[cur.id,L[0].id],shut);else setTap({t:'board',a:cur.id,txt:''})}
+   else if(a==='ship')act('board',[cur.id,+v],r=>{shipL=null;if(r.ok)setTap(null);shut(r)});
    else if(a==='shipm')shipN+=8;
    else if(a==='shipx')setTap(null);
-   else if(a==='see'){const f=byId(+v);if(f)centerOn(f.x,f.y,Math.max(V.z,2.5))}
-   else if(a==='land')setTap({t:'land',a:cur.id,txt:'Tap a city on the coast to land your troops'});
-   else if(a==='home')act('home',[cur.id]);
-   else if(a==='patx')act('patrolEnd',[cur.id]);
+   else if(a==='see'){const f=byId(+v);if(f){view=null;centerOn(f.x,f.y,Math.max(V.z,2.5))}}
+   else if(a==='land'){view=null;setTap({t:'land',a:cur.id,txt:'Tap a city on the coast to land your troops'})}
+   else if(a==='home')act('home',[cur.id],shut);
+   else if(a==='patx')act('patrolEnd',[cur.id],shut);
    else if(a==='pat'){view=null;const air=amode(cur)==='air',hc=heliOnly(cur),rg=air?opRange(cur):0,[bx,by]=air?basePos(cur):[cur.x,cur.y];setTap({t:'pat',a:cur.id,x:bx,y:by,rg,hc,txt:cur.pat?'Tap where the patrol should go':air||hc?'Tap the middle of the area to circle':'Tap a city or road spot for the other end'})}
    else if(a==='atk'){view=null;const air=amode(cur)==='air',rg=air?opRange(cur):0,[bx,by]=air?basePos(cur):[cur.x,cur.y];setTap({t:'atk',a:cur.id,x:bx,y:by,rg,txt:amode(cur)==='land'?'Tap an enemy unit or city to attack':'Tap an enemy unit to attack'})}
    else if(a==='split'){if(cnt({u:poolU(poolOf(cur))})<2)toast('Only one '+U[Object.keys(cur.u)[0]].n+' is here, so there is nothing to split');else pick={id:cur.id,n:{}}}
@@ -2532,14 +2534,14 @@ function wireUI(){
    else if(a==='pkfill'&&pick){pick.n={};let f=freeSeats(cur);const u=poolU(loadPool(cur));for(const k of Object.keys(u).sort((p,q)=>(U[q].tech||0)-(U[p].tech||0)||U[q].hp-U[p].hp)){const c=Math.min(f,u[k]);if(c)pick.n[k]=c;f-=c}}
    else if(a==='pkhalf'&&pick){pick.n={};const u=poolU(poolOf(cur));for(const k in u)pick.n[k]=Math.floor(u[k]/2);if(!picked())pick.n[Object.keys(cur.u)[0]]=1}
    else if(a==='pkstay'&&pick)act('split',[cur.id,pick.n],r=>{if(r.ok){pick=null;prevSel=0;sel={t:'a',id:r.id}}});
-   else if(a==='pkhome'&&pick)act('split',[cur.id,pick.n],r=>{if(r.ok){pick=null;prevSel=0;sel={t:'a',id:r.id};act('home',[r.id])}});
+   else if(a==='pkhome'&&pick)act('split',[cur.id,pick.n],r=>{if(r.ok){const g=r.id;act('home',[g],q=>{if(!q.ok&&sel===s0){pick=null;prevSel=0;sel={t:'a',id:g}}shut(q)})}});
    else if((a==='pkgo'||a==='pkpat')&&pick){view=null;const air=amode({u:pick.n})==='air',rg=air?opRange({...cur,u:pick.n}):0,[bx,by]=air?basePos(cur):[cur.x,cur.y];
     setTap({t:a==='pkgo'?'go':'pat',a:cur.id,n:pick.n,x:bx,y:by,rg,hc:a==='pkpat'&&heliOnly({u:pick.n}),txt:a==='pkpat'?(air||heliOnly({u:pick.n})?'Tap the middle of the area to circle':'Tap where the new group should patrol'):'Tap where to send the new group, or an enemy'})}
    else if(a==='merge')act('merge',[cur.id]);
    else if(a==='stop')act('stop',[cur.id]);
    else if(a==='drop'){view=null;setTap({t:'drop',a:cur.id,x:cur.x,y:cur.y,rg:DROP,txt:'Tap a city to drop on ('+cur.u.abn*DROPF+' fuel)'})}
-   else if(a==='joinc')act('board',[prevSel,cur.id],r=>{if(r.ok)prevSel=0});
-   else if(a==='join')act('join',[prevSel,cur.id],r=>{if(r.ok){sel={t:'a',id:r.id};prevSel=0}});}
+   else if(a==='joinc')act('board',[prevSel,cur.id],shut);
+   else if(a==='join')act('join',[prevSel,cur.id],shut);}
   if(!S.vw)instNow();sheet(true)});
  $('sheet').addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.f==='ally'){act('allyNew',[alName]);alName='';document.activeElement&&document.activeElement.blur()}});
  $('sheet').addEventListener('input',e=>{if(e.target.id==='alq'){alName=e.target.value;return}if(e.target.id!=='admq')return;ADQ.q=e.target.value;prevB='';clearTimeout(ADQ.t);ADQ.t=setTimeout(findPl,350)});
