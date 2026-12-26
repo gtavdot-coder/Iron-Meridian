@@ -458,9 +458,9 @@ const YIELD={army:{sup:1.5,man:.8},air:{money:4,comp:.8},naval:{money:7,fuel:1.5
 // what a city makes in an hour at normal speed
 function cityOut(i){const p=S.prov[i],n=S.nat[p.o],t=n.tech,o={money:0,sup:0,comp:0,fuel:0,elec:0,rare:0,man:0};if(!n.major)return o;
  let m=ownRate(p)*(p.dev>0?.15:1)*(.3+.007*(p.mo??70));if(!hum(p.o))m*=[.75,1,1.3][S.diff];const z=size(i);
- const m0=m,ind=p.b.ind||0;o.money=(1.9*z*wealth(i)+(p.cap?18:0))*m*(1+ind*INDT);o.man=.45*z*m;
+ const m0=m,ind=p.b.ind||0;o.money=(2.6*z*wealth(i)+(p.cap?40:0))*m*(1+ind*INDT);o.man=.45*z*m;
  m*=(1+ind*INDR)*(1+(t.g_eco1?.2:0)+(t.g_eco2?.2:0));
- o.sup=.3*m;o.comp=.2*z*m;o[p.res]+=(p.res==='comp'?1.7*z:p.res==='elec'?1.3*z*(n.doc==='W'?1.2:1):p.res==='rare'?2.4:p.res==='fuel'?3.4:FARM[MP[i].terr])*m;
+ o.sup=.45*m;o.comp=.45*z*m;o[p.res]+=(p.res==='comp'?1.7*z:p.res==='elec'?1.3*z*(n.doc==='W'?1.2:1):p.res==='rare'?2.4:p.res==='fuel'?3.4:FARM[MP[i].terr])*m;
  for(const k in YIELD)if(p.b[k])for(const q in YIELD[k])o[q]+=YIELD[k][q]*p.b[k]*m0;return o}
 
 
@@ -1136,7 +1136,7 @@ const mkX=r=>S.mk&&S.mk[r]||1,price=r=>PRICE[r]*mkX(r);
 const deal=(r,q)=>{const x=mkX(r),y=Math.max(.4,Math.min(3,x*Math.exp(q/MKQ)));return Math.round(Math.abs(q)*PRICE[r]*(x+y)/2*(q<0?SELL:1))};
 function trade(o,r,q){const n=S.nat[o],c=deal(r,q);if(q>0?n.money<c:n[r]<-q)return false;n.money+=q>0?-c:c;n[r]+=q;(S.mk=S.mk||{})[r]=Math.max(.4,Math.min(3,mkX(r)*Math.exp(q/MKQ)));return true}
 // units are paid, and use up a little of what they are made of
-const UPK={};UK.forEach(k=>{const c=U[k].cost;UPK[k]={money:c.money*.012,sup:.2+(c.sup||0)*.008,comp:(c.comp||0)*.005,fuel:(c.fuel||0)*.012,elec:(c.elec||0)*.005,man:(c.man||0)*.004}});
+const UPK={};UK.forEach(k=>{const c=U[k].cost;UPK[k]={money:c.money*.006,sup:.12+(c.sup||0)*.008,comp:(c.comp||0)*.005,fuel:(c.fuel||0)*.012,elec:(c.elec||0)*.005,man:(c.man||0)*.004}});
 // health each unit of a group gets back in a day where it is now
 // the Abraham Lincoln is a base at sea: whoever is aboard heals as in a city with the best hospital, and ships beside it as in port
 const HQH=4*SPEED,atHQ=a=>{const f=a.bc&&byId(a.bc);return!!f&&abe(f)&&dist(a.x,a.y,f.x,f.y)<.5};
