@@ -270,8 +270,8 @@ const U={
  // the two best planes of the war (the owner's wish): they beat every other plane and helicopter at everything, nothing hits harder, and nothing takes more damage, not even an aircraft carrier. Both have
  // the same stats: 280 against everything, 800 health, 200 miles of reach (rg), 700 miles of flight and 2,250 mph.
  // adm: only an owner account can have them (see elite)
- f22:{n:'F-22 Raptor',c:'jet',hp:800,sp:60,op:75,rg:21.5,adm:1,st:1,d:{s:280,a:280,h:280,j:280,n:280,u:280},cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
- f35:{n:'F-35 Lightning II',c:'jet',hp:800,sp:60,op:75,rg:21.5,adm:1,st:1,d:{s:280,a:280,h:280,j:280,n:280,u:280},cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
+ f22:{n:'F-22 Raptor',c:'jet',hp:800,sp:60,op:75,rg:21.5,adm:1,st:1,d:{s:280,a:280,h:280,j:280,n:280,u:280},ml:['cm','bm','chem','nbm','icbm'],cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
+ f35:{n:'F-35 Lightning II',c:'jet',hp:800,sp:60,op:75,rg:21.5,adm:1,st:1,d:{s:280,a:280,h:280,j:280,n:280,u:280},ml:['cm','bm','chem','nbm','icbm'],cost:C(900,{comp:130,fuel:70,elec:120,rare:90,man:6}),t:40,b:['air',3],tech:4,req:'stf'},
  stb:{n:'Stealth Bomber',c:'jet',hp:40,sp:38,op:75,st:1,d:{s:30,a:28,n:14},cost:C(520,{comp:80,fuel:60,elec:70,rare:60,man:6}),t:40,b:['air',3],tech:3,req:'bmb'},
  // carries ground troops over the sea, lcap on each. It has no weapons and can't attack
  tshp:{n:'Transport Ship',c:'ship',hp:70,sp:6.5,lcap:20,d:{},cost:C(140,{comp:45,fuel:15,man:8}),t:16,b:['naval',1]},
@@ -969,13 +969,14 @@ function nearestOwn(o,x,y){let b=-1,bd=1e9;S.prov.forEach((p,i)=>{if(p.o===o){co
 // hours a missile flies: AIRT to anywhere in range when an aircraft fires it, otherwise by distance and at least that long
 // how far a missile goes: the same from a truck, ship, plane or silo
 const rgOf=k=>MS[k].rg;
-const flyH=(k,d,air)=>air?AIRT:Math.max(1,d/MS[k].sp)/4/SPEED;
+// (an ICBM takes as long from a plane as from a silo, it can cross the whole world)
+const flyH=(k,d,air)=>air&&k!=='icbm'?AIRT:Math.max(1,d/MS[k].sp)/4/SPEED;
 // missiles fly 4 times as fast as they used to: the ones already in the air speed up too
 function quickMs(){if(S.m4)return;S.m4=1;for(const m of S.ms)m.dur/=4}
 // tg: the enemy group it is aimed at. The missile follows it for as long as the launching side can see it.
 function launch(o,src,k,x,y,by,tg){if(!hum(o)&&(provAt(x,y)>=0&&isOwn(S.prov[provAt(x,y)].o)||S.armies.some(b=>isOwn(b.o)&&(b.id===tg||dist(b.x,b.y,x,y)<=MS[k].r))))return'Not at the owner';{const p=provAt(x,y),b=tg&&byId(tg),f=b?b.o:p>=0?S.prov[p].o:-1;if(f>=0&&ally(o,f))return S.nat[f].name+' is your ally. Allies can not attack each other';if(b&&cargo(b))return ONLYJ}const from=by&&by.at,air=!!(by&&by.air);const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>rgOf(k))return'Target out of range';
  n.msl[k]--;const d=dist(sx,sy,x,y);S.ms.push({k,o,x0:from?from[0]:sx,y0:from?from[1]:sy,x1:x,y1:y,p:0,dur:flyH(k,d,air),...(tg?{tg}:{})});
- const tp=provAt(x,y);if(m.nuke){log(`${n.name} launched a ${m.n}${tp>=0?' at '+MP[tp].n:''}!`);toast(`☢ ${n.name} launched a ${m.n}!`,ALL)}else if(who(o))toast(m.n+' launched',o);
+ const tp=provAt(x,y);if(m.nuke){log(`${n.name} launched ${k==='icbm'?'an':'a'} ${m.n}${tp>=0?' at '+MP[tp].n:''}!`);toast(`☢ ${n.name} launched ${k==='icbm'?'an':'a'} ${m.n}!`,ALL)}else if(who(o))toast(m.n+' launched',o);
  if(o===S.pl)snd('launch');for(const h of people())if(h!==o&&(tp>=0&&S.prov[tp].o===h||S.armies.some(a=>a.o===h&&dist(a.x,a.y,x,y)<=m.r))){const t=m.n+' from '+n.name+' is heading '+(tp>=0?'for '+MP[tp].n:'for your forces at sea')+' and lands in '+Math.round(flyH(k,d,air)*60)+' min';if(!m.nuke)toast(t,h);alertMe('missile',t,'','',h)}
  if(tp>=0){const to=S.prov[tp].o;if(to!==o&&S.nat[to].major&&rel(o,to)!=='war')setRel(o,to,'war');else invade(o,to)}
  if(tg){const b=S.armies.find(q=>q.id===tg);if(b&&b.o!==o){if(S.nat[b.o].major&&rel(o,b.o)!=='war')setRel(o,b.o,'war');else invade(o,b.o)}}if(o===S.pl&&ADo(o).tp)strikeNow();return''}
@@ -1469,9 +1470,9 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
 // where a circling plane is on the screen right now, so that its missile leaves from the plane and not from the middle of its circle
 const SHOWN=new Map();
 function launchers(o,mk){const out=[];
- if(mk==='icbm'){S.prov.forEach((p,i)=>{if(p.o===o&&p.b.silo)out.push({x:MP[i].x,y:MP[i].y,n:'Silo at '+MP[i].n,p:i})});return out}
+ if(mk==='icbm'){S.prov.forEach((p,i)=>{if(p.o===o&&p.b.silo)out.push({x:MP[i].x,y:MP[i].y,n:'Silo at '+MP[i].n,p:i})})}
  for(const a of S.armies)if(a.o===o)for(const k in a.u)if(a.u[k]&&U[k].ml&&U[k].ml.includes(mk)){out.push({x:a.x,y:a.y,n:U[k].n,a:a.id,at:o===S.pl&&SHOWN.get(a.id),air:U[k].c==='jet'});break}
- S.prov.forEach((p,i)=>{if(p.o===o&&p.b.silo&&mk!=='cm')out.push({x:MP[i].x,y:MP[i].y,n:'Silo at '+MP[i].n,p:i})});return out}
+ if(mk!=='icbm')S.prov.forEach((p,i)=>{if(p.o===o&&p.b.silo&&mk!=='cm')out.push({x:MP[i].x,y:MP[i].y,n:'Silo at '+MP[i].n,p:i})});return out}
 
 // ---------- visibility ----------
 // Fog of war, the same for every nation, AI included: you only know about enemies very close
@@ -2384,7 +2385,7 @@ function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a)
   if(helpOn)h+=`<p class="tip">${scouts(a)?'Drones are unarmed. Tap Patrol, then an area to circle: enemies show on the map only while they are inside that circle.':boat(a)?'Carries '+U.tshp.lcap+' land units and has no weapons, so send warships along. In one of your ports tap Load troops, or pick troops anywhere and tap Board transport. Then tap Land troops and a city on the coast.':!armed(a)?'Unarmed. Tap Patrol, then an area to watch.':m==='air'?'Tap Patrol, then an area to circle. They attack enemies inside the ring, go home to refuel and rearm after every attack, then fly back. Or tap a point inside the blue ring for a single 6-hour mission.':'Tap a city or any spot on a road in your land to move there, or tap an enemy unit to attack it, then tap Confirm. Patrol keeps them moving between two points and attacking enemies they spot.'+(m==='land'?(heliOnly(a)?' Helicopters fly straight there. They can also work from an aircraft carrier. After every attack they go home to refuel and rearm, then fly back.':' Troops follow the roads and build a bridge at every river, which takes '+Math.round(BRT*60)+' minutes. It stands for a day, for all your troops. To cross the sea they board a C-17 or a Transport Ship, '+U.c17.cap+' units on each.'):'')+(a.u.abn&&dropBase(a)<0?' Airborne infantry can paradrop from a city with an Air Base.':'')}</p>`;
   const sk=[...STK.values()].find(L=>L.includes(a)),by=(sk||[]).filter(b=>b!==a).slice(0,60);if(by.length&&!airborne(a)&&!a.path.length)h+='<button class="fold" data-a="othg" aria-expanded="'+othOpen+'">Your other groups here ('+by.length+')<i></i></button>'+(othOpen?'<div class="lst">'+by.map(armyRow).join('')+'</div>':'');
   const ml=new Set();for(const k in a.u)(U[k].ml||[]).forEach(x=>ml.add(x));
-  if(ml.size){const n=S.nat[S.pl];h+='<h4>LAUNCH MISSILE</h4><div class="cards">'+[...ml].map(k=>`<div class="card"><div class="row1"><span class="ib" style="background-color:var(--red)">${art('m_'+k)}</span><b>${MS[k].n}</b></div><small>${n.msl[k]} in stock · range ${miles(rgOf(k))}</small><button class="btn red" data-a="fire:${k}" ${n.msl[k]>0?'':'disabled'}>Aim</button></div>`).join('')+'</div>'}}
+  if(ml.size){const n=S.nat[S.pl];h+='<h4>LAUNCH MISSILE</h4><div class="cards">'+[...ml].map(k=>`<div class="card"><div class="row1"><span class="ib" style="background-color:var(--red)">${art('m_'+k)}</span><b>${MS[k].n}</b></div><small>${n.msl[k]} in stock · range ${rgOf(k)>9000?'global':miles(rgOf(k))}</small><button class="btn red" data-a="fire:${k}" ${n.msl[k]>0?'':'disabled'}>Aim</button></div>`).join('')+'</div>'}}
  return[head,h]}
 function resSheet(){const n=S.nat[S.pl],day=dayNow();
  let h=`<div class="lst">${[0,1].map(j=>{const r=n.rs[j];return r?`<div class="li"><span class="badge" style="background:var(--pan3)">${r.k.startsWith('m_')?art(r.k):r.k.startsWith('u_')?art(r.k.slice(2)):TECH[r.k].up?art(TECH[r.k].up):ico('flask')}</span><div class="g">${TECH[r.k].n}<small>${tl(r.l)} left</small><div class="meter"><i style="width:${100-100*r.l/r.t}%"></i></div></div><button class="btn alt" data-a="unrs:${r.k}">Cancel</button></div>`:`<div class="li"><span class="badge" style="background:var(--pan2);color:var(--mut)">${ico('flask')}</span><div class="g">Research slot free<small>Pick a project below</small></div></div>`}).join('')}</div>`;
@@ -2401,7 +2402,7 @@ function forcesSheet(){const L=S.armies.filter(a=>a.o===S.pl);const g=m=>L.filte
  let h='';for(const[m,l]of[['land','ARMIES'],['air','AIR WINGS'],['sea','FLEETS']]){const A=g(m);if(A.length)h+=`<h4>${l}</h4><div class="lst">${A.slice(0,100).map(armyRow).join('')}</div>${A.length>100?`<p class="tip">And ${A.length-100} more groups. Tap a city or a group on the map to find them.</p>`:''}`}
  return[`<span class="badge" style="background:var(--pan3)">${ico('forces')}</span><h3>Forces<span class="sub">${L.reduce((s,a)=>s+cnt(a),0)} units in ${L.length} groups</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h||'<p class="tip">No forces.</p>']}
 function mslSheet(){const n=S.nat[S.pl];
- let h=`<p class="tip">Missiles are mobilized in cities with Army Base 3 (ICBMs need a Missile Silo). Fire them from Mobile Missile Launchers, Destroyers, Cruisers, Ballistic Missile Subs, Heavy Bombers or silos. The missile leaves from where the unit is. Fired from an aircraft, it lands in ${Math.round(AIRT*60)} minutes.</p><div class="cards">${MK.map(k=>`<div class="card ${n.tech['m_'+k]?'':'lock'}"><span class="ib bn" style="background-color:${MS[k].nuke?'#7a3d0e':'var(--red)'}">${art('m_'+k)}</span><div class="row1"><b>${MS[k].n}</b></div><small>Stock <b style="color:var(--ink);font-size:15px">${n.msl[k]}</b> · range ${MS[k].rg>9000?'global':miles(MS[k].rg)} · blast ${miles(MS[k].r)}</small></div>`).join('')}</div>`;
+ let h=`<p class="tip">Missiles are mobilized in cities with Army Base 3 (ICBMs need a Missile Silo). Fire them from Mobile Missile Launchers, Destroyers, Cruisers, Ballistic Missile Subs, Heavy Bombers${elite(S.pl)?', F-22s, F-35s':''} or silos. The missile leaves from where the unit is. Fired from an aircraft, it lands in ${Math.round(AIRT*60)} minutes${elite(S.pl)?', an ICBM takes as long as from a silo':''}.</p><div class="cards">${MK.map(k=>`<div class="card ${n.tech['m_'+k]?'':'lock'}"><span class="ib bn" style="background-color:${MS[k].nuke?'#7a3d0e':'var(--red)'}">${art('m_'+k)}</span><div class="row1"><b>${MS[k].n}</b></div><small>Stock <b style="color:var(--ink);font-size:15px">${n.msl[k]}</b> · range ${MS[k].rg>9000?'global':miles(MS[k].rg)} · blast ${miles(MS[k].r)}</small></div>`).join('')}</div>`;
  const up=S.ms.filter(m=>m.o===S.pl||seen(m.x1,m.y1));if(up.length)h+='<h4>IN FLIGHT</h4><div class="lst">'+up.map(m=>{const p=provAt(m.x1,m.y1);const b=m.o===S.pl&&m.tg&&S.armies.find(a=>a.id===m.tg);return`<div class="li"><div class="g"><b>${MS[m.k].n}</b><small class="${m.o===S.pl?'':'dn'}">${m.o===S.pl?'Yours':'From '+S.nat[m.o].name}${b?' · following '+S.nat[b.o].name+' '+gname(b):p>=0?' · to '+MP[p].n:' · to sea'}</small></div><b>${tl(mslLeft(m))}</b></div>`}).join('')+'</div>';
  for(const k of MK){const L=launchers(S.pl,k);if(!n.msl[k]||!L.length)continue;h+=`<h4>${MS[k].n.toUpperCase()} LAUNCHERS</h4><div class="lst">`+L.map(s=>`<div class="li"><div class="g">${s.n}<small>${nearCity(s.x,s.y)}</small></div><button class="btn red" data-a="fire2:${k}:${s.a||''}:${s.p??''}">Aim</button></div>`).join('')+'</div>'}
  return[`<span class="badge" style="background:var(--red)">${ico('missile')}</span><h3>Missiles<span class="sub">Strategic arsenal</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
@@ -2507,7 +2508,7 @@ function wireUI(){
   else if(a==='peace')act('peace',[+v]);
   else if(a==='fire2'){const src=launchers(me,v).find(s=>(w&&s.a===+w)||(x!==''&&s.p===+x));if(src){view=null;setTap({t:'msl',k:v,a:w?+w:0,p:x!==''?+x:null,x:src.x,y:src.y,txt:'Tap an enemy unit or a place for the '+MS[v].n});const X=(src.x-V.x)*V.z,Y=(src.y-V.y)*V.z;if(X<0||Y<0||X>cv.clientWidth||Y>cv.clientHeight)centerOn(src.x,src.y,V.z)}}
   else if(cur){
-   if(a==='fire'){setTap({t:'msl',k:v,a:cur.id,p:null,x:cur.x,y:cur.y,txt:'Tap an enemy unit or a place for the '+MS[v].n})}
+   if(a==='fire'){view=null;setTap({t:'msl',k:v,a:cur.id,p:null,x:cur.x,y:cur.y,txt:'Tap an enemy unit or a place for the '+MS[v].n})}
    else if(a==='rebase')setTap({t:'rebase',a:cur.id,x:basePos(cur)[0],y:basePos(cur)[1],rg:hopR(cur),txt:'Tap an air base or carrier in range'});
    else if(a==='retreat')act('retreat',[cur.id]);
    else if(a==='take')act('take',[cur.id]);
