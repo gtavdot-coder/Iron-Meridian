@@ -323,7 +323,7 @@ UK.forEach(k=>{const u=U[k];if(u.c==='jet'&&u.d.j)u.d.g=u.d.j});
 // Radar: how far, and what it picks up (land, h helicopters, j planes, n ships). Stealth units give no echo
 const RDR={maa:[45,'hj'],sam:[70,'hj'],tds:[95,'hj'],radr:[95,'hj'],awacs:[130,'hjn'],npa:[80,'n'],ashel:[60,'n'],corv:[45,'hjn'],frig:[60,'hjn'],dest:[75,'hjn'],cru:[90,'hjn'],carr:[90,'hjn'],abe:[90,'hjn'],onav:[75,'hjn']};
 // Which stealth units a unit can uncover within its sight: s ground, j air, u submarines
-const FIND={abe:'sju',recon:'s',spec:'s',mrec:'s',oinf:'s',asf:'j',f16:'j',stf:'j',f22:'js',f35:'js',ojet:'j',awacs:'j',sam:'j',radr:'j',frig:'u',dest:'u',asub:'u',ashel:'u',npa:'u',onav:'u',corv:'u'};
+const FIND={abe:'sju',recon:'s',spec:'s',mrec:'s',oinf:'s',asf:'j',f16:'j',stf:'j',f22:'sju',f35:'sju',ojet:'j',awacs:'j',sam:'j',radr:'j',frig:'u',dest:'u',asub:'u',ashel:'u',npa:'u',onav:'u',corv:'u'};
 const ROUGH=1.25,AASB=1.25,AASH=6,OFFB=1.15,LVB=.15,DUG=.8;
 const WIN=.7; // a war has no time limit: the first nation to own this share of the world wins it
 // How fast the world runs. Everything goes by it: movement, income and upkeep, morale, healing and missiles, and each timer
@@ -1344,7 +1344,7 @@ const attacking=a=>{const b=a.at>=nowH()-LATE&&byId(a.ft);return b&&canGoOn(a,b)
 // a chosen target (a.tg): go after it, stop as soon as it is in range, and keep hitting it before anything else
 const reachOn=(a,b)=>{if(amode(a)==='air')return reachR(a);let r=0;const cl=classesOf(b);for(const k in a.u){const u=U[k];for(const c of cl)if(u.d[c]||u.df[c])r=Math.max(r,hitTo(u,c))}return r};
 function chase(a){const b=S.armies.find(q=>q.id===a.tg),me=who(a.o),end=t=>{delete a.tg;if(amode(a)!=='air')a.path=[];if(me&&t)toast(t,a.o)};if(a.dr||a.brd)return;if(!armed(a)){end('');return}if(!b||!cnt(b)){end('Target destroyed');return}if(!hostile(a.o,b.o)){end('');return}if(!canHit(a,b)){end('These units cannot hit that target');return}if(b.dk||b.st==='base'&&b.bc&&amode(b)==='air'){const c=byId(b.bc);if(c&&canHit(a,c))a.tg=c.id;else end('They landed on their carrier');return}
- const sees=canSpot(a.o,b);if(amode(a)==='air'){if(a.st==='base'||a.st==='back'){delete a.tg;return}if(!sees){if(a.st==='pat')end('Lost sight of the target');return}const[bx,by]=basePos(a);if(dist(bx,by,b.x,b.y)>opRange(a)){a.st='back';end('Target flew or moved out of range');return}a.tx=b.x;a.ty=b.y;if(a.st==='pat'){a.x=b.x;a.y=b.y}return}
+ const sees=canSpot(a.o,b);if(amode(a)==='air'){if(a.st==='base'||a.st==='back'){delete a.tg;return}if(!sees){if(a.st==='pat'){if(a.ns){delete a.ns;end('Lost sight of the target')}else a.ns=1}return}delete a.ns;const[bx,by]=basePos(a);if(dist(bx,by,b.x,b.y)>opRange(a)){a.st='back';end('Target flew or moved out of range');return}a.tx=b.x;a.ty=b.y;if(a.st==='pat'){a.x=b.x;a.y=b.y}return}
  const d=dist(a.x,a.y,b.x,b.y);if(sees&&d<=reachOn(a,b)*.94){a.path=[];return}if(sees&&heliOnly(a)&&heliFar(a,b.x,b.y,1)){end('Target flew or moved out of range');return}if(!sees){if(!a.path.length)end('Lost sight of the target');return}
  const e=a.path[a.path.length-1],w=amode(a)==='sea'?laneSpot(b.x,b.y).q:b;if(!e||dist(e[0],e[1],w.x,w.y)>6){const p=routeFor(a,b.x,b.y,20000);if(p&&p.length)a.path=p;else if(p)end('The target is too far from the sea routes to hit');else end('No way to reach the target')}}
 // A group of the player's that had to stop and fight on its way (a.go is where it was going) carries on once nobody close by is
@@ -1546,13 +1546,15 @@ function launchers(o,mk){const out=[];
 const SIGHT=4,FARSEE=8;let SRC=[],SRCM=[];
 const seen=(x,y)=>!!AD().rev||SRC.some(q=>dist(q[0],q[1],x,y)<=q[2]);
 let ECHO=[],IDN=new Set(),BLIP=[];
-const SCOUTS=new Set(['recon','spec','mrec','oinf','uav','awacs']);
+const SCOUTS=new Set(['recon','spec','mrec','oinf','uav','awacs','f22','f35']);
 function buildSight(){SRCM=S.nat.map(()=>[]);ECHO=S.nat.map(()=>[]);const rm=S.nat.map(n=>n.tech.g_radar?1.4:1);
  S.prov.forEach((p,i)=>{SRCM[p.o].push([MP[i].x,MP[i].y,SIGHT*rm[p.o],p.b.radar?'sju':'',0]);if(p.b.radar)ECHO[p.o].push([MP[i].x,MP[i].y,110*rm[p.o],'hjn'])});
  for(const[i,L]of atCity())for(const o of new Set(L.map(a=>a.o)))SRCM[o].push([MP[i].x,MP[i].y,NEARC+.1,'sju',0]);
  for(const a of S.armies){const air=airborne(a);let v=air?a.st==='pat'?Math.max(FARSEE,PR(a)):FARSEE:orbits(a)?FARSEE:posted(a)?PSHIP(a)/rm[a.o]:SIGHT,find='',sc=0;const h=air?-1:provAt(a.x,a.y),out=h>=0&&S.prov[h].o!==a.o;
   // a drone on patrol reveals exactly the circle drawn on the map and nothing on the way there or back
   if(a.u.uav&&(air||a.st==='base')){if(a.st==='pat'){const q=a.pat||{x:a.tx,y:a.ty};SRCM[a.o].push([q.x,q.y,PRAD.uav,'',1])}if(air&&scouts(a))continue}
+  // the F-22 and F-35 scout too: their circle once they are there, nothing in it can hide, and on the way what is close to them like any plane
+  if(a.st==='pat'&&(a.u.f22||a.u.f35)&&air){const q=a.pat||{x:a.tx,y:a.ty};SRCM[a.o].push([q.x,q.y,PR(a),'sju',1]);continue}
   const on=air||amode(a)!=='air';for(const k in a.u){if(!on)continue;if(out&&U[k].v)v=Math.max(v,FARSEE);if(FIND[k])find+=FIND[k];if(SCOUTS.has(k)&&k!=='uav')sc=1;if(RDR[k])ECHO[a.o].push([a.x,a.y,RDR[k][0]*rm[a.o],RDR[k][1]])}
   SRCM[a.o].push([a.x,a.y,v*rm[a.o],find,sc])}
  // groups at the same spot look only once, with the best range among them
