@@ -2223,7 +2223,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   const hd=on?13:10;c.beginPath();c.moveTo(ex,ey);c.lineTo(ex-hd*Math.cos(an-.5),ey-hd*Math.sin(an-.5));c.lineTo(ex-hd*Math.cos(an+.5),ey-hd*Math.sin(an+.5));c.closePath();c.strokeStyle='rgba(6,12,16,.75)';c.lineWidth=3;c.stroke();c.fillStyle=hue;c.fill();
   if(on){c.strokeStyle=hue;c.lineWidth=2;c.beginPath();c.arc(ex,ey,12,0,7);c.stroke()}
   // a patrol back and forth never arrives, so its time is only shown while it is selected
-  if(on||!(a.pat&&a.pat.ax!=null&&!a.pat.s)){const ho=homeTo(a),k=ho&&on&&one1(a)?Object.keys(a.u).find(k=>a.u[k]):'';tags.push([on,q,(k?U[k].n+' '+nosT(a,k,2)+' ':'')+(ho?(k?'to ':'To ')+ho+' · ':'')+about(eta(a)),on?'#ffc65c':'#e8eef2',a])}});
+  if(on||!(a.pat&&a.pat.ax!=null&&!a.pat.s))tags.push([on,q,about(eta(a)),on?'#ffc65c':'#e8eef2',a])});
  const ring=(X,Y,R,mine,hot)=>{const[x,y]=sc(X,Y);c.beginPath();c.arc(x,y,R*V.z,0,7);c.fillStyle=mine?`rgba(110,190,255,${hot?.13:.07})`:'rgba(229,73,58,.08)';c.fill();c.strokeStyle=mine?`rgba(140,210,255,${hot?.95:.6})`:'rgba(229,73,58,.7)';c.lineWidth=hot?2.2:1.5;c.setLineDash([7,5]);c.stroke();c.setLineDash([]);c.beginPath();c.arc(x,y,2.5,0,7);c.fillStyle=mine?'#8fd2ff':'#e5493a';c.fill()};
  if(sa&&sa.o===S.pl&&amode(sa)!=='air'&&!sa.brd&&!sa.dr&&armed(sa)){const o=OFF.get(sa.id);ring(sa.x+(o?o.cx:0),sa.y+(o?o.cy:0),reachR(sa),1,1)}
  for(const a of S.armies)if(a.o===S.pl&&a.pat&&a.pat.s&&!(sa===a&&!a.path.length))ring(a.pat.bx,a.pat.by,PSHIP(a),1,sa===a);
