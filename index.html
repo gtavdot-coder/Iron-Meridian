@@ -2260,7 +2260,8 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
  // how long each group still needs, at the end of its route; below any unit standing there, the selected one first, and none on top of another
  // each time stands at the end of its own route or on the line itself, never off it, with a picture of the group it is for. No room: no time,
  // except for the selected group
- LBT=[];{const put=[];c.font='700 12px Inter,sans-serif';c.textBaseline='middle';for(const[on,L,t,hue,a]of tags.sort((a,b)=>b[0]-a[0])){const IW=24,w2=c.measureText(t).width+IW+12,free=(X,Y)=>!put.some(q=>Math.abs(q[0]-X)<(q[2]+w2)/2+2&&Math.abs(q[1]-Y)<22)&&!tokens.some(k=>k.w>12&&k.mx<1e8&&X+w2/2>k.x-3&&X-w2/2<k.x+k.w+3&&Y+20>k.y-(k.w>=26?17:8)&&Y<k.y+k.h+7),D=12+w2/2;
+ // arrival times only from about as close as the owner's screenshot (zoom 2.7), further out they cover the map
+ LBT=[];if(V.z>=2.5){const put=[];c.font='700 12px Inter,sans-serif';c.textBaseline='middle';for(const[on,L,t,hue,a]of tags.sort((a,b)=>b[0]-a[0])){const IW=24,w2=c.measureText(t).width+IW+12,free=(X,Y)=>!put.some(q=>Math.abs(q[0]-X)<(q[2]+w2)/2+2&&Math.abs(q[1]-Y)<22)&&!tokens.some(k=>k.w>12&&k.mx<1e8&&X+w2/2>k.x-3&&X-w2/2<k.x+k.w+3&&Y+20>k.y-(k.w>=26?17:8)&&Y<k.y+k.h+7),D=12+w2/2;
    const[x,y]=L[L.length-1],at=[[x,y+S0/2+4],[x,y-S0/2-24],[x+D,y-10],[x-D,y-10]];let n=0;
    // back along the line, a spot every 26 pixels
    for(let i=L.length-1,left=40;i>0&&n<40;i--){const[x1,y1]=L[i],[x0,y0]=L[i-1],l=Math.hypot(x0-x1,y0-y1);while(left<=l&&n<40){const k=left/l,X=x1+(x0-x1)*k,Y=y1+(y0-y1)*k;if(X>w2/2&&X<w-w2/2&&Y>0&&Y<h)at.push([X,Y-10]);left+=26;n++}left-=l}
