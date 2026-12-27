@@ -184,7 +184,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 #menu .mcard{width:var(--cw)}
 #menu :is(#go,#cont){position:sticky;bottom:-8px;z-index:1;box-shadow:0 0 0 11px var(--pan)}
 @media(orientation:portrait){#menu{--ph:41dvh;align-items:flex-end;justify-content:center;background:#050b18;overflow:hidden}
- #menu::before{aspect-ratio:2380/2160;width:max(100vw,(var(--ph) + var(--st))*1.13);left:50%;top:var(--st);transform:translateX(-50%);background-image:url(img/start-tall.webp?v=3);-webkit-mask:linear-gradient(#0000,#000 3% 88%,#0000);mask:linear-gradient(#0000,#000 3% 88%,#0000)}
+ #menu::before{aspect-ratio:1080/2038;width:100vw;left:0;top:calc(var(--st) + var(--ph)*.04 - 0.292*100vw);transform:none;background-image:url(img/start-tall.webp?v=4);-webkit-mask:linear-gradient(#000 80%,#0000);mask:linear-gradient(#000 80%,#0000)}
  #menu .mcard{width:min(480px,100%);max-height:calc(100dvh - var(--ph) - var(--st) - 16px - var(--sb))}}
 </style>
 <div id="menu" class="ov hide"><div class="mcard">
