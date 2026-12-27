@@ -1951,13 +1951,22 @@ const P2={};const ip=n=>P2[n]||(P2[n]=new Path2D(IC[n]));
 const ico=(n,st='')=>`<svg class="i" viewBox="0 0 24 24" ${st?`style="${st}"`:''}><path d="${IC[n]}"/></svg>`;
 // unit pictures: one sheet, 8 across, 256x192 each. A ^ marks the view from above, used in flight. Made by tools/unit-art.
 const ARO={};'minf natg spec abn mech recon mbt afv td arty mlrs maa sam tds mml tart mar radr oinf otnk ahel ashel asf sf nsf stf uav awacs bmb stb gun npa c17 f22 f35 ohel ojet corv frig dest cru carr onav asub bsub m_cm m_bm m_chem m_nbm m_icbm tshp abe f16 ac13 huey joly wolf ospr stry linf aasl mrec ahel^ ashel^ uav^ asf^ sf^ nsf^ awacs^ bmb^ stf^ stb^ gun^ npa^ ohel^ ojet^ c17^ f22^ f35^ f16^ ac13^ corv^ frig^ dest^ cru^ carr^ onav^ asub^ bsub^ tshp^ abe^ mech^ recon^ mbt^ afv^ td^ arty^ mlrs^ maa^ sam^ tds^ mml^ tart^ radr^ otnk^ huey^ joly^ wolf^ ospr^ stry^'.split(' ').forEach((k,i)=>ARO[k]=i);let ART=null;
-if(typeof Image!=='undefined'){const im=new Image();im.onload=()=>{ART=im;wake()};im.src='units.webp?v=11'}
+function loadArt(){const im=new Image();im.onload=()=>{ART=im;SPR.clear();OSP.clear();wake()};im.src='units.webp?v=11'}
 const art=(k,alt)=>!k?'':ART&&ARO[k]!=null?`<i class="ua" style="background-position:${ARO[k]%8/7*100}% ${(ARO[k]>>3)/13*100}%"></i>`:ico(alt||(k.startsWith('m_')?'missile':U[k].ic));
 // pictures are shrunk once per size and kept, which is much faster than shrinking them on every frame
 const SPR=new Map();
 function sprite(k,x,y,w,rot,flip){const W2=Math.ceil(w*Math.min(2,devicePixelRatio||1)/32)*32,key=k+W2;let q=SPR.get(key);
  if(!q){if(SPR.size>400)SPR.clear();const i=ARO[k];q=document.createElement('canvas');q.width=W2;q.height=W2*.75;const g=q.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(ART,i%8*256,(i>>3)*192,256,192,0,0,W2,W2*.75);SPR.set(key,q)}
  c.save();c.translate(x,y);if(rot)c.rotate(rot);if(flip)c.scale(-1,1);c.drawImage(q,-w/2,-w*.375,w,w*.75);c.restore()}
+// Phones throw away pictures kept in graphics memory, mostly when the player switches to another app: the canvases are still there, but empty.
+// So everything kept is drawn again when the game comes back, and one of them (or the map) is looked at every 2 seconds, in case it happens in between
+let picT=0,picBad=0,picN=0,PIX=null;
+function freshPics(){SPR.clear();OSP.clear();BOOM=null;BG=PB=null;LV=[];B={};BGK='';dirty=true;wake(400)}
+function checkPics(now){if(now-picT<2000||!ART)return;picT=now;const L=OSP.size?OSP:SPR,q=(picN^=1)&&BG?BG:[...L.values()][Math.floor(Math.random()*L.size)];if(!q)return;if(!PIX){const e=document.createElement('canvas');e.width=e.height=4;PIX=e.getContext('2d',{willReadFrequently:true})}
+ PIX.clearRect(0,0,4,4);PIX.drawImage(q,0,0,4,4);if(PIX.getImageData(0,0,4,4).data.some((v,i)=>i%4<3&&v>8)){picBad=0;return}
+ // still empty after drawing it again: the picture they come from is broken, load it once more
+ if(++picBad%3===0)loadArt();freshPics()}
+if(typeof Image!=='undefined'){loadArt();const back=()=>{if(!document.hidden)freshPics()};document.addEventListener('visibilitychange',back);addEventListener('pageshow',e=>{if(e.persisted)back()});cv.addEventListener('contextrestored',()=>{picT=0;back()})}
 // a unit without a tile behind it: the picture with a line around its shape in color cl (whose it is), and a dark edge outside that
 const OSP=new Map();
 function outlined(k,x,y,w,rot,flip,cl,on){const D=Math.min(2,devicePixelRatio||1),W2=Math.ceil(w*D/16)*16,key=k+W2+cl+(on?'!':''),R=(on?2.4:w<34?1.4:1.8)*D,P=Math.ceil(R+2*D);let q=OSP.get(key);
@@ -2192,7 +2201,7 @@ for(let i=0;i<n;i++){const k=(i/n+T*(air?.9:.55))%1,d=R*.55+k*len,sp=m==='sea'?k
 let LBT=[]; // the times drawn last: group, middle of the label, its route on the screen
 function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePixelRatio||1);if(!w||!h||!S)return;
  if(cv.width!==Math.round(w*dp)||cv.height!==Math.round(h*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
- const now=performance.now();if(!REG||(dirty&&now-lastOwnDraw>500)){renderOverlay();dirty=false;lastOwnDraw=now}
+ const now=performance.now();checkPics(now);if(!REG||(dirty&&now-lastOwnDraw>500)){renderOverlay();dirty=false;lastOwnDraw=now}
  slide(now);clampV();c.setTransform(1,0,0,1,0,0);c.fillStyle='#0a2142';c.fillRect(0,0,cv.width,cv.height);drawBase(w,h,dp,now);
  c.setTransform(dp,0,0,dp,0,0);
  const sc=(x,y)=>[(x-V.x)*V.z,(y-V.y)*V.z],fr=S.started&&!S.over&&S.t0?Math.max(0,Math.min(1,minsDue()-minsDone())):0;
