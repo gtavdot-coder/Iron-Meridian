@@ -2478,10 +2478,8 @@ const deckIn=(a,f)=>Math.min(dist(...basePos(a),f.x,f.y),dist(a.x,a.y,f.x,f.y))<
 const baseIn=a=>{const[bx,by]=basePos(a);return S.prov.map((p,i)=>i).filter(i=>S.prov[i].o===a.o&&S.prov[i].b.air&&(a.bc||a.bp!==i)&&dist(bx,by,MP[i].x,MP[i].y)<=hopR(a))};
 function pickDeck(a){const L=otherShips(a).filter(f=>deckIn(a,f)),n=cnt(a);if(!L.length){toast(anyw(a)?'You have no other carrier':'No carrier within '+miles(hopR(a))+'. Bring one closer');return}if(!L.some(f=>seatsFor(f,a)>=n)){toast('No carrier in range has '+n+' free seats. Split the group or make room');return}
  const[bx,by]=basePos(a);pickOn(a,{t:'board',map:1,a:a.id,x:bx,y:by,rg:hopR(a),txt:anyw(a)?'Tap any of your carriers':'Tap a carrier inside the circle'},L)}
-function pickOn(a,t,L){view=null;setTap(t);const bx=t.x,by=t.y;
- // the whole circle in view, or every place to choose from when there is no limit
- const R=anyw(a)?20:hopR(a),P=anyw(a)?L:[],x0=Math.min(bx,a.x,...P.map(q=>q.x))-R,x1=Math.max(bx,a.x,...P.map(q=>q.x))+R,y0=Math.min(by,a.y,...P.map(q=>q.y))-R,y1=Math.max(by,a.y,...P.map(q=>q.y))+R;
- centerOn((x0+x1)/2,(y0+y1)/2,Math.max(minZ(),Math.min(4,(cv.clientWidth-20)/Math.max(1,x1-x0),(cv.clientHeight*.62)/Math.max(1,y1-y0))))}
+// the map stays exactly where the player has it. When none of the places to choose from is on screen, the text says to look around
+function pickOn(a,t,L){view=null;const W1=cv.clientWidth,H1=cv.clientHeight-60;if(!L.some(q=>{const x=(q.x-V.x)*V.z,y=(q.y-V.y)*V.z;return x>0&&y>50&&x<W1&&y<H1}))t.txt+='. Move the map to find one';setTap(t)}
 // what a group can go aboard here: its picture and its name
 const shipKind=a=>!foot(a)?['carr','carrier']:['c17','transport'];
 function shipSheet(a){const now=performance.now(),k=a.id+','+shipN;if(!shipL||shipL.k!==k||now-shipL.t>8000){const n=cnt(a),L=otherShips(a).map(f=>[f,seatsFor(f,a)>=n?0:1,dist(a.x,a.y,f.x,f.y)]).sort((p,q)=>p[1]-q[1]||p[2]-q[2]);
