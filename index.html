@@ -1269,7 +1269,9 @@ function fightStep(dt,clocked,only){const show=!quiet&&typeof document!=='undefi
  buildSight();const L=S.armies,hits=new Map(),BY=new Map(),BS=100,BK2=new Map(),FR=new Set();
  // what the fight needs to know about a group, worked out only for those that get into one: most of a war stands still
  const IM=new Map(),INF={get(a){let i=IM.get(a);if(!i){const m=amode(a);let rc=0;for(const k in a.u)rc=Math.max(rc,hitTo(U[k],'h'));IM.set(a,i={m,emb:m==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0,cl:classesOf(a),dug:dug(a),rc})}return i}};
- for(const a of L){if(who(a.o)&&!inFight(a))FR.add(a);if(a.dk||a.st==='base'&&amode(a)==='air')continue;
+ // planes parked at a base are hit only by a group that was ordered to go for them, nobody picks them by itself
+ const TGS=new Set();for(const a of L)if(a.tg)TGS.add(a.tg);if(only)for(const t of only.values())for(const i of t)TGS.add(i);const parked=b=>b.st==='base'&&amode(b)==='air';
+ for(const a of L){if(who(a.o)&&!inFight(a))FR.add(a);if(a.dk||parked(a)&&(a.bc||!TGS.has(a.id)))continue;
   const key=Math.floor(a.x/BS)*64+Math.floor(a.y/BS);const q=BK2.get(key)||BK2.set(key,[]).get(key);q.push(a);(q.o=q.o||new Set()).add(a.o)}
  // is anybody in this block at war with nation o?
  const foes=new Map(),foesIn=(q,o)=>{let m=foes.get(q);if(!m)foes.set(q,m=new Map());let v=m.get(o);if(v==null){v=false;for(const k of q.o)if(hostile(o,k)){v=true;break}m.set(o,v)}return v};
@@ -1279,14 +1281,14 @@ function fightStep(dt,clocked,only){const show=!quiet&&typeof document!=='undefi
   if(a.brd&&!a.by)continue;const fl=flies(a);
   const all=[];let best=null,bd=1e9,got=false;const gx=Math.floor(a.x/BS),gy=Math.floor(a.y/BS);
   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const arr=BK2.get((gx+dx)*64+gy+dy);if(!arr||!foesIn(arr,a.o))continue;
-   for(const b of arr){if(b===a||only&&!only.get(a).has(b.id)||!hostile(a.o,b.o)||spare(a.o,b.o)&&!hitsBack(a,b))continue;const d=dist(a.x,a.y,b.x,b.y);const tg=b.id===a.tg;if(d>ia.rc||got||!only&&!tg&&d>=bd)continue;
+   for(const b of arr){if(b===a||only&&!only.get(a).has(b.id)||!hostile(a.o,b.o)||spare(a.o,b.o)&&!hitsBack(a,b))continue;const d=dist(a.x,a.y,b.x,b.y);const tg=b.id===a.tg;if(!tg&&!only&&parked(b))continue;if(d>ia.rc||got||!only&&!tg&&d>=bd)continue;
     if(!canSpot(a.o,b))continue;const cl=INF.get(b).cl;let ok=false;
     for(const k in a.u){const u=U[k];for(const c of cl)if(d<=hitTo(u,c)&&(ia.dug?u.df[c]:u.d[c]||ma!=='air'&&u.df[c])){ok=true;break}if(ok)break}
     if(ok){if(only)all.push([b,d]);else{best=b;bd=d;got=tg}}}}
   if(best)all.push([best,bd]);
   // a group hits one enemy after the other until its firepower for this strike is used up, so nothing is wasted on a target that is
   // already dead and one big group does as much as the same units split up. part: what is left of it
-  let part=1,near=null;const next=()=>{if(!near){near=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const b of BK2.get((gx+dx)*64+gy+dy)||[]){if(b===a||b===best||!hostile(a.o,b.o)||spare(a.o,b.o)&&!hitsBack(a,b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d<=ia.rc)near.push([b,d])}near.sort((p,q)=>q[1]-p[1])}
+  let part=1,near=null;const next=()=>{if(!near){near=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const b of BK2.get((gx+dx)*64+gy+dy)||[]){if(b===a||b===best||parked(b)||!hostile(a.o,b.o)||spare(a.o,b.o)&&!hitsBack(a,b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d<=ia.rc)near.push([b,d])}near.sort((p,q)=>q[1]-p[1])}
    while(near.length){const e=near.pop();if(canSpot(a.o,e[0]))return e}};
   for(const[best,bd]of all){
   // tell the player once when somebody starts on a group of theirs that was not looking for a fight
@@ -1316,7 +1318,7 @@ function fightStep(dt,clocked,only){const show=!quiet&&typeof document!=='undefi
 const RND=Math.max(1,Math.round(20/SPEED)),LATE=RND*1.1/60;// minutes between rounds; what happened in the last one counts until the next
 const nowH=()=>S.h+(S.m||0)/60,byId=id=>S.armies.find(b=>b.id===id),
  // can a still hit b where they both are now? Not once one is dead, gone, out of reach or sight, back at base, or at peace
- canGoOn=(a,b)=>!!(a&&b&&cnt(a)&&cnt(b)&&!a.dr&&hostile(a.o,b.o)&&(amode(a)!=='air'||a.st==='pat')&&!b.dk&&(amode(b)!=='air'||airborne(b))&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)&&canSpot(a.o,b));
+ canGoOn=(a,b)=>!!(a&&b&&cnt(a)&&cnt(b)&&!a.dr&&hostile(a.o,b.o)&&(amode(a)!=='air'||a.st==='pat')&&!b.dk&&(amode(b)!=='air'||airborne(b)||a.tg===b.id&&!b.bc)&&dist(a.x,a.y,b.x,b.y)<=reachOn(a,b)&&canSpot(a.o,b));
 // in a fight: it hit somebody in the last round or was hit, and at least one of those who did it can go on. Worked out once a minute
 const FGT=new WeakMap();
 function inFight(a){if(!(a.bt>=nowH()-LATE))return false;const k=nowH()+','+S.armies.length+','+WAR.size+','+a.bt+','+a.st;let e=FGT.get(a);if(!e||e.k!==k)FGT.set(a,e={k,v:!!attacking(a)||(a.by||[]).some(id=>canGoOn(byId(id),a))});return e.v}
@@ -1341,8 +1343,8 @@ const nextHit=a=>{if(!a)return'';const now=minsDue(),w=q=>Math.max(q&&q.at!=null
 const attacking=a=>{const b=a.at>=nowH()-LATE&&byId(a.ft);return b&&canGoOn(a,b)?b:undefined};
 // a chosen target (a.tg): go after it, stop as soon as it is in range, and keep hitting it before anything else
 const reachOn=(a,b)=>{if(amode(a)==='air')return reachR(a);let r=0;const cl=classesOf(b);for(const k in a.u){const u=U[k];for(const c of cl)if(u.d[c]||u.df[c])r=Math.max(r,hitTo(u,c))}return r};
-function chase(a){const b=S.armies.find(q=>q.id===a.tg),me=who(a.o),end=t=>{delete a.tg;if(amode(a)!=='air')a.path=[];if(me&&t)toast(t,a.o)};if(a.dr||a.brd)return;if(!armed(a)){end('');return}if(!b||!cnt(b)){end('Target destroyed');return}if(!hostile(a.o,b.o)){end('');return}if(b.dk){const c=byId(b.bc);if(c&&canHit(a,c))a.tg=c.id;else end('They landed on their carrier');return}
- const sees=canSpot(a.o,b);if(amode(a)==='air'){if(a.st==='base'||a.st==='back'){delete a.tg;return}if(!sees)return;const[bx,by]=basePos(a);if(dist(bx,by,b.x,b.y)>opRange(a)){a.st='back';end('Target flew or moved out of range');return}a.tx=b.x;a.ty=b.y;if(a.st==='pat'){a.x=b.x;a.y=b.y}return}
+function chase(a){const b=S.armies.find(q=>q.id===a.tg),me=who(a.o),end=t=>{delete a.tg;if(amode(a)!=='air')a.path=[];if(me&&t)toast(t,a.o)};if(a.dr||a.brd)return;if(!armed(a)){end('');return}if(!b||!cnt(b)){end('Target destroyed');return}if(!hostile(a.o,b.o)){end('');return}if(!canHit(a,b)){end('These units cannot hit that target');return}if(b.dk||b.st==='base'&&b.bc&&amode(b)==='air'){const c=byId(b.bc);if(c&&canHit(a,c))a.tg=c.id;else end('They landed on their carrier');return}
+ const sees=canSpot(a.o,b);if(amode(a)==='air'){if(a.st==='base'||a.st==='back'){delete a.tg;return}if(!sees){if(a.st==='pat')end('Lost sight of the target');return}const[bx,by]=basePos(a);if(dist(bx,by,b.x,b.y)>opRange(a)){a.st='back';end('Target flew or moved out of range');return}a.tx=b.x;a.ty=b.y;if(a.st==='pat'){a.x=b.x;a.y=b.y}return}
  const d=dist(a.x,a.y,b.x,b.y);if(sees&&d<=reachOn(a,b)*.94){a.path=[];return}if(sees&&heliOnly(a)&&heliFar(a,b.x,b.y,1)){end('Target flew or moved out of range');return}if(!sees){if(!a.path.length)end('Lost sight of the target');return}
  const e=a.path[a.path.length-1],w=amode(a)==='sea'?laneSpot(b.x,b.y).q:b;if(!e||dist(e[0],e[1],w.x,w.y)>6){const p=routeFor(a,b.x,b.y,20000);if(p&&p.length)a.path=p;else if(p)end('The target is too far from the sea routes to hit');else end('No way to reach the target')}}
 // A group of the player's that had to stop and fight on its way (a.go is where it was going) carries on once nobody close by is
@@ -1566,7 +1568,8 @@ const circling=b=>b.st==='pat'&&amode(b)==='air'&&!b.ch||orbits(b);
 function flyPts(b){const L=[];if(circling(b)){const q=b.pat&&b.pat.ax==null?b.pat:{x:b.tx,y:b.ty},R=PR(b);for(let i=0;i<20;i++)L.push([q.x+Math.cos(i*.314159)*R,q.y+Math.sin(i*.314159)*R]);return L}
  if(b.px!=null&&(b.px!==b.x||b.py!==b.y)){const n=Math.min(12,Math.ceil(dist(b.px,b.py,b.x,b.y)));for(let i=0;i<n;i++)L.push([b.px+(b.x-b.px)*i/n,b.py+(b.y-b.py)*i/n])}return L}
 const inSight=(o,X,Y,k)=>{for(const[x,y,q,find]of SRCM[o]){const dx=x-X,dy=y-Y;if(dx*dx+dy*dy<=q*q&&(!k||find&&find.includes(k)))return true}return false};
-function canSpot(o,b){const k=stealthy(b)&&!bold(b)?sKind(b):'';if(!k&&over(o,b,b.x,b.y)||inSight(o,b.x,b.y,k))return true;
+// "See everything" is for shooting too: what the owner sees, the owner's units can hit
+function canSpot(o,b){if(ADo(o).rev)return true;const k=stealthy(b)&&!bold(b)?sKind(b):'';if(!k&&over(o,b,b.x,b.y)||inSight(o,b.x,b.y,k))return true;
  {const c=circling(b);if((c||!k)&&flyPts(b).some(([x,y])=>!k&&over(o,b,x,y)||c&&inSight(o,x,y,k)))return true}
  // whoever has just struck one of your groups gives itself away
  if(b.ft&&b.at>=nowH()-LATE*2){const f=byId(b.ft);if(f&&f.o===o)return true}return false}
