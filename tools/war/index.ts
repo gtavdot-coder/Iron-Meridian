@@ -6,7 +6,8 @@ import { pack, push, unpack } from './push.ts';
 const GAME = 'https://gtavdot-coder.github.io/Iron-Meridian/index.html';
 const URL0 = Deno.env.get('SUPABASE_URL'), KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, apikey', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-max-age': '86400' };
-const BUDGET = 600; // ms of play in one call; a longer gap is caught up over several calls
+const BUDGET = 400, COLD = 200; // COLD: right after the rules were loaded, which takes a lot of the time one call may use.
+// BUDGET: ms of play in one call; a longer gap is caught up over several calls
 const UUID = /^[0-9a-f-]{36}$/;
 
 async function db(path, opt = {}) {
@@ -17,7 +18,7 @@ async function db(path, opt = {}) {
 const rpc = (name, args) => db('rpc/' + name, { method: 'POST', body: JSON.stringify(args) });
 
 // ---------- the game's rules ----------
-let game = null, gameAt = 0, gameTag = '';
+let game = null, gameAt = 0, gameTag = '', getting = null, cold = false;
 export function loadGame(html) {
   const map = html.match(/<script type="application\/json" id="mapd">([\s\S]*?)<\/script>/)[1];
   let js = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
@@ -26,11 +27,15 @@ export function loadGame(html) {
   G.initMap(JSON.parse(map)); return G.warHost;
 }
 // asks once a minute whether a new version of the page is out
-async function getGame() {
+// two calls at the same moment load the rules once, not twice
+function getGame() {
   if (game && Date.now() - gameAt < 6e4) return game;
+  return getting = getting || loadNow().finally(() => { getting = null });
+}
+async function loadNow() {
   const r = await fetch(GAME, game && gameTag ? { headers: { 'if-none-match': gameTag } } : {}).catch((e) => { if (!game) throw e });
   if (!r || !r.ok) { await r?.body?.cancel(); if (game) { gameAt = Date.now(); return game } throw new Error('game ' + r?.status) }
-  game = loadGame(await r.text()); gameTag = r.headers.get('etag') || ''; gameAt = Date.now(); return game;
+  game = loadGame(await r.text()); gameTag = r.headers.get('etag') || ''; gameAt = Date.now(); cold = true; return game;
 }
 
 // ---------- one call on one war ----------
@@ -70,7 +75,8 @@ async function once(war, who, order) {
     if (L.status === 'over' && !H.over()) { s0.over = 1; s0.win = -1 }
     const live = L.status !== 'over' && !H.over();
     if (s0 && live && !take && H.behind() > 0) { take = true; continue } // the war has to be played on, so it needs its turn
-    const n = live ? H.play(BUDGET) : 0, r = order ? H.order(who, order[0], order[1]) : null;
+    const n = live ? H.play(cold ? COLD : BUDGET) : 0, r = order ? H.order(who, order[0], order[1]) : null;
+    cold = false;
     const view = who ? H.view(who) : null, more = !H.over() && H.behind() > 0, save = live && (n > 0 || order || !s0);
     const done = H.over(), rings = H.rings(), res = done ? H.results() : [], text = save ? JSON.stringify(H.state()) : '';
     const out = JSON.stringify({ r, view, more });
@@ -106,7 +112,7 @@ export async function handle(q) {
       if (q.headers.get('x-cron') !== (await db('alert_private?select=secret'))[0].secret) return J({ error: 'not allowed' }, 403);
       const r = await work(b.war, null, null), hop = b.hop | 0;
       // still behind: another call goes on from here, so a big war keeps up with the clock while nobody is looking
-      if (r.more && r.n > 0 && hop < 20) later(fetch(URL0 + '/functions/v1/war', { method: 'POST', headers: { 'content-type': 'application/json', 'x-cron': q.headers.get('x-cron') }, body: JSON.stringify({ op: 'tick', war: b.war, hop: hop + 1 }) }));
+      if (r.more && r.n > 0 && hop < 40) later(fetch(URL0 + '/functions/v1/war', { method: 'POST', headers: { 'content-type': 'application/json', 'x-cron': q.headers.get('x-cron') }, body: JSON.stringify({ op: 'tick', war: b.war, hop: hop + 1 }) }));
       return J({ n: r.n ?? null, error: r.error, hop });
     }
     const id = await whoIs(q); if (!id) return J({ error: 'Sign in first' }, 401); if (tooMany(id)) return J({ error: 'Slow down a little' }, 429);

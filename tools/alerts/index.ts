@@ -6,7 +6,8 @@
 const GAME = 'https://gtavdot-coder.github.io/Iron-Meridian/index.html';
 const URL0 = Deno.env.get('SUPABASE_URL'), KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, apikey', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
-const BUDGET = 600; // ms of play in one call; a longer absence is caught up over several calls
+const BUDGET = 400, COLD = 200; // COLD: right after the rules were loaded, which takes a lot of the time one call may use.
+// BUDGET: ms of play in one call; a longer absence is caught up over several calls
 
 const te = new TextEncoder();
 const b64 = (b) => { let s = ''; b = new Uint8Array(b); for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s) };
@@ -25,7 +26,7 @@ async function db(path, opt = {}) {
 }
 
 // ---------- the game's rules ----------
-let game = null, gameAt = 0;
+let game = null, gameAt = 0, getting = null, cold = false;
 export function loadGame(html) {
   const map = html.match(/<script type="application\/json" id="mapd">([\s\S]*?)<\/script>/)[1];
   let js = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
@@ -34,14 +35,18 @@ export function loadGame(html) {
 ;var NCOL;return{initMap,start(s,owner,id,f){me={id,nickname:'',owner};S=s;S.over=0;quiet=true;onAlert=f;rebuildWar();setCaps();updVis()},minute,due:()=>Math.floor(minsDue())-minsDone(),over:()=>S.over,state:()=>S}`)(() => {}, { getItem: () => null, setItem() {}, removeItem() {} });
   G.initMap(JSON.parse(map)); return G;
 }
-async function getGame() {
+// two calls at the same moment load the rules once, not twice
+function getGame() {
   if (game && Date.now() - gameAt < 9e5) return game;
+  return getting = getting || loadNow().finally(() => { getting = null });
+}
+async function loadNow() {
   const r = await fetch(GAME); if (!r.ok) throw new Error('game ' + r.status);
-  game = loadGame(await r.text()); gameAt = Date.now(); return game;
+  game = loadGame(await r.text()); gameAt = Date.now(); cold = true; return game;
 }
 export function playOn(G, S, owner, id) {
-  const L = [], t = performance.now(); G.start(S, owner, id, (k, x) => L.push([k, x]));
-  let n = 0; while (G.due() > 0 && !G.over() && performance.now() - t < BUDGET) { G.minute(); n++ }
+  const L = [], t = performance.now(), ms = cold ? COLD : BUDGET; cold = false; G.start(S, owner, id, (k, x) => L.push([k, x]));
+  let n = 0; while (G.due() > 0 && !G.over() && performance.now() - t < ms) { G.minute(); n++ }
   const over = G.over(), s = G.state(); s.over = 0; return { S: s, alerts: L, over, n, more: !over && G.due() > 0 };
 }
 const HEAD = { missile: 'Missile incoming', lost: 'City lost', siege: 'City under siege', attacked: 'Under attack', war: 'War declared', victory: 'Victory', defeat: 'War over' };
@@ -119,7 +124,7 @@ export async function handle(q) {
     if (q.headers.get('x-cron') === p.secret && /^[0-9a-f-]{36}$/.test(b.player || '')) { 
       const r = await tick(b.player, p.vapid), hop = b.hop | 0; console.log(JSON.stringify(r));
       // still behind: another call goes on from here, so that the war is up to date when the player comes back
-      if (r.more && r.minutes > 0 && hop < 20) later(fetch(URL0 + '/functions/v1/alerts', { method: 'POST', headers: { 'content-type': 'application/json', 'x-cron': p.secret }, body: JSON.stringify({ player: b.player, hop: hop + 1 }) }));
+      if (r.more && r.minutes > 0 && hop < 40) later(fetch(URL0 + '/functions/v1/alerts', { method: 'POST', headers: { 'content-type': 'application/json', 'x-cron': p.secret }, body: JSON.stringify({ player: b.player, hop: hop + 1 }) }));
       return J(r) }
     if (b.test) { // a signed-in player asking for a test message on their own devices
       const u = await fetch(URL0 + '/auth/v1/user', { headers: { apikey: KEY, authorization: q.headers.get('authorization') || '' } }), d = u.ok && await u.json();
