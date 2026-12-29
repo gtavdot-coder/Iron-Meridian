@@ -1102,7 +1102,7 @@ function absorb(a,b){if(b.em){if(!a.em)a.em=1;if(a.st==='base'||b.rf!=null)a.rf=
 // Armies go back and forth between two points. Ships sail to the spot and lie still there; the circle around them shows
 // the enemies inside it (the owner's rule, and ships never go home to refuel or restock). Aircraft circle one spot, land to refuel, then go back.
 // A patrol only attacks enemies it can see and is at war with, and never starts a war.
-const PSEE=30,PLEASH=45,PSTAY=12,PFUEL=3;
+const PSEE=30,PLEASH=45,PSTAY=12,PFUEL=1/SPEED; // as long as REARM: fuel alone never takes longer than fuel and weapons
 // radius of the circle each kind of aircraft flies around its patrol point: about how far its missiles reach, 120 to 210 km (F-22 and F-35: 320, AWACS: its radar)
 const AREACH=13,PRAD={uav:10,asf:11,sf:8,nsf:14,awacs:24,npa:14,ojet:12,bmb:9,stf:11,f16:11,ac13:9,f22:21.5,f35:21.5,stb:9},PR=a=>{if(cargo(a))return 0;let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||10};
 // how well a group does against a kind of enemy, as a share of its best: 'Good', 'OK', 'Weak', or '' when it can't hit it at all
@@ -1338,7 +1338,7 @@ function moveStep(dt){const DV=DROPV*dt;
   if(m==='air'){if(!validBase(a)){if(!rebase(a,a.o)){a.dead=1;if(who(a.o))toast('Aircraft lost: no base in range',a.o);return}}
    if(a.st==='out'||a.st==='pat')delete a.fs;else if(offB(a)&&!fuelAt(a.o,a.fs)){delete a.fs;a.st='back'}
    const s=spd(a)*dt;if(a.st==='base'){[a.x,a.y]=standPos(a);
-    if(a.rf>0)a.rf-=dt;if(a.em&&!(a.rf>0)&&S.nat[a.o].fuel>0)backOut(a);if(a.st==='base'&&!a.em&&a.pat&&!(a.rf>0)&&S.nat[a.o].fuel>0){if(dist(...basePos(a),a.pat.x,a.pat.y)>opRange(a))endPatrol(a,'out of range of the new base');else{a.st='out';a.tx=a.pat.x;a.ty=a.pat.y}}
+    if(a.rf>0)a.rf=Math.min(a.rf,PFUEL)-dt;if(a.em&&!(a.rf>0)&&S.nat[a.o].fuel>0)backOut(a);if(a.st==='base'&&!a.em&&a.pat&&!(a.rf>0)&&S.nat[a.o].fuel>0){if(dist(...basePos(a),a.pat.x,a.pat.y)>opRange(a))endPatrol(a,'out of range of the new base');else{a.st='out';a.tx=a.pat.x;a.ty=a.pat.y}}
     if(a.st==='base'&&offB(a)&&!a.em&&!a.pat&&!(a.rf>0)){delete a.fs;a.st='back'}}
    else if(a.st==='out'){const d=dist(a.x,a.y,a.tx,a.ty);if(d<=Math.max(s,PR(a))&&cargo(a))arrive(a);else if(d<=Math.max(s,PR(a))){a.x=a.tx;a.y=a.ty;a.st='pat';a.pt=a.pat?a.left||PSTAY:6;delete a.left}else{a.x+=(a.tx-a.x)/d*s;a.y+=(a.ty-a.y)/d*s}}
    else if(a.st==='pat'){if(a.pat){const q=a.pat,f=patFoe(a,b=>dist(b.x,b.y,q.x,q.y)<=PR(a)+5);a.ch=f?1:0;const X=f?f.x:q.x,Y=f?f.y:q.y,d=dist(a.x,a.y,X,Y),k=d>s?s/d:1;a.x+=(X-a.x)*k;a.y+=(Y-a.y)*k;a.tx=a.x;a.ty=a.y}
