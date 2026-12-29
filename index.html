@@ -1836,7 +1836,7 @@ async function backAgain(){if(!pushOn||hold||!S||S.hu||!S.started||S.over||!hidA
  if(w&&S===G){load(w.d);lastUp=w.at;requestAnimationFrame(()=>{Object.assign(V,v);clampV()})}hold=false}
 // ---------- owner admin panel ----------
 // The database decides who the owner is (see setup.sql). The page only asks it.
-let admT=-1,admTab='res',admN=1,admCat='Land',admInfo=null;try{[admTab,admN,admCat]=JSON.parse(localStorage.getItem('wn-admv'))||[admTab,admN,admCat]}catch(e){}
+let admT=-1,admTab='res',admN=1,admCat='Land',admInfo=null;try{[admTab,admN,admCat]=JSON.parse(localStorage.getItem('wn-admv'))||[admTab,admN,admCat];if(admN>20)admN=20}catch(e){}
 const admView=()=>pref('wn-admv',JSON.stringify([admTab,admN,admCat]));
 const isOwner=()=>!!(me&&me.owner),ADo=o=>(S.hu?S.hu[o]&&S.hu[o].ad:o===S.pl&&S.ad)||{},AD=()=>S&&ADo(S.pl)||{};
 async function ownerCheck(){const u=me;try{const{data,error}=await sb.rpc('is_owner');if(u)u.owner=!error&&data===true}catch(e){}}
@@ -1855,7 +1855,7 @@ function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Clo
  else if(admTab==='city'){
   h+=`<div class="li" style="border:0;padding-top:0"><span class="badge" style="background:${col(T.o)};width:34px;height:34px">${ico('city')}</span><div class="g"><b>${P.n}</b><small>${S.nat[T.o].name}${own?' (you)':''}</small></div>${B('Pick on map','pick')}</div><div class="acts" style="margin:0">${B('Take city','take','',own?'disabled':'')}${B('Max buildings','max','alt',own?'':'disabled')}${B('Repair and calm','fix','alt',own?'':'disabled')}</div><h4>ADD UNITS HERE</h4>`;
   if(!own)h+='<p class="tip">Take the city first to add units.</p>';else{
-   h+=`<div class="tabs">${[1,5,20,100].map(q=>`<button data-a="ad:n:${q}" class="${admN===q?'on':''}">×${q}</button>`).join('')}</div><div class="tabs">${['Land','Helicopters','Air','Naval'].map(q=>`<button data-a="ad:cat:${q}" class="${admCat===q?'on':''}">${q}</button>`).join('')}</div>`;
+   h+=`<div class="tabs">${[1,5,20].map(q=>`<button data-a="ad:n:${q}" class="${admN===q?'on':''}">×${q}</button>`).join('')}</div><div class="tabs">${['Land','Helicopters','Air','Naval'].map(q=>`<button data-a="ad:cat:${q}" class="${admCat===q?'on':''}">${q}</button>`).join('')}</div>`;
    const no=admCat==='Naval'&&!P.port?'Ships need a coastal city.':admCat==='Air'&&!T.b.air?'Aircraft need an Air Base here. Max buildings adds one.':'';
    h+=no?`<p class="tip">${no}</p>`:'<div class="cards">'+UK.filter(k=>catOf(U[k])===admCat&&!U[k].one).sort(byRank).map(k=>`<button class="card" data-a="ad:unit:${k}" style="color:inherit"><span class="row1">${ub(k,S.pl)}<b>${U[k].n}</b></span></button>`).join('')+'</div>'}}
  else if(admTab==='nat'){
@@ -2030,7 +2030,7 @@ const ACT={
  launch(o,k,a,p,x,y,foe){if(!keyIn(MS,k)||!isXY(x,y))return NO();const s=launchers(o,k).find(s=>(s.a&&s.a===a)||(s.p!=null&&s.p===p));if(!s)return NO('Launcher lost');const b=foe?foeG(o,foe):0;if(foe&&!b)return NO('That unit is gone');
   const e=launch(o,[s.x,s.y],k,b?b.x:x,b?b.y:y,s,b?b.id:0);return e?NO(e):OK},
  // the owner's panel. The server only lets the owner's account get here
- admin(o,c,w,t,n){if(!isOwner())return NO();if(isP(t))admT=t;if([1,5,20,100].includes(n))admN=n;admin(c,w);return OK}};
+ admin(o,c,w,t,n){if(!isOwner())return NO();if(isP(t))admT=t;if([1,5,20].includes(n))admN=n;admin(c,w);return OK}};
 const noAbe=()=>S.abe.x?'The Abraham Lincoln is gone. There is only one per war':'The Abraham Lincoln is already at sea. There is only one per war';
 function taking(o,p){captureTick();toast(guards(p,o)?'Clearing enemies within 75 miles of '+MP[p].n+' first':'Taking '+MP[p].n);return OK}
 
