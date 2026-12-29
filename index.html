@@ -1611,8 +1611,8 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
   if(atWar&&Math.random()<.25){const mo=MK.filter(t=>recruitOK(k,i,t,1)&&afford(n,ucost(k,t,1))&&(!MS[t].nuke||S.diff===2||Math.random()<.2));if(mo.length){recruit(k,i,mo[Math.floor(Math.random()*mo.length)],1);continue}}
   if(!o.length)continue;o.sort((a,b)=>U[b].cost.money-U[a].cost.money);const t=atWar&&o.includes('abn')&&Math.random()<.15?'abn':o[Math.floor(Math.pow(Math.random(),1.4)*Math.min(5,o.length))];if(recruit(k,i,t))tot[t]=(tot[t]||0)+1}
  // diplomacy
- // a player who owns a tenth of the world is everybody's enemy, however strong: a fight until the end (the owner's wish)
- const grace=GRACE[S.diff],big10=people().filter(j=>hum(j)&&share(j)>=10),strong=j=>power(k)>aiPower(j)*.9||big10.includes(j);
+ // a player who owns 40% of the world is everybody's enemy, however strong: a fight until the end (the owner's wish)
+ const grace=GRACE[S.diff],big40=people().filter(j=>hum(j)&&share(j)>=40),strong=j=>power(k)>aiPower(j)*.9||big40.includes(j);
  if(S.h>12&&Math.random()<[.08,.12,.16][S.diff]){const nb=new Set();mine.forEach(i=>MP[i].nb.forEach(b=>{const o=P[b].o;if(o!==k&&S.nat[o].major)nb.add(o)}));
   const wars=S.nat.filter((m,j)=>m.major&&j!==k&&m.alive&&rel(k,j)==='war').length;
   // later on, a nation with nobody left to fight next door looks across the sea
