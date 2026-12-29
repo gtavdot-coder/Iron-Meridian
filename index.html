@@ -1004,7 +1004,9 @@ function rebase(a,o){// find nearest friendly air base
  if(!best)return false;delete a.fs;if(best.bc)return!seatPlanes(byId(best.bc),a);a.bp=best.bp;a.bc=0;a.st='back';return true}
 // A city supports at most MAXU of each kind of unit: the ones it built that are still alive, wherever they are, and the ones it is
 // building. a.hb[k] lists the home city of each unit of kind k in a group. Missiles are not units.
-const MAXU=20;
+const MAXU=20,MAXQ=6;
+// the owner accounts have no limit, in solo and online (the owner's wish): not on units, not on what a city has waiting to be built
+const maxU=o=>elite(o)?1e6:MAXU,maxQ=o=>elite(o)?200:MAXQ;
 function homes(a,k){const h=(a.hb=a.hb||{})[k]=a.hb[k]||[];if(h.length>(a.u[k]||0))h.length=a.u[k]||0;return h}
 function moveHomes(a,b,k,n){const h=homes(a,k).splice(0,n);if(h.length)b.hb={...b.hb,[k]:homes(b,k).concat(h)}}
 // Every unit of a player has its own number, counting up for each kind: F-22 #1, #2, #3. a.no[k] lists the numbers of the units of kind k in a
@@ -1029,17 +1031,17 @@ function tally(b,u0,clsO,arr){const at=' '+nearCity(b.x,b.y);let any=0;const by=
  if(!any)return;for(const[a,g]of by)report(a.o,0,g.w,'destroyed '+nList(Object.keys(g.v).map(k=>(g.v[k]>1?g.v[k]+' × ':'')+U[k].n))+' of '+S.nat[b.o].name+at,b.x,b.y);
  if(who(b.o)){const w=fallen(b,u0),f=[...new Set(arr.filter(e=>e[2]).map(e=>e[2].o))].map(o=>S.nat[o].name);if(w.length)report(b.o,1,w,'destroyed by '+(nList(f)||'the enemy')+at,b.x,b.y)}}
 function cityUnits(o){const c={},up=(i,k)=>{const m=c[i]=c[i]||{};m[k]=(m[k]||0)+1};for(const b of S.armies)if(b.o===o)for(const a of b.cg?[b,...b.cg]:[b])for(const k in a.u)for(const i of homes(a,k))up(i,k);S.prov.forEach((p,i)=>{if(p.o===o)for(const q of p.q)if(!q.m)up(i,q.k)});return c}
-const room=(o,pi,k)=>MAXU-((cityUnits(o)[pi]||{})[k]||0);
+const room=(o,pi,k)=>maxU(o)-((cityUnits(o)[pi]||{})[k]||0);
 // units without a home city (the ones a war starts with, or from an older save) get the nearest city with room
 function giveHomes(){const by={};S.prov.forEach((p,i)=>(by[p.o]=by[p.o]||[]).push(i));const cs={};
  for(const a of S.armies){const c=cs[a.o]=cs[a.o]||cityUnits(a.o);let near=null;for(const k in a.u){const h=homes(a,k);if(h.length>=a.u[k])continue;
   near=near||(by[a.o]||[]).map(i=>[dist(MP[i].x,MP[i].y,a.x,a.y),i]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-  const sea=U[k].c==='ship'||U[k].c==='sub';for(const i of near){if(sea&&!MP[i].coast)continue;const m=c[i]=c[i]||{};while(h.length<a.u[k]&&(m[k]||0)<MAXU){h.push(i);m[k]=(m[k]||0)+1}if(h.length>=a.u[k])break}}}}
-// one officer of each kind can be alive, or on the way, at a time
-const hasOff=(o,k)=>S.armies.some(a=>a.o===o&&(a.u[k]||(a.cg||[]).some(g=>g.u[k])))||S.prov.some(p=>p.o===o&&p.q.some(q=>q.k===k));
+  const sea=U[k].c==='ship'||U[k].c==='sub';for(const i of near){if(sea&&!MP[i].coast)continue;const m=c[i]=c[i]||{};while(h.length<a.u[k]&&(m[k]||0)<maxU(a.o)){h.push(i);m[k]=(m[k]||0)+1}if(h.length>=a.u[k])break}}}}
+// one officer of each kind can be alive, or on the way, at a time. Not for the owner, who has no limit
+const hasOff=(o,k)=>!elite(o)&&(S.armies.some(a=>a.o===o&&(a.u[k]||(a.cg||[]).some(g=>g.u[k])))||S.prov.some(p=>p.o===o&&p.q.some(q=>q.k===k)));
 function recruitOK(o,pi,k,isM){const p=S.prov[pi],u=(isM?MS:U)[k],n=S.nat[o];if(p.o!==o||!isM&&(u.one||u.adm&&!elite(o)))return 0;if(!isM&&u.off&&hasOff(o,k))return 0;if(u.tech&&!n.tech[(isM?'m_':'u_')+k])return 0;
  if((p.b[u.b[0]]||0)<u.b[1])return 0;if(!isM&&(u.c==='ship'||u.c==='sub')&&!MP[pi].coast)return 0;return 1}
-function recruit(o,pi,k,isM){const n=S.nat[o],c=ucost(o,k,isM);if(!recruitOK(o,pi,k,isM)||!afford(n,c)||S.prov[pi].q.length>=6||!isM&&room(o,pi,k)<=0)return false;pay(n,c);S.prov[pi].q.push({k,m:isM?1:0,l:(isM?MS:U)[k].t,t:(isM?MS:U)[k].t,c});return true}
+function recruit(o,pi,k,isM){const n=S.nat[o],c=ucost(o,k,isM);if(!recruitOK(o,pi,k,isM)||!afford(n,c)||S.prov[pi].q.length>=maxQ(o)||!isM&&room(o,pi,k)<=0)return false;pay(n,c);S.prov[pi].q.push({k,m:isM?1:0,l:(isM?MS:U)[k].t,t:(isM?MS:U)[k].t,c});return true}
 function buildOK(o,pi,k){const p=S.prov[pi],B=BLD[k],lv=p.b[k]||0;if(p.o!==o||p.bq||lv>=B.max)return 0;if(B.coast&&!MP[pi].coast)return 0;if(B.tech&&!S.nat[o].tech[B.tech])return 0;return 1}
 function build(o,pi,k){const p=S.prov[pi],B=BLD[k],lv=p.b[k]||0,n=S.nat[o];if(!buildOK(o,pi,k)||!afford(n,B.c[lv]))return false;pay(n,B.c[lv]);p.bq={k,l:B.t[lv],t:B.t[lv],c:B.c[lv]};return true}
 // taking an order back: everything for one that waits, for one under way the share that was not used yet. j: place in the queue, or -1 for the building
@@ -1853,7 +1855,7 @@ function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Clo
  else if(admTab==='city'){
   h+=`<div class="li" style="border:0;padding-top:0"><span class="badge" style="background:${col(T.o)};width:34px;height:34px">${ico('city')}</span><div class="g"><b>${P.n}</b><small>${S.nat[T.o].name}${own?' (you)':''}</small></div>${B('Pick on map','pick')}</div><div class="acts" style="margin:0">${B('Take city','take','',own?'disabled':'')}${B('Max buildings','max','alt',own?'':'disabled')}${B('Repair and calm','fix','alt',own?'':'disabled')}</div><h4>ADD UNITS HERE</h4>`;
   if(!own)h+='<p class="tip">Take the city first to add units.</p>';else{
-   h+=`<div class="tabs">${[1,5,20].map(q=>`<button data-a="ad:n:${q}" class="${admN===q?'on':''}">×${q}</button>`).join('')}</div><div class="tabs">${['Land','Helicopters','Air','Naval'].map(q=>`<button data-a="ad:cat:${q}" class="${admCat===q?'on':''}">${q}</button>`).join('')}</div>`;
+   h+=`<div class="tabs">${[1,5,20,100].map(q=>`<button data-a="ad:n:${q}" class="${admN===q?'on':''}">×${q}</button>`).join('')}</div><div class="tabs">${['Land','Helicopters','Air','Naval'].map(q=>`<button data-a="ad:cat:${q}" class="${admCat===q?'on':''}">${q}</button>`).join('')}</div>`;
    const no=admCat==='Naval'&&!P.port?'Ships need a coastal city.':admCat==='Air'&&!T.b.air?'Aircraft need an Air Base here. Max buildings adds one.':'';
    h+=no?`<p class="tip">${no}</p>`:'<div class="cards">'+UK.filter(k=>catOf(U[k])===admCat&&!U[k].one).sort(byRank).map(k=>`<button class="card" data-a="ad:unit:${k}" style="color:inherit"><span class="row1">${ub(k,S.pl)}<b>${U[k].n}</b></span></button>`).join('')+'</div>'}}
  else if(admTab==='nat'){
@@ -1910,7 +1912,7 @@ function admin(c,w,x){if(!isOwner()||!S)return;if(S.hu&&!POST&&admFar(c,w))retur
  else if(c==='trim'){const q=trimCities(0);if(!q)toast('No city has more than '+FILL+' of a unit');else if(w!=='go'&&performance.now()-trimT>8000){trimT=performance.now();toast('This removes '+fmt(q)+' units for good. Tap again to do it')}else{trimT=-1e9;trimCities(1);dirty=true;updVis();save();cloudSave(true);toast(fmt(q)+' units removed. '+FILL+' of each per city are left')}}
  else if(c==='annall'){let q=0;S.prov.forEach(p=>{if(p.o===S.pl&&p.core!==S.pl&&p.an!==S.pl){p.an=S.pl;delete p.ax;q++}});dirty=true;toast(q?q+(q===1?' city':' cities')+' annexed':'You have no captured cities left to annex')}
  else if(c==='fix'&&own){T.dev=0;T.mo=100;T.sg=0;dirty=true;toast(MP[admT].n+' repaired')}
- else if(c==='unit'&&own&&keyIn(U,w)&&!U[w].one){const q=Math.max(0,Math.min(U[w].off?hasOff(S.pl,w)?0:1:admN,room(S.pl,admT,w)));for(let i=0;i<q;i++)spawn(S.pl,admT,w,1);updVis();toast(q?q+' × '+U[w].n+' added in '+MP[admT].n:MP[admT].n+' already has '+MAXU+' × '+U[w].n+', the most for one city')}
+ else if(c==='unit'&&own&&keyIn(U,w)&&!U[w].one){const q=Math.max(0,Math.min(admN,room(S.pl,admT,w)));for(let i=0;i<q;i++)spawn(S.pl,admT,w,1);updVis();toast(q?q+' × '+U[w].n+' added in '+MP[admT].n:MP[admT].n+' already has '+MAXU+' × '+U[w].n+', the most for one city')}
  else if(c==='rel'&&S.nat[+w]&&S.nat[+w].major&&+w!==S.pl)setRel(S.pl,+w,rel(S.pl,+w)==='war'?'peace':'war');
  else if(c==='strike'){const q=strikeAll();dirty=true;toast(q?q+(q===1?' group strikes':' groups strike')+' at everyone attacking them':'None of your groups is in a fight')}
  else if(c==='calm'){S.nat.forEach((q,k)=>{if(q.major&&k!==S.pl&&rel(S.pl,k)==='war')setRel(S.pl,k,'peace')});toast('Peace with every major nation')}
@@ -1962,7 +1964,7 @@ const RWG={cash(o){const m=rwPay(o).money;S.nat[o].money+=m;return'$'+fmt(m)+' c
 const undoSplit=(a,g)=>{if(g&&g!==a)absorb(a,g)};
 const ACT={
  recruit(o,i,k,m){if(!isP(i)||!keyIn(m?MS:U,k))return NO();if(recruit(o,i,k,!!m)){toast((m?MS:U)[k].n+' added to queue');return OK}
-  return NO(!m&&room(o,i,k)<=0?MP[i].n+' already has '+MAXU+' × '+U[k].n+', the most for one city':S.prov[i].o===o&&S.prov[i].q.length>=6?'The queue in '+MP[i].n+' is full':'Not enough resources')},
+  return NO(!m&&room(o,i,k)<=0?MP[i].n+' already has '+MAXU+' × '+U[k].n+', the most for one city':S.prov[i].o===o&&S.prov[i].q.length>=maxQ(o)?'The queue in '+MP[i].n+' is full':'Not enough resources')},
  unq(o,i,j,k){if(!isP(i)||!Number.isInteger(j))return NO();const f=dropJob(o,i,j,k);if(!f)return NO();toast('Order cancelled. '+Math.round(f*100)+'% of its cost is back');return OK},
  build(o,i,k){return isP(i)&&keyIn(BLD,k)&&build(o,i,k)?OK:NO('Not enough resources')},
  research(o,k){if(!keyIn(TECH,k)||!research(o,k,1))return NO();toast('Researching '+TECH[k].n);return OK},
@@ -2028,7 +2030,7 @@ const ACT={
  launch(o,k,a,p,x,y,foe){if(!keyIn(MS,k)||!isXY(x,y))return NO();const s=launchers(o,k).find(s=>(s.a&&s.a===a)||(s.p!=null&&s.p===p));if(!s)return NO('Launcher lost');const b=foe?foeG(o,foe):0;if(foe&&!b)return NO('That unit is gone');
   const e=launch(o,[s.x,s.y],k,b?b.x:x,b?b.y:y,s,b?b.id:0);return e?NO(e):OK},
  // the owner's panel. The server only lets the owner's account get here
- admin(o,c,w,t,n){if(!isOwner())return NO();if(isP(t))admT=t;if([1,5,20].includes(n))admN=n;admin(c,w);return OK}};
+ admin(o,c,w,t,n){if(!isOwner())return NO();if(isP(t))admT=t;if([1,5,20,100].includes(n))admN=n;admin(c,w);return OK}};
 const noAbe=()=>S.abe.x?'The Abraham Lincoln is gone. There is only one per war':'The Abraham Lincoln is already at sea. There is only one per war';
 function taking(o,p){captureTick();toast(guards(p,o)?'Clearing enemies within 75 miles of '+MP[p].n+' first':'Taking '+MP[p].n);return OK}
 
@@ -2703,7 +2705,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
    if(u.tech)need.push([!!n.tech[tk],'Research '+u.n+(n.tech[tk]?'':n.rs.some(r=>r.k===tk)?', '+tl(n.rs.find(r=>r.k===tk).l)+' left':dayNow()<TECH[tk].day?', from day '+TECH[tk].day:'')]);const why=needH(need);
    const icn=ub((isM?'m_':'')+k,me,1);
    const info=isM?`<small>Range ${u.rg>9000?'global':miles(u.rg)} · blast ${miles(u.r)}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${mph(u.sp*SPEED)}${Object.keys(u.d).length?' · range '+miles(hitR(u))+(u.c==='aa'?', '+miles(hitTo(u,'j'))+' against aircraft':''):''}${u.adm||roam(S.pl)&&(u.op||u.c==='heli')?' · flies anywhere in the world':u.op||u.c==='heli'?' · flies '+miles(u.op||HELIR):''}${u.cap?' · carries '+u.cap+' land units '+(roam(S.pl)?'anywhere':'up to '+miles(C17R))+' · only planes can shoot it down':''}${u.lcap?' · carries '+u.lcap+' land units · no weapons':''}${u.hcap?' · carries '+u.hcap+' land units':''}${u.med?' · heals ground troops within '+miles(MEDR):''}${!Object.keys(u.d).length&&u.c==='heli'?' · no weapons':''}${u.rough?' · full speed and '+Math.round((ROUGH-1)*100)+'% stronger in forest, mountains and towns':''}${u.aas?' · '+Math.round((AASB-1)*100)+'% stronger for '+AASH+' hours after a helicopter landing':''}${u.para?' · paradrop '+miles(DROP):''}${u.st?' · stealth':''}${u.ml?' · fires missiles':''}${u.off?' · makes its kind in the group 15% stronger':''}${RDR[k]?' · radar '+miles(RDR[k][0]):''}</small>`;
-   return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>From this city: <b style="color:var(--ink)">${cntU[k]||0} of ${MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small>${isM?'':`<small>Upkeep ${ADo(me).free?'is free':RES.filter(r=>keepOf(me,k,r)*SPEED>=.05).map(r=>`<span style="white-space:nowrap">${ico(r,`color:${RCOL[r]};width:1em;height:1em`)} ${(keepOf(me,k,r)*SPEED).toFixed(1)}</span>`).join(' ')+' an hour'}</small>`}<button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<6&&(isM||(cntU[k]||0)<MAXU)?'':'disabled'}>${!isM&&(cntU[k]||0)>=MAXU?'Limit reached':'Mobilize'}</button>`:`<small>${costH(cst,n)} · ${tl(u.t)}</small>${why}`}</div>`}).join('')+'</div>').join('');
+   return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>From this city: <b style="color:var(--ink)">${cntU[k]||0}${elite(S.pl)?', no limit':' of '+MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small>${isM?'':`<small>Upkeep ${ADo(me).free?'is free':RES.filter(r=>keepOf(me,k,r)*SPEED>=.05).map(r=>`<span style="white-space:nowrap">${ico(r,`color:${RCOL[r]};width:1em;height:1em`)} ${(keepOf(me,k,r)*SPEED).toFixed(1)}</span>`).join(' ')+' an hour'}</small>`}<button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<maxQ(S.pl)&&(isM||(cntU[k]||0)<maxU(S.pl))?'':'disabled'}>${!isM&&(cntU[k]||0)>=maxU(S.pl)?'Limit reached':'Mobilize'}</button>`:`<small>${costH(cst,n)} · ${tl(u.t)}</small>${why}`}</div>`}).join('')+'</div>').join('');
  }
  return[head,h]}
 // what the city is working on: the building under construction, the unit in training, and what comes after it. A tap on the cross takes an order back
@@ -2711,7 +2713,7 @@ function workBar(i){const p=S.prov[i],b=p.bq,q=p.q[0],x=(j,k,n)=>`<button class=
  const cell=(t,ic,n,sub,j,c,to)=>`<div class="wk ${j?'on':''}"><small>${t}</small><div class="row1"><span class="ib">${ic}</span><div class="g">${j?`<b>${n}</b><small>${sub}</small>`:`<button class="lk" data-a="pt:${to}">${n}</button>`}</div>${j?c:''}</div>${j?bar(j):''}</div>`;
  return'<div class="wbar">'+cell('BUILDING',ico(b?BIC[b.k]:'factory'),b?BLD[b.k].n+' '+((p.b[b.k]||0)+1):'Start a building',b?tl(b.l)+' left':'',b,b?x(-1,b.k,BLD[b.k].n):'','bld')
   +cell('TRAINING',q?pic(q):ico('recruit'),q?un(q):'Train a unit',q?q.hold?'Paused: enemy troops in the city':tl(q.l)+' left':'',q,q?x(0,q.k,un(q)):'','mob')
-  +(p.q.length>1?`<div class="wk nx"><small>NEXT · ${p.q.length} OF 6</small><div class="nq">${p.q.slice(1).map((j,z)=>`<button data-a="dj:${z+1}:${j.k}" aria-label="Cancel ${un(j)}"><span class="ib">${pic(j)}</span><small>${tl(j.t)}</small></button>`).join('')}</div></div>`:'')+'</div>'}
+  +(p.q.length>1?`<div class="wk nx"><small>NEXT · ${elite(S.pl)?p.q.length-1+' WAITING':p.q.length+' OF '+MAXQ}</small><div class="nq">${p.q.slice(1,25).map((j,z)=>`<button data-a="dj:${z+1}:${j.k}" aria-label="Cancel ${un(j)}"><span class="ib">${pic(j)}</span><small>${tl(j.t)}</small></button>`).join('')}${p.q.length>25?`<small style="align-self:center">and ${p.q.length-25} more</small>`:''}</div></div>`:'')+'</div>'}
 const QM='<b style="font:700 24px Oswald">?</b>';
 // what is in a group, by name, most units first: 4 × F-22 Raptor, 2 × F-35 Lightning II
 const unitsOf=a=>{if(abe(a))return U.abe.n;const L=Object.keys(a.u).filter(k=>a.u[k]).sort((p,q)=>a.u[q]-a.u[p]),n=L.length>4?3:4;return L.slice(0,n).map(k=>a.u[k]+'\u00a0×\u00a0'+U[k].n).join(', ')+(L.length>n?' and '+(L.length-n)+' more kinds':'')};
@@ -3162,7 +3164,7 @@ let tutI=-1,tutT=0;
 const TUT=[
  {t:'Welcome, commander',b:()=>(S.started?'You lead '+S.nat[S.pl].name+'. ':'')+'The first nation to own 70% of the world wins. Your share is at the top right. Drag the map to look around, and pinch or scroll to zoom.'},
  {t:'Your capital',city:1,b:()=>'Tap '+(S.started?MP[capOf(S.pl)].n:'your capital')+' to open it. Cities make your units and hold your buildings.',ok:()=>view==='sel'&&sel&&sel.t==='p'&&S.prov[sel.i].o===S.pl},
- {t:'Mobilize units',b:()=>'Open the Mobilize tab, pick a unit and tap Mobilize. Every unit, building and research takes 30 real minutes, and each city can have up to 20 of each unit. Your resources are at the top of the screen.',ok:()=>S.prov.some(p=>p.o===S.pl&&p.q.length)},
+ {t:'Mobilize units',b:()=>'Open the Mobilize tab, pick a unit and tap Mobilize. Each card shows how long it takes in real time. '+(elite(S.pl)?'You own this game, so you can have as many units as you want':'Each city can have up to '+MAXU+' of each unit')+'. Your resources are at the top of the screen.',ok:()=>S.prov.some(p=>p.o===S.pl&&p.q.length)},
  {t:'Research',el:'#lmenu [data-v=res]',b:()=>'Research unlocks tanks, jets, ships and missiles. Tap Research, tap a project with an orange frame, then start it. New ones open every day until day 30.',ok:()=>S.nat[S.pl].rs.length>0},
  {t:'Move an army',shut:1,b:()=>'Tap one of your units on the map, tap where it should go, then tap Confirm. Nothing moves until you confirm. Land units follow the roads.',ok:()=>S.armies.some(a=>a.o===S.pl&&(a.path.length||a.st==='out'))},
  {t:'Attack and capture',el:'#lmenu [data-v=dip]',shut:1,b:()=>'Smaller countries can be invaded right away. For a world power, first declare war in Diplomacy. Then select a unit, tap Attack and choose the target. Each group strikes every '+RND+' minutes on its own clock. Once your ground troops are in a city, tap Capture: they clear out enemies nearby, then a timer shows when it is yours.'},
