@@ -2084,7 +2084,7 @@ function sprite(k,x,y,w,rot,flip){const W2=Math.ceil(w*Math.min(2,devicePixelRat
 // Phones throw away pictures kept in graphics memory, mostly when the player switches to another app: the canvases are still there, but empty.
 // So everything kept is drawn again when the game comes back, and one of them (or the map) is looked at every 2 seconds, in case it happens in between
 let picT=0,picBad=0,picN=0,PIX=null;
-function freshPics(){SPR.clear();OSP.clear();BOOM=null;BG=PB=null;LV=[];B={};BGK='';dirty=true;wake(400)}
+function freshPics(){CPIC.clear();CWANT.clear();SPR.clear();OSP.clear();BOOM=null;BG=PB=null;LV=[];B={};BGK='';dirty=true;wake(400)}
 function checkPics(now){if(now-picT<2000||!ART)return;picT=now;const L=OSP.size?OSP:SPR,q=(picN^=1)&&BG?BG:[...L.values()][Math.floor(Math.random()*L.size)];if(!q)return;if(!PIX){const e=document.createElement('canvas');e.width=e.height=4;PIX=e.getContext('2d',{willReadFrequently:true})}
  PIX.clearRect(0,0,4,4);PIX.drawImage(q,0,0,4,4);if(PIX.getImageData(0,0,4,4).data.some((v,i)=>i%4<3&&v>8)){picBad=0;return}
  // still empty after drawing it again: the picture they come from is broken, load it once more
@@ -2140,7 +2140,8 @@ function paintLevel(l,s,w,h,dp){const v=V,b0=B,g0=BG,z=V.z,cx=V.x+w/z/2,cy=V.y+h
  V={x,y,z};BG=l?l.cv:null;paintBase((x2-x)*z,(y2-y)*z,dp/s,-1);const r={...B,cv:BG,sc:s,all:x<=0&&y<=0&&x2>=W&&y2>=H};V=v;B=b0;BG=g0;return r}
 // the next wider copy that is missing or no longer fits the view
 function nextLevel(w,h,dp){const z=V.z,cx=V.x+w/z/2,cy=V.y+h/z/2;for(let i=0,s=2;i<5;i++,s*=2){const l=LV[i],r=s*.35;if(!l||l.sc!==s||l.s!==w*s+','+h*s||l.n!==B.n||Math.abs(l.z/z-1)>.03||!holds(l,Math.max(0,cx-w/z*r),Math.max(0,cy-h/z*r),Math.min(W,cx+w/z*r),Math.min(H,cy+h/z*r))){const q=paintLevel(l,s,w,h,dp);q.s=w*s+','+h*s;LV[i]=q;if(q.all)LV.length=i+1;return true}if(l.all)return false}return false}
-function drawBase(w,h,dp,now){const key=[w,h,dp,REG.n,routesOn,!!TEX].join(),z=V.z,mk=V.x+','+V.y+','+z;if(z!==zLast){zLast=z;zT=now}if(mk!==mvK){mvK=mk;mvT=now}
+let csG='',csT=0;
+function drawBase(w,h,dp,now){const key=[w,h,dp,REG.n,routesOn,!!TEX,mvK===V.x+','+V.y+','+V.z&&now-csT<900?csG:(csT=now,csG=citySig(w,h))].join(),z=V.z,mk=V.x+','+V.y+','+z;if(z!==zLast){zLast=z;zT=now}if(mk!==mvK){mvK=mk;mvT=now}
  const x1=Math.max(0,V.x),y1=Math.max(0,V.y),x2=Math.min(W,V.x+w/z),y2=Math.min(H,V.y+h/z),e=B.k?z*dp/B.k:9,out=!BG||!holds(B,x1,y1,x2,y2),mv=moving(now),need=key!==BGK||e!==1||out;
  if(need){const same=BG&&B.s===[w,h,dp].join(),filled=same&&(!out||LV.some(l=>alike(l,B)&&holds(l,x1,y1,x2,y2)));
   const far=B.z?Math.abs(Math.log(z/B.z)):9;
@@ -2177,8 +2178,79 @@ function paintBase(w,h,dp,mg=.18){const z=V.z,k=z*dp,lev=mg<0,m=Math.min(Math.ma
  g.globalAlpha=Math.max(.1,Math.min(.4,z*.13));g.strokeStyle='#0b1210';g.lineWidth=Math.min(1.5,.5+z*.25)/z;lines(R.inn);
  g.globalAlpha=.8;g.lineWidth=Math.min(2.2,.9+z*.35)/z;lines(R.nat);g.globalAlpha=.3;g.lineWidth=Math.min(1,.4+z*.15)/z;lines(R.coast);g.globalAlpha=1;
  if(z>=1.5&&roadLines&&routesOn){const q=Math.min(1,(z-1.3)/1.7);g.strokeStyle=`rgba(12,14,16,${.55*q})`;g.lineWidth=(2.6+z*.4)/z;g.stroke(roadLines);g.strokeStyle=`rgba(112,100,78,${.7*q})`;g.lineWidth=(.8+z*.15)/z;g.stroke(roadLines)}
+ paintCities(g,k,z,lev);
  if(!lev||mg>-2)names(g,k,dp,z,w,h);
  g.lineCap='butt';g.lineJoin='miter'}
+// ---- cities seen from above ----
+// From close up a city is a real place: streets and buildings, larger with its population, and next to it what was built there: the airport, the harbor at the
+// Naval Base, barracks, factories, the radar and so on. All drawn by code, always the same for the same city, and only on land. Sizes are in steps
+// of citySc map steps: larger than life where there is room, smaller where the next city is close.
+// The buildings of a city that is not yours or an ally's only show while you see it. Pictures are kept per city and size (CPIC)
+// and made a few at a time between the frames (CWANT, cityWork), so that the map never waits for them
+const CZ=5,CPIC=new Map(),CWANT=new Map();
+const cityR=q=>Math.min(4,1.25+.95*Math.max(0,Math.log10(Math.max(1,q.pop)/30))+(q.cap?.25:0)),cityB=i=>{const p=S.prov[i],q=MP[i];return p.o===S.pl||ally(S.pl,p.o)||seen(q.x,q.y)?BK.map(k=>p.b[k]||0).join(''):''};
+// changes when a building that is on the screen does
+function citySig(w,h){if(V.z<CZ)return'';let s=0;for(let i=0;i<MP.length;i++){const q=MP[i],x=(q.x-V.x)*V.z,y=(q.y-V.y)*V.z;if(x<-260||y<-260||x>w+260||y>h+260)continue;const b=cityB(i);if(b)for(let j=0;j<b.length;j++)s=(s*7+b.charCodeAt(j)*(i+1)+j)%1000003}return s}
+// where there is water around a city, read off the map picture itself
+const citySc=q=>{if(q.cs)return q.cs;let d=1e9;for(const p of MP)if(p!==q)d=Math.min(d,dist(p.x,p.y,q.x,q.y));return q.cs=Math.max(.7,Math.min(1.8,d/(2*cityR(q)+2.6)))};
+function cityMask(q,E,F){const N=Math.ceil(E*2*6),cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true}),k=N/(E*2*F),x0=q.x-E*F,y0=q.y-E*F;let fine=0;
+ const u=TEX.width/W;g.drawImage(TEX,x0*u,y0*u,E*2*F*u,E*2*F*u,0,0,N,N);
+ for(const[l,s]of[[1,256],[2,128]])for(let y=Math.max(0,Math.floor(y0/s));y<=Math.min(Math.ceil(H/s)-1,Math.floor((y0+E*2*F)/s));y++)for(let x=Math.max(0,Math.floor(x0/s));x<=Math.min(Math.ceil(W/s)-1,Math.floor((x0+E*2*F)/s));x++){const im=tile(l,x,y,false);if(im){fine=Math.max(fine,l);g.drawImage(im,(x*s-x0)*k,(y*s-y0)*k,im.width*s/1024*k,im.height*s/1024*k)}}
+ let D;try{D=g.getImageData(0,0,N,N).data}catch(e){return null}
+ const wet=(x,y)=>{const a=Math.floor((x+E)*k*F),b=Math.floor((y+E)*k*F);if(a<0||b<0||a>=N||b>=N)return true;const i=(b*N+a)*4;return D[i+2]>D[i]+12&&D[i+2]>D[i+1]-6};
+ return{fine,wet,dry:(x,y,r)=>!wet(x,y)&&!wet(x-r,y)&&!wet(x+r,y)&&!wet(x,y-r)&&!wet(x,y+r)}}
+function cityPic(i,px){const q=MP[i],R=cityR(q),E=R+4.2,b=cityB(i),K=Math.pow(2,Math.ceil(Math.log2(px)*2)/2);let e;
+ const M=cityMask(q,E,citySc(q)),t0=tile(2,Math.floor(q.x/128),Math.floor(q.y/128),false);if(!M)return null;const cv=document.createElement('canvas'),N=cv.width=cv.height=Math.ceil(E*2*K),g=cv.getContext('2d');g.setTransform(K,0,0,K,E*K,E*K);
+ let sd=i*7919+13;const rnd=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff},TAU=Math.PI*2,poly=(L,f)=>{g.beginPath();L.forEach(([x,y],n)=>n?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f;g.fill()};
+ // a house: its shadow to the lower right, the walls that face us, and the roof, lifted by its height
+ const box=(x,y,w,d,h,a,roof,wall)=>{const C=Math.cos(a),Z=Math.sin(a),P=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>[x+(u*C-v*Z)/2,y+(u*Z+v*C)/2]),up=P.map(([u,v])=>[u,v-h]);poly(P.concat().map(([u,v])=>[u+h*.55,v+h*.28]),'rgba(5,8,10,.34)');for(let n=0;n<4;n++){const m=(n+1)%4;if(P[n][0]>P[m][0]||Math.abs(P[n][0]-P[m][0])<1e-6)poly([P[n],P[m],up[m],up[n]],P[n][1]>P[m][1]?wall[0]:wall[1])}poly(up,roof);return up};
+ const G=['#8f979b','#6a7277'],T=(l,f)=>{g.lineWidth=l;g.strokeStyle=f},ln=(...p)=>{g.beginPath();for(let n=0;n<p.length;n+=2)n?g.lineTo(p[n],p[n+1]):g.moveTo(p[n],p[n+1]);g.stroke()},turn=(x,y,a,f)=>{g.save();g.translate(x,y);g.rotate(a);f();g.restore()};
+ const used=[],free=(x,y,r)=>!used.some(u=>Math.hypot(u[0]-x,u[1]-y)<u[2]+r);
+ // places for the buildings: the best spot on land around the city, then nothing else is built there
+ const site=(r,want,near)=>{let best=null,bs=-1e9;for(let n=0;n<26;n++)for(const d of near){const a=want+n/26*TAU,x=Math.cos(a)*(R+d),y=Math.sin(a)*(R+d)*.92;let l=0;for(let m=0;m<8;m++)for(const f of[.55,1])if(!M.wet(x+Math.cos(m/8*TAU)*r*f,y+Math.sin(m/8*TAU)*r*f))l++;const s=l*3-Math.abs(((n+13)%26)-13)*.35-d*1.2-(free(x,y,r)?0:60)-(M.wet(x,y)?40:0);if(s>bs){bs=s;best=[x,y]}}used.push([best[0],best[1],r]);return best};
+ const lv=k=>b?+b[BK.indexOf(k)]:0,todo=[];
+ g.lineCap='round';g.lineJoin='round';
+ // the harbor first, as it needs the shore: the nearest water, on the side the ships come from
+ if(lv('naval')){const P=q.port||[q.x,q.y+2],pa=Math.atan2(P[1]-q.y,P[0]-q.x);let best=null,bs=1e9;for(let r=.5;r<E-1.2;r+=.2)for(let n=0;n<48;n++){const a=n/48*TAU,x=Math.cos(a)*r,y=Math.sin(a)*r;if(!M.wet(x,y))continue;let w=0;for(let m=0;m<12;m++)if(M.wet(x+Math.cos(m/12*TAU)*1.1,y+Math.sin(m/12*TAU)*1.1))w++;if(w<5)continue;const s=r+Math.abs(Math.atan2(Math.sin(a-pa),Math.cos(a-pa)))*.35-w*.03;if(s<bs){bs=s;best=[x,y]}}
+  if(best){let dx=0,dy=0;for(let n=0;n<24;n++)for(const r of[.5,.9,1.4]){const a=n/24*TAU;if(M.wet(best[0]+Math.cos(a)*r,best[1]+Math.sin(a)*r)){dx+=Math.cos(a);dy+=Math.sin(a)}}const a=Math.atan2(dy,dx);used.push([best[0],best[1],1.1]);todo.push([best[1]-2,()=>turn(best[0],best[1],a,()=>{const L=lv('naval');
+   g.fillStyle='#8b8d88';g.fillRect(-.75,-1.35,.6,2.7);g.fillStyle='#a4a59e';g.fillRect(-.7,-1.3,.5,2.6);
+   for(let n=0;n<=L;n++){const y=-1.05+n*(2.1/L);g.fillStyle='rgba(3,12,20,.45)';g.fillRect(-.15,y-.05,1.5,.26);g.fillStyle='#b9b8ae';g.fillRect(-.2,y-.1,1.5,.2);T(.03,'rgba(70,70,66,.8)');ln(-.1,y,1.25,y);
+    // a ship at the pier
+    if(n<L||L===1){const s=y+.3;g.beginPath();g.moveTo(-.02,s-.11);g.lineTo(.85,s-.11);g.quadraticCurveTo(1.1,s-.06,1.22,s);g.quadraticCurveTo(1.1,s+.06,.85,s+.11);g.lineTo(-.02,s+.11);g.closePath();g.fillStyle='#59656d';g.fill();T(.025,'#2a3339');g.stroke();g.fillStyle='#8d999f';g.fillRect(.25,s-.07,.34,.14);g.fillStyle='#c3cbcf';g.fillRect(.36,s-.04,.12,.08)}}
+   for(const y of L>1?[-.55,.55]:[0]){T(.09,'#d8a13a');ln(-.5,y,.12,y);T(.05,'#8a6420');ln(-.5,y-.12,-.5,y+.12);ln(-.25,y-.12,-.25,y+.12)}}),0])}}
+ if(lv('air')){const L=lv('air'),r=1.35+L*.12,[x,y]=site(r,2.6+rnd()*.8,[1,1.6]);todo.push([y-1.5,()=>turn(x,y,-.35+rnd()*.3,()=>{const l=1.45+L*.1;g.fillStyle='rgba(120,128,104,.5)';g.beginPath();g.ellipse(0,.05,l+.25,.95,0,0,TAU);g.fill();
+   const run=y=>{g.fillStyle='#31373b';g.fillRect(-l,y-.14,l*2,.28);T(.022,'rgba(240,240,235,.85)');g.setLineDash([.14,.12]);ln(-l+.32,y,l-.32,y);g.setLineDash([]);T(.03,'rgba(240,240,235,.9)');for(const e of[-1,1])for(const z of[-.08,-.03,.03,.08])ln(e*(l-.07),y+z,e*(l-.24),y+z)};
+   run(-.45);if(L>2)run(-.85);T(.11,'#4a5156');ln(-l+.2,-.4,-l+.35,0,l-.35,0,l-.2,-.4);g.fillStyle='#5a6166';g.fillRect(-l+.4,0,l*2-.8,.42);
+   for(let n=0;n<=L;n++)box(-l+.75+n*.52,.74,.42,.28,.14,0,'#9aa6ad',['#5d676d','#7b868c']);
+   // planes on the apron
+   for(let n=0;n<2+L;n++){const X=-l+.62+n*.36,Y=.16;g.fillStyle='#d5dbde';g.beginPath();g.moveTo(X,Y-.15);g.lineTo(X+.035,Y-.04);g.lineTo(X+.14,Y+.05);g.lineTo(X+.035,Y+.05);g.lineTo(X+.06,Y+.13);g.lineTo(X-.06,Y+.13);g.lineTo(X-.035,Y+.05);g.lineTo(X-.14,Y+.05);g.lineTo(X-.035,Y-.04);g.closePath();g.fill()}
+   box(l-.35,.62,.16,.16,.24,0,'#5f8ea6',['#c9cdca','#a7aba8'])}),0])}
+ const camp=(k,r,a,f)=>{if(!lv(k))return;const[x,y]=site(r,a,[.35,.8,1.3]);todo.push([y,()=>f(x,y,lv(k))])},pad=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x-w,y-h,w*2,h*2)};
+ camp('army',.85,.6,(x,y,L)=>{pad(x,y,.82,.6,'rgba(116,108,82,.92)');T(.035,'#4b4a3a');g.strokeRect(x-.82,y-.6,1.64,1.2);for(let n=0;n<L+1;n++)box(x-.55+n*.36,y-.22,.24,.5,.14,0,'#66704a',['#454c33','#565f3f']);for(let n=0;n<L*2;n++){g.fillStyle='#4a5237';g.fillRect(x-.62+n*.2,y+.3,.12,.17);g.fillStyle='#2f3524';g.fillRect(x-.575+n*.2,y+.22,.03,.14)}T(.03,'#d9d9d2');ln(x+.66,y+.1,x+.66,y-.5);g.fillStyle=col(S.prov[i].o);g.fillRect(x+.66,y-.5,.24,.14)});
+ camp('ind',.75,-.5,(x,y,L)=>{pad(x,y,.75,.5,'rgba(92,90,86,.9)');for(let n=0;n<L;n++){const X=x-.45+n*.45;box(X,y+.05,.4,.55,.2,0,'#8d6f5d',['#5b463a','#735a4b']);T(.03,'#c8b9a8');for(const z of[-.3,-.12,.06])ln(X-.18,y+z,X+.18,y+z);box(X+.1,y-.28,.09,.09,.6,0,'#d9d2c8',['#a2988c','#beb4a7']);g.fillStyle='rgba(225,228,230,.3)';for(let m=0;m<4;m++){g.beginPath();g.arc(X+.14+m*.1,y-.95-m*.12,.07+m*.035,0,TAU);g.fill()}}});
+ camp('radar',.5,-1.9,(x,y)=>{pad(x,y,.34,.26,'rgba(128,128,118,.85)');box(x-.1,y+.04,.3,.24,.14,0,'#aab2b5',G);T(.04,'#d5dadc');ln(x+.18,y+.08,x+.18,y-.34);g.fillStyle='#eef2f3';g.beginPath();g.ellipse(x+.16,y-.42,.24,.16,-.6,0,TAU);g.fill();T(.025,'#6d777c');g.stroke();ln(x+.16,y-.42,x+.3,y-.6)});
+ camp('hosp',.5,1.7,(x,y,L)=>{box(x,y,.44+L*.08,.32,.24,0,'#f0f2f0',['#b9c0c0','#d3d9d8']);T(.055,'#2f9e5b');ln(x-.09,y-.24,x+.09,y-.24);ln(x,y-.33,x,y-.15)});
+ camp('recr',.4,2.4,(x,y,L)=>{box(x,y,.32+L*.05,.26,.2,0,'#a8926c',['#6f5f45','#8a7757']);T(.025,'#e3e3dc');ln(x,y-.2,x,y-.62);g.fillStyle=col(S.prov[i].o);g.fillRect(x,y-.62,.22,.13)});
+ camp('silo',.6,-1.2,(x,y)=>{pad(x,y,.5,.42,'rgba(120,120,112,.92)');T(.03,'#d8b13e');g.strokeRect(x-.5,y-.42,1,.84);g.fillStyle='#5d6468';g.beginPath();g.arc(x-.06,y,.27,0,TAU);g.fill();g.fillStyle='#15191c';g.beginPath();g.arc(x-.06,y,.19,0,TAU);g.fill();g.fillStyle='#e9e4da';g.beginPath();g.arc(x-.06,y,.085,0,TAU);g.fill();g.fillStyle='#c2402f';g.beginPath();g.arc(x-.06,y,.04,0,TAU);g.fill();box(x+.33,y-.05,.2,.3,.12,0,'#9ba3a6',G)});
+ for(let n=0,L=lv('bunk')*2;n<L;n++){const a=.35+n/L*TAU,x=Math.cos(a)*(R+.25),y=Math.sin(a)*(R+.25)*.9;if(!M.dry(x,y,.25)||!free(x,y,.2))continue;used.push([x,y,.25]);todo.push([y,()=>{g.fillStyle='rgba(5,8,10,.35)';g.beginPath();g.ellipse(x+.07,y+.05,.25,.16,0,0,TAU);g.fill();g.fillStyle='#8b8c80';g.beginPath();g.ellipse(x,y,.23,.16,0,0,TAU);g.fill();g.fillStyle='#a3a496';g.beginPath();g.ellipse(x-.02,y-.04,.17,.1,0,0,TAU);g.fill();g.fillStyle='#191d1c';g.fillRect(x-.11,y+.04,.22,.045)}])}
+ // built-up ground, thinning out towards the edge
+ const A0=rnd()*Math.PI,lob=[rnd()*TAU,rnd()*TAU],edge=a=>R*(.86+.1*Math.sin(a*3+lob[0])+.08*Math.sin(a*5+lob[1])),big=q.pop>900,st=big?.42:.4;
+ for(let n=0;n<R*R*26;n++){const a=rnd()*TAU,d=Math.sqrt(rnd()),x=Math.cos(a)*d*edge(a),y=Math.sin(a)*d*edge(a);if(M.wet(x,y))continue;g.fillStyle=`rgba(${big?'150,146,136':'158,148,126'},${.13*(1.15-d)})`;g.beginPath();g.arc(x,y,.3+rnd()*.35,0,TAU);g.fill()}
+ // streets: a grid that bends a little, ring roads, and avenues out of town
+ const C=Math.cos(A0),Z=Math.sin(A0),bend=(u,v)=>{const f=.1*Math.sin(u*.9+lob[0]),h=.1*Math.sin(v*.8+lob[1]);return[(u+h)*C-(v+f)*Z,(u+h)*Z+(v+f)*C]};
+ const street=(f,w,al)=>{let p=null;for(let t=0;t<=1.0001;t+=.025){const[x,y]=f(t),a=Math.atan2(y,x),d=Math.hypot(x,y)/edge(a);const ok=!M.wet(x,y)&&d<1.12&&free(x,y,-.15);if(ok&&p){T(w,`rgba(222,216,196,${al*Math.max(.12,Math.min(1,1.35-d))})`);ln(p[0],p[1],x,y)}p=ok?[x,y]:null}};
+ const n1=Math.ceil(R/st);for(let n=-n1;n<=n1;n++){const o=n*st,m=n%3===0;street(t=>bend((t*2-1)*R*1.15,o),m?.055:.03,m?.75:.5);street(t=>bend(o,(t*2-1)*R*1.15),m?.055:.03,m?.75:.5)}
+ for(const r of R>2.4?[.45,.85]:[.7])street(t=>{const a=t*TAU;return[Math.cos(a)*edge(a)*r,Math.sin(a)*edge(a)*r]},.075,.85);
+ // the buildings, from the back to the front: houses at the edge, tall ones in the middle of a big city
+ for(let u=-n1;u<n1;u++)for(let v=-n1;v<n1;v++)for(let z=0;z<4;z++){const[x,y]=bend((u+.27+(z&1)*.46)*st,(v+.27+(z>>1)*.46)*st),a=Math.atan2(y,x),d=Math.hypot(x,y)/edge(a),r1=rnd(),r2=rnd(),r3=rnd(),r4=rnd();if(d>1||r1>1.12-d*.75||!M.dry(x,y,.1)||!free(x,y,.06))continue;
+  const tall=big?Math.max(0,1-d*1.9)*(.35+r2*.95)*(R-1.6)*.42:Math.max(0,.5-d)*.2*r2,h=.05+r2*.06+tall,w=st*(.3+r3*.12),glass=tall>.3&&r3>.45,c=glass?['#8fb0c0',['#3f5f70','#5c8092']]:r4<.3&&tall<.15?[['#a8644a','#b27355','#97573f'][Math.floor(r3*3)],['#7d756a','#a0988a']]:[['#b9bbb6','#a5a9a7','#c7c3b6','#8f9596'][Math.floor(r4*3.99)],['#676c6d','#868b8b']];todo.push([y,()=>box(x,y,w,st*(.28+r4*.14),h,A0,c[0],c[1])])}
+ todo.sort((a,b)=>a[0]-b[0]).forEach(t=>t[1]());
+ e={cv,E,b,K,fine:t0||!tileAt(q)?1:0,u:tlN};CPIC.set(i,e);let m=0;for(const x of CPIC.values())m+=x.cv.width*x.cv.width;if(m>16e6)for(const[k,x]of[...CPIC].filter(x=>x[1].u<tlN).sort((a,b)=>a[1].u-b[1].u)){if(m<11e6)break;m-=x.cv.width*x.cv.width;CPIC.delete(k)}return e}
+// the picture there is; when it is missing, too small or out of date, a new one is asked for
+function cityGet(i,px){const e=CPIC.get(i),K=Math.pow(2,Math.ceil(Math.log2(px)*2)/2);if(e)e.u=tlN;if(!e||e.b!==cityB(i)||e.K<K||e.K>K*2.1||!e.fine&&tile(2,Math.floor(MP[i].x/128),Math.floor(MP[i].y/128),false))CWANT.set(i,px);return e}
+function cityWork(now){if(!CWANT.size||moving(now)&&now-mvT<120)return wake(200);const t=performance.now();for(const[i,px]of CWANT){CWANT.delete(i);cityPic(i,px);if(performance.now()-t>7)break}if(CWANT.size)wake(100);else BGK=''}
+const tileAt=q=>D.tiles[Math.floor(q.y/128)*Math.ceil(W/128)+Math.floor(q.x/128)]==='1';
+function paintCities(g,k,z,lev){if(!lev)CWANT.clear();if(z<CZ||!TEX)return;g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=Math.min(1,.35+(z-CZ)/2.2);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';for(let n=(BYPOP||[]).length;n--;){const i=BYPOP[n],q=MP[i],F=citySc(q),r=(cityR(q)+4.2)*F;if(q.x+r<B.x||q.y+r<B.y||q.x-r>B.x+B.w||q.y-r>B.y+B.h)continue;const e=lev?CPIC.get(i):cityGet(i,Math.min(60,k*F));if(e)g.drawImage(e.cv,(q.x-r-B.x)*k,(q.y-r-B.y)*k,r*2*k,r*2*k)}g.restore()}
 // names of the landscape, lying flat on the map: seas, mountains, deserts, rivers, lakes and peaks. Nothing covers a city or another name
 let GEO=null;
 const GST={o:['italic 600',15,'#a9d3ee',.62,5],s:['italic 500',12.5,'#a9d3ee',.8,1.2],l:['italic 500',10.5,'#a9d3ee',.85,.3],r:['italic 500',10,'#8fc7ea',.9,.4],m:['600',11.5,'#f3e3c3',.85,2.6],d:['italic 600',11.5,'#ffe9bd',.8,2.6],p:['600',10,'#fff',.92,0]};
@@ -2326,7 +2398,7 @@ let LBT=[]; // the times drawn last: group, middle of the label, its route on th
 function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePixelRatio||1);if(!w||!h||!S)return;
  if(cv.width!==Math.round(w*dp)||cv.height!==Math.round(h*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
  const now=performance.now();checkPics(now);if(!REG||(dirty&&now-lastOwnDraw>500)){renderOverlay();dirty=false;lastOwnDraw=now}
- slide(now);clampV();c.setTransform(1,0,0,1,0,0);c.fillStyle='#0a2142';c.fillRect(0,0,cv.width,cv.height);drawBase(w,h,dp,now);
+ slide(now);clampV();c.setTransform(1,0,0,1,0,0);c.fillStyle='#0a2142';c.fillRect(0,0,cv.width,cv.height);if(CWANT.size)cityWork(now);drawBase(w,h,dp,now);
  c.setTransform(dp,0,0,dp,0,0);
  const sc=(x,y)=>[(x-V.x)*V.z,(y-V.y)*V.z],fr=S.started&&!S.over&&S.t0?Math.max(0,Math.min(1,minsDue()-minsDone())):0;
  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';const named=[],onMap=tokens.filter(t=>t.mx<1e8&&t.w>12);
