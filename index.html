@@ -179,6 +179,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 .big.alt{background:var(--pan2);color:var(--ink);border:1px solid var(--line);font-size:17px;height:46px;margin-top:8px}
 #menu.hasv :is(.lab,.nats,.seg,#docd){display:none}#menu.hasv #cont{background:var(--acc);color:#1b1205;border:0;height:52px;font-size:20px}
 #docd{font-size:13px;color:var(--mut);margin-top:6px}
+#abar{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:11px;background:var(--pan2)}#abar.hide{display:none}#abt{flex:1;min-width:0;font-size:13px;color:var(--mut);line-height:1.25}#abt b{display:block;color:var(--ink);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#abar .btn{min-height:44px;padding:0 14px}
 </style>
 <style>
 /* start screen: the picture carries the logo, so it is placed where the menu card doesn't cover it */
@@ -192,6 +193,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 </style>
 <div id="menu" class="ov hide"><div class="mcard">
 <h1 class="vh">Nations Decoded</h1>
+<div id="abar" class="hide"><span id="abt"></span><button class="btn" id="acb"></button><button class="btn alt hide" id="aco">Sign out</button></div>
 <p>Take command of a world power. The war goes on in real time, even while you're away. The first nation to own 70% of the world wins.</p>
 <div class="lab">SELECT YOUR NATION</div>
 <div class="nats" id="nats"></div>
@@ -206,7 +208,7 @@ h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spac
 <p style="margin:10px 0 0;font-size:11px;opacity:.75">Map: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (land cover and Sentinel-2 pictures); Terrain Tiles (USGS, NOAA and others); Natural Earth.</p>
 <p id="iosn" class="hide" style="margin:10px 0 0;font-size:13px">To install on iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
 <p id="nosave" class="hide" style="margin:10px 0 0;font-size:13px">This browser won't keep saved games for this file. Your war is lost when you close it.</p>
-<div id="acrow" class="hide" style="display:flex;gap:8px;margin-top:12px"><button class="btn alt" id="acb" style="flex:1"></button><button class="btn alt" id="lbb" style="flex:1">Leaderboard</button></div>
+<div id="acrow" class="hide" style="display:flex;gap:8px;margin-top:12px"><button class="btn alt" id="lbb" style="flex:1">Leaderboard</button></div>
 </div></div>
 <style>#acct{z-index:12;background:rgba(6,12,16,.85);justify-content:center;pointer-events:auto}#acct input{width:100%;height:46px;margin:0 0 8px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);font:16px Inter,sans-serif;user-select:text;-webkit-user-select:text}#acerr{min-height:20px;font-size:13px;color:#ff9d92}</style>
 <div id="acct" class="ov hide"><div class="mcard" id="acctc"></div></div>
@@ -1740,7 +1742,13 @@ function theSave(){let d=localSave();if(d&&me&&d.uid&&d.uid!==me.id)d=null;const
 function contBtns(){const v=theSave(),day=h=>Math.floor(h/24)+1;
  $('menu').classList.toggle('hasv',!!v);$('go').classList.toggle('hide',!!v);$('cont').classList.toggle('hide',!v);$('delb').classList.toggle('hide',!v);if(v)$('cont').textContent=`Continue: ${v.nation}, day ${day(v.h)}`;
  const o=v&&v.other;$('svnote').classList.toggle('hide',!o);if(o)$('svnote').textContent=`This device also has a war as ${o.nation}, day ${day(o.h)}. You only get one save, so continuing your account save replaces it.`;
- $('nosave').classList.toggle('hide',canStore()||!!me);$('acrow').classList.toggle('hide',!sb);$('netb').classList.toggle('hide',!sb);$('netr').classList.toggle('hide',!sb||!me||!me.nickname);{const L=((N.home&&N.home.wars)||[]).filter(q=>q.status!=='over'),w=L[0];$('netb').textContent=L.length>1?'Your online games ('+L.length+')':w&&w.status==='on'?'Online war: '+(natN(w.a2)||'continue'):w&&w.status==='lobby'?'Back to your lobby':'Play online'}$('acb').textContent=me?(me.nickname||'Pick a nickname')+(me.owner?' · Owner':''):'Sign in';$('admb').classList.toggle('hide',!isOwner());pushBtn()}
+ $('nosave').classList.toggle('hide',canStore()||!!me);$('acrow').classList.toggle('hide',!sb);$('netb').classList.toggle('hide',!sb);$('netr').classList.toggle('hide',!sb||!me||!me.nickname);{const L=((N.home&&N.home.wars)||[]).filter(q=>q.status!=='over'),w=L[0];$('netb').textContent=L.length>1?'Your online games ('+L.length+')':w&&w.status==='on'?'Online war: '+(natN(w.a2)||'continue'):w&&w.status==='lobby'?'Back to your lobby':'Play online'}abarSet();$('admb').classList.toggle('hide',!isOwner());pushBtn()}
+// who is signed in, always at the top of the start screen. sbBad: the account service could not be loaded
+let sbBad=0;
+function abarSet(){const b=$('acb'),w=!accReady&&signKept();$('abar').classList.toggle('hide',!SUPA.url||!SUPA.key);
+ $('abt').innerHTML=me?(me.nickname?'Signed in as<b>'+esc(me.nickname)+(me.owner?' · Owner':'')+'</b>':'Signed in, no nickname yet'):sbBad?'Could not reach the account service':w||!sb?'Checking your account…':'<b>Not signed in</b>Use your email on any device';
+ b.classList.toggle('hide',!me&&!sbBad&&(w||!sb));b.classList.toggle('alt',!!(me&&me.nickname));b.textContent=me?(me.nickname?'Account':'Pick a nickname'):sbBad?'Try again':'Sign in';$('aco').classList.toggle('hide',!me)}
+async function outNow(b){b.disabled=true;const t=b.textContent;b.textContent='Signing out…';try{await signOff()}finally{b.disabled=false;b.textContent=t;acctView('in')}}
 async function deleteSave(){const b=$('delb');if(!arm(b,'Delete this war for good? Tap again'))return;b.disabled=true;
  try{for(let i=0;i<50&&cloudBusy;i++)await new Promise(q=>setTimeout(q,100));if(me&&me.nickname){const{error}=await sb.from('saves').delete().eq('player',me.id);if(error)throw error;cloud=null}
   try{localStorage.removeItem(LS)}catch(e){}toast('Save deleted. Pick a nation to start over')}catch(e){toast('Could not delete your account save. Try again')}
@@ -1765,7 +1773,7 @@ async function refreshCloud(){if(!me||!me.nickname)return false;const{data,error
 async function sendResult(win){if(ownerWar()||!me||!me.nickname)return;try{await sb.from('results').insert({player:me.id,gid:S.gid,nation:S.nat[S.pl].name,difficulty:S.diff,days:Math.floor(S.h/24)+1,provinces:S.prov.filter(p=>p.o===S.pl).length,won:!!win})}catch(e){}}
 async function initOnline(){contBtns();if(!SUPA.url||!SUPA.key)return;
  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
-  sb=window.supabase.createClient(SUPA.url,SUPA.key)}catch(e){accReady=true;return}
+  sb=window.supabase.createClient(SUPA.url,SUPA.key);sbBad=0}catch(e){sbBad=1;accReady=true;contBtns();return}
  contBtns();sb.auth.onAuthStateChange((ev,ses)=>setTimeout(()=>onUser(ses&&ses.user),0))}
 // Signs out this device only. The server may already have ended the session (signed out elsewhere), and then the library keeps it: clear it here
 async function signOff(why){await Promise.race([pushOff(),new Promise(q=>setTimeout(q,3000))]);
@@ -1780,7 +1788,7 @@ async function onUser(u){if(!u){accReady=true;if(WN.id)netQuit();N.home=null;N.l
  me.nickname=data?data.nickname:'';if(me.nickname)await ownerCheck();if(!me)return;if(me.owner)await admFetch();if(!me)return;contBtns();if(me.nickname){$('acct').classList.add('hide');await Promise.all([refreshCloud(),pushCheck()])}else acctView('nick');accReady=true;liveCheck()}
 function acctView(v){const X='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0;flex:1;font-size:24px">',Y='</h3><button class="xb" data-c="x" aria-label="Close">×</button></div>';let h;
  if(v==='nick')h=X+'Pick a nickname'+Y+'<form id="acf"><input id="acn" placeholder="2 to 16 letters, numbers or _" aria-label="Nickname" maxlength="16" autocomplete="nickname" required><div id="acerr"></div><button class="btn" style="width:100%;height:46px">Save nickname</button></form><p style="margin:12px 0 0">Signed in as '+esc(me.email||'a new account')+'</p><button class="btn alt" data-c="out" style="width:100%;margin-top:8px">Sign out and use another account</button>';
- else if(v==='me')h=X+esc(me.nickname)+Y+'<p>Your war saves to your account about once a minute, so you can carry on from another device.</p>'+(me.owner?'<p>You own this game. During a war, tap <b>Admin</b> on the right side of the map.</p>':'')+'<button class="btn alt" data-c="out" style="width:100%">Sign out</button>';
+ else if(v==='me')h=X+esc(me.nickname)+Y+'<p>Signed in with '+esc(me.email||'your email')+'</p><p>Your war saves to your account about once a minute, so you can carry on from another device. Sign in there with the same email and password.</p>'+(me.owner?'<p>You own this game. During a war, tap <b>Admin</b> on the right side of the map.</p>':'')+'<button class="btn alt" data-c="out" style="width:100%">Sign out or switch account</button>';
  else if(v==='lb')h=X+'Leaderboard'+Y+'<div id="lbl"><p>Loading…</p></div>';
  else{const up=v==='up';h=X+(up?'Create account':'Sign in')+Y+`<form id="acf"><input id="ace" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input id="acp" type="password" placeholder="Password (8 or more characters)" aria-label="Password" minlength="8" autocomplete="${up?'new-password':'current-password'}" required><div id="acerr"></div><button class="btn" style="width:100%;height:46px">${up?'Create account':'Sign in'}</button></form><button class="btn alt" data-c="${up?'in':'up'}" style="width:100%;margin-top:8px">${up?'I already have an account':'New here? Create an account'}</button>`}
  $('acctc').innerHTML=h;$('acct').classList.remove('hide');if(v==='lb')leaders();
@@ -1908,8 +1916,8 @@ function admin(c,w,x){if(!isOwner()||!S)return;if(S.hu&&!POST&&admFar(c,w))retur
  else if(c==='calm'){S.nat.forEach((q,k)=>{if(q.major&&k!==S.pl&&rel(S.pl,k)==='war')setRel(S.pl,k,'peace')});toast('Peace with every major nation')}
  else if(c==='wipe'&&S.nat[+w]&&+w!==S.pl){S.armies=S.armies.filter(a=>a.o!==+w);POW=[];toast(S.nat[+w].name+"'s army was removed")}
  if(POST)return;save();topbar()}
-function wireAcct(){$('acb').onclick=()=>acctView(me?me.nickname?'me':'nick':'in');$('lbb').onclick=()=>acctView('lb');
- $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out'){b.disabled=true;b.textContent='Signing out…';{const n=!me||!me.nickname;signOff().finally(()=>n?acctView('in'):$('acct').classList.add('hide'))}}else acctView(c)})}
+function wireAcct(){$('acb').onclick=()=>{if(sbBad){sbBad=0;initOnline();return}acctView(me?me.nickname?'me':'nick':'in')};$('aco').onclick=()=>outNow($('aco'));$('lbb').onclick=()=>acctView('lb');
+ $('acct').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(c==='x')$('acct').classList.add('hide');else if(c==='out')outNow(b);else acctView(c)})}
 
 function end(win,by){quiet=false;$('catch')&&$('catch').classList.add('hide');S.over=win?1:2;if(onAlert)onAlert(win?'victory':'defeat',win?'You won the war!':by>=0?S.nat[by].name+' owns '+WIN*100+'% of the world and won the war':'You lost your last province. The war is over');save();cloudSave(true);sendResult(win);if(typeof document==='undefined'||!$('endc'))return;const mine=S.prov.filter(p=>p.o===S.pl).length;
  $('endc').innerHTML=`<h1>${win?'Victory':'Defeat'}</h1><p>${S.nat[S.pl].name} ${(win?'owns '+WIN*100+'% of the world':by>=0?'lost the war: '+S.nat[by].name+' owns '+WIN*100+'% of the world':'has been defeated')+' after '+Math.max(1,Math.floor(S.h/24))+' days'}. You held ${mine} of ${S.prov.length} provinces, ${pct(share(S.pl))} of the world.</p><div class="btns"><button class="big" id="again">New game</button></div>`;
