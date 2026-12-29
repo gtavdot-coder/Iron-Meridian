@@ -604,7 +604,7 @@ function joinTeam(o,t){for(const u of S.tms)delete u.inv[o];t.m.push(o);for(cons
 function leaveTeam(o){const t=teamOf(o);if(!t)return;t.m=t.m.filter(k=>k!==o);if(t.by===o)t.by=t.m.find(k=>hum(k))??t.m[0];if(!t.m.length)S.tms=S.tms.filter(u=>u!==t);rebuildWar();for(const k of t.m)leaveLand(o,k)}
 const newTeam=(o,n)=>{const t={id:S.tid=(S.tid||0)+1,n,by:o,m:[o],inv:{}};(S.tms=S.tms||[]).push(t);rebuildWar();return t};
 // isOwn: led by an owner account. The rule above is for computer nations only, other players can fight an owner
-const isOwn=o=>S.hu?!!(S.hu[o]&&S.hu[o].own):o===S.pl&&ownerWar(),spare=(a,b)=>a!==b&&!hum(a)&&isOwn(b);
+const isOwn=o=>S.hu?!!(S.hu[o]&&S.hu[o].own):o===S.pl&&ownerWar(),safe=o=>isOwn(o)&&!ADo(o).foe,spare=(a,b)=>a!==b&&!hum(a)&&safe(b);
 // the F-22 and F-35 (adm) are for owner accounts only, the ones with the admin panel. elite: may nation o have them?
 // admT_: a research project that belongs to one of them. demote: every other nation that still has some flies Stealth Fighters instead
 const elite=o=>!!(S.hu&&S.hu[o]&&S.hu[o].own)||o===S.pl&&isOwner(),ADMU=UK.filter(k=>U[k].adm),admT_=k=>ADMU.some(q=>k==='u_'+q||TECH[k].up===q);
@@ -1069,7 +1069,7 @@ const flyH=(k,d,air)=>air&&k!=='icbm'?AIRT:Math.max(1,d/MS[k].sp)/4/SPEED;
 // missiles fly 4 times as fast as they used to: the ones already in the air speed up too
 function quickMs(){if(S.m4)return;S.m4=1;for(const m of S.ms)m.dur/=4}
 // tg: the enemy group it is aimed at. The missile follows it for as long as the launching side can see it.
-function launch(o,src,k,x,y,by,tg){if(!hum(o)&&(provAt(x,y)>=0&&isOwn(S.prov[provAt(x,y)].o)||S.armies.some(b=>isOwn(b.o)&&(b.id===tg||dist(b.x,b.y,x,y)<=MS[k].r))))return'Not at the owner';{const p=provAt(x,y),b=tg&&byId(tg),f=b?b.o:p>=0?S.prov[p].o:-1;if(f>=0&&ally(o,f))return S.nat[f].name+' is your ally. Allies can not attack each other';if(b&&cargo(b))return ONLYJ}const from=by&&by.at,air=!!(by&&by.air);const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>rgOf(k))return'Target out of range';
+function launch(o,src,k,x,y,by,tg){if(!hum(o)&&(provAt(x,y)>=0&&safe(S.prov[provAt(x,y)].o)||S.armies.some(b=>safe(b.o)&&(b.id===tg||dist(b.x,b.y,x,y)<=MS[k].r))))return'Not at the owner';{const p=provAt(x,y),b=tg&&byId(tg),f=b?b.o:p>=0?S.prov[p].o:-1;if(f>=0&&ally(o,f))return S.nat[f].name+' is your ally. Allies can not attack each other';if(b&&cargo(b))return ONLYJ}const from=by&&by.at,air=!!(by&&by.air);const n=S.nat[o],m=MS[k];if(n.msl[k]<=0)return'No '+m.n+' in stock';const[sx,sy]=src;if(dist(sx,sy,x,y)>rgOf(k))return'Target out of range';
  n.msl[k]--;const d=dist(sx,sy,x,y);S.ms.push({k,o,x0:from?from[0]:sx,y0:from?from[1]:sy,x1:x,y1:y,p:0,dur:flyH(k,d,air),...(tg?{tg}:{})});
  const tp=provAt(x,y);if(m.nuke){log(`${n.name} launched ${k==='icbm'?'an':'a'} ${m.n}${tp>=0?' at '+MP[tp].n:''}!`);toast(`☢ ${n.name} launched ${k==='icbm'?'an':'a'} ${m.n}!`,ALL)}else if(who(o))toast(m.n+' launched',o);
  if(o===S.pl)snd('launch');for(const h of people())if(h!==o&&(tp>=0&&S.prov[tp].o===h||S.armies.some(a=>a.o===h&&dist(a.x,a.y,x,y)<=m.r))){const t=m.n+' from '+n.name+' is heading '+(tp>=0?'for '+MP[tp].n:'for your forces at sea')+' and lands in '+Math.round(flyH(k,d,air)*60)+' min';if(!m.nuke)toast(t,h);alertMe('missile',t,'','',h)}
@@ -1142,9 +1142,63 @@ function patrolTick(){for(const a of S.armies){const p=a.pat;if(!p||a.dr||a.em||
 
 // ---------- simulation ----------
 // owner's switch: nobody can take land the owner holds
+// The owner's rule: no city needs troops of its own. While a player has GUARD units anywhere in a country (the borders the war began with: p.core),
+// computer nations only come for the cities the player holds there with a force of one unit more than that (campaign). With fewer, any group
+// of theirs may try. Planes count where their base is, ships and troops aboard don't
+const GUARD=5;let GDK=null,GDM=new Map();
+function guardIn(o,c){const t=S.h*60+(S.m||0)+S.armies.length/1e5;if(GDK!==t){GDK=t;GDM=new Map();for(const a of S.armies){if(!hum(a.o)&&a.o!==S.pl||a.dr||a.brd||amode(a)==='sea')continue;const i=amode(a)==='air'?a.bc?-1:a.bp??-1:a.dk?-1:provAt(a.x,a.y);if(i<0)continue;const k=a.o*4096+S.prov[i].core;GDM.set(k,(GDM.get(k)||0)+cnt(a))}}return GDM.get(o*4096+c)||0}
 const landLock=(i,o)=>!!ADo(S.prov[i].o).lock||spare(o,S.prov[i].o)||atLim(o);
+// How computer nations go for a player's land (the owner's rules): they don't know how many units are there. Drones and patrols scout most of the player's
+// cities in that country first, then they gather one unit more than they found, and march together. On average a player holds HOLDS of these attacks: only when
+// enough were held, or the player really has fewer than GUARD units there (g: 0), may the next one take cities (big), and then no more than a few. The others only fight the troops.
+// n.cp = {c: country, o: the player, j: own city to gather at, h: since when, s: 0 scouting 1 gathering 2 marching, sk: {city: [when, units seen]}, sea, w: units found, big, n: size, tk: cities taken}
+const HOLDS=.8,CPMAX=[2,3,4],SKH=72,mayTake=(i,k)=>{const q=S.nat[k].cp;return!!q&&q.s===2&&!!q.big&&q.c===S.prov[i].core&&q.o===S.prov[i].o&&(q.tk||0)<CPMAX[S.diff]};
+const aiLock=(i,k)=>landLock(i,k)||hum(S.prov[i].o)&&!hum(k)&&!mayTake(i,k);
+function endCamp(k){const n=S.nat[k],q=n.cp;if(!q)return;delete n.cp;n.cr=S.h+[24,14,8][S.diff];if(q.s<2)return;if(q.g){const w=S.nat[q.o].cw=S.nat[q.o].cw||[0,0];w[q.tk?1:0]++}
+ // those still over there go home
+ for(const id of q.ids||[]){const a=byId(id);if(!a||a.o!==k||a.brd||a.dr||!cnt(a))continue;delete a.tg;const p=provAt(a.x,a.y);if(p>=0&&S.prov[p].o!==k&&!inFight(a)&&RC[p]===RC[q.j]&&S.prov[q.j].o===k)order(a,MP[q.j].x,MP[q.j].y,1)}}
+function campaign(k,mine,seaside){const n=S.nat[k],P=S.prov,H=new Set();let q=n.cp;const D=(i,j)=>dist(MP[i].x,MP[i].y,MP[j].x,MP[j].y),hit=i=>hum(P[i].o)&&attackable(k,P[i].o)&&!landLock(i,k);
+ const free=a=>a.o===k&&amode(a)==='land'&&foot(a)&&!a.dr&&!a.brd&&!a.rt&&!a.tg&&!inFight(a)&&cnt(a)>1&&!a.path.length,theirs=c=>P.map((p,i)=>i).filter(i=>P[i].core===c&&q&&P[i].o===q.o&&hit(i));
+ if(q&&(P[q.j].o!==k||!theirs(q.c).length||S.h-q.h>(q.s===0?Object.keys(q.sk).length?144:60:q.s===1?24:q.sea?72:48))){if(q.s===2||P[q.j].o!==k||!theirs(q.c).length||q.s===1){endCamp(k);q=null}else{endCamp(k);q=null}}
+ if(!q){if(S.h<(n.cr||0)||S.h<=GRACE[S.diff]||paceLeft(k)<=0||mine.some(i=>P[i].sg>0))return H;const C=new Map();
+  P.forEach((p,i)=>{if(!hit(i))return;for(const m of mine){const sea=RC[m]!==RC[i]?1:0;if(sea&&(!seaside||dayNow()<SEADAY||!MP[m].port||!MP[i].port))continue;const d=D(i,m)+(sea?150:0),c=C.get(p.o*4096+p.core);if(d<=(sea?500+dayNow()*8:260)&&(!c||d<c.d))C.set(p.o*4096+p.core,{d,i,j:m,c:p.core,o:p.o,sea})}});
+  // the closest country they can really get to: borders of nations they are at peace with may be in the way
+  const F=S.armies.filter(free),c=[...C.values()].sort((a,b)=>a.d-b.d).slice(0,4).find(c=>{if(c.sea)return true;const g=F.filter(a=>RC[cityAt(a.x,a.y)]===RC[c.i]).sort((a,b)=>dist(a.x,a.y,MP[c.j].x,MP[c.j].y)-dist(b.x,b.y,MP[c.j].x,MP[c.j].y))[0];return g&&routeFor(g,MP[c.i].x,MP[c.i].y,20000)});if(!c)return H;q=n.cp={c:c.c,o:c.o,i:c.i,j:c.j,h:S.h,s:0,sk:{},...(c.sea?{sea:1}:{})}}
+ const L=theirs(q.c),R=U.uav.op;
+ // what they see in the cities now
+ if(q.s<2)for(const i of L)if(inSight(k,MP[i].x,MP[i].y))q.sk[i]=[S.h,S.armies.reduce((t,b)=>t+(b.o===q.o&&amode(b)!=='sea'&&!b.dr&&provAt(b.x,b.y)===i&&canSpot(k,b)?cnt(b):0),0)];
+ for(const i in q.sk)if(S.h-q.sk[i][0]>SKH||P[i].o!==q.o)delete q.sk[i];
+ const found=()=>Object.values(q.sk).reduce((t,e)=>t+e[1],0);
+ if(q.s===0){// most of the cities a drone of theirs can reach. Across the sea a ship goes and looks at the coast they want to land on
+  const near=q.sea?L.filter(i=>D(i,q.i)<=30):L.filter(i=>mine.some(m=>D(i,m)<=R*.95)),T=near.length?near:[q.i],goal=q.sea?1:Math.min(12,Math.ceil(T.length*.6)),todo=T.filter(i=>!q.sk[i]).sort((a,b)=>D(a,q.j)-D(b,q.j));
+  if(T.length-todo.length>=goal&&(!q.sea||q.sk[q.i])){q.s=1;q.h=S.h}
+  else{const out=S.armies.filter(a=>a.o===k&&amode(a)==='air'&&(a.st==='out'||a.st==='pat')).map(a=>provAt(a.tx,a.ty));let c=0;for(const i of q.sea?[q.i]:todo){if(c>=3)break;if(out.includes(i))continue;const f=scoutFor(k,i);if(f){sendScout(f,i);c++}else if(q.sea){const w=S.armies.filter(a=>a.o===k&&amode(a)==='sea'&&!a.path.length&&!a.fy&&!a.cg&&!inFight(a)).sort((a,b)=>dist(a.x,a.y,...MP[i].port)-dist(b.x,b.y,...MP[i].port))[0];if(w)order(w,...MP[i].port,1);break}else{nearScout(k,i);c++;
+     // no aircraft in reach: one unit goes ahead on the ground and has a look, from city to city
+     if(c===1&&S.h-q.h>=6){let g=byId(q.pt);if(!g||g.o!==k||!cnt(g)){g=null;if(S.h>=(q.pn||0)){const e=S.armies.filter(a=>free(a)&&RC[cityAt(a.x,a.y)]===RC[i]).sort((a,b)=>dist(a.x,a.y,MP[i].x,MP[i].y)-dist(b.x,b.y,MP[i].x,MP[i].y))[0];
+       if(e){const z=['recon','sof','mbt'].find(z=>e.u[z])||Object.keys(e.u)[0];g=peel(e,{[z]:1});if(g){q.pt=g.id;q.pn=S.h+8}}}}
+      if(g){H.add(g.id);if(!g.path.length&&!inFight(g))order(g,MP[i].x,MP[i].y,1)}}}}{const g=byId(q.pt);if(g&&g.o===k)H.add(g.id)}return H}}
+ const need=Math.max(GUARD,found()+1),J=MP[q.j];
+ if(q.s===1){const near=[];let t=0,all=0;
+  const A=S.armies.filter(a=>a.o===k&&amode(a)==='land'&&foot(a)&&!a.dr&&!a.brd&&!a.rt&&!a.tg&&cnt(a)>1&&RC[cityAt(a.x,a.y)]===RC[q.j]&&(free(a)||(e=>e&&dist(...e,J.x,J.y)<3)(a.path[a.path.length-1]))).map(a=>[dist(a.x,a.y,J.x,J.y),a]).filter(e=>e[0]<=500).sort((a,b)=>a[0]-b[0]);
+  for(const[d,a]of A){if(all>=need)break;all+=cnt(a);H.add(a.id);if(d<=6){t+=cnt(a);near.push(a)}else if(!a.path.length)order(a,J.x,J.y,2)}
+  if(t<need)return H;
+  // exactly as many as planned: the rest of the last group stays behind
+  {t=0;for(let x=0;x<near.length;x++){let a=near[x];const m=need-t;if(m<=0){near.length=x;break}if(cnt(a)>m+1){const u={};let c=0;for(const z in a.u){const y=Math.min(m-c,a.u[z]);if(y>0){u[z]=y;c+=y}}const g=peel(a,u);if(g){H.delete(a.id);H.add(g.id);near[x]=a=g}}t+=cnt(a)}}
+  const w=found(),c=S.nat[q.o].cw||[0,0];q.s=2;q.h=S.h;q.n=t;q.w=w;q.ids=near.map(a=>a.id);q.g=guardIn(q.o,q.c)>=GUARD?1:0;if(!q.g||(c[1]+1)/(c[0]+c[1]+1)<=1-HOLDS+1e-9)q.big=1;
+  // big ones take the closest city, the others go where most of the troops were found
+  const o=L.filter(i=>!q.sea&&RC[i]===RC[q.j]||q.sea&&RC[i]===RC[q.i]).sort((a,b)=>q.big||q.sea?D(a,q.sea?q.i:q.j)-D(b,q.sea?q.i:q.j):((q.sk[b]||[0,0])[1]-(q.sk[a]||[0,0])[1])||D(a,q.j)-D(b,q.j));if(!o.length){endCamp(k);return H}q.i=o[0];for(const a of near)order(a,MP[q.i].x,MP[q.i].y,2);return H}
+ // on the march: they go for the troops they see there. Half of them lost, or nobody left to fight: back home
+ const G=q.ids.map(byId).filter(a=>a&&a.o===k&&cnt(a)),left=G.reduce((t,a)=>t+cnt(a),0);if(left<q.n*(q.big?.3:.5)||(q.tk||0)>=CPMAX[S.diff]){endCamp(k);return H}let busy=0;
+ for(const a of G){H.add(a.id);if(a.path.length||a.brd||a.dr||a.tg||a.rt||inFight(a)){busy=1;continue}
+  if(q.sea&&RC[cityAt(a.x,a.y)]===RC[q.j]){if(order(a,MP[q.i].x,MP[q.i].y,2)||S.h-q.h<36)busy=1;continue}
+  let b=null,bd=60;for(const e of S.armies)if(e.o===q.o&&amode(e)==='land'&&!e.dr&&!e.dk&&S.prov[cityAt(e.x,e.y)].core===q.c){const d=dist(a.x,a.y,e.x,e.y);if(d<bd&&canSpot(k,e)&&canHit(a,e)){bd=d;b=e}}
+  if(b){busy=1;if(bd>reachOn(a,b)*.94){a.tg=b.id;chase(a)}continue}
+  if(q.big){const at=provAt(a.x,a.y),i=at>=0&&hit(at)&&mayTake(at,k)?at:L.filter(i=>RC[i]===RC[cityAt(a.x,a.y)]).sort((x,y)=>dist(a.x,a.y,MP[x].x,MP[x].y)-dist(a.x,a.y,MP[y].x,MP[y].y))[0];if(i!=null){busy=1;if(dist(a.x,a.y,MP[i].x,MP[i].y)>ONCITY)order(a,MP[i].x,MP[i].y,2)}continue}
+  // nobody in sight: on to the next city, looking for the troops
+  {const V=q.v=q.v||[],at=cityAt(a.x,a.y);if(!V.includes(at))V.push(at);if(V.length<=10){const i=L.filter(i=>!V.includes(i)&&RC[i]===RC[at]).sort((x,y)=>dist(a.x,a.y,MP[x].x,MP[x].y)-dist(a.x,a.y,MP[y].x,MP[y].y))[0];if(i!=null&&order(a,MP[i].x,MP[i].y,2))busy=1}}}
+ if(!busy)endCamp(k);return H}
 // by: the groups that took it, named in the pop-up and in the news
-function capture(i,o,by=[]){const p=S.prov[i],old=p.o,n=S.nat;if(landLock(i,o)){p.sg=0;p.sb=-1;return}if(p.core!==o&&!hum(o)){const d=dayNow(),q=n[o].cq;n[o].cq=q&&q[0]===d?[d,q[1]+1]:[d,1]}for(const a of S.armies)if(a.tk===i)delete a.tk;p.o=o;LIMC=null;delete p.an;delete p.ax;BLKH=-1;p.sg=0;p.sb=-1;p.q=[];p.bq=null;if(p.b.bunk)p.b.bunk--;dirty=true;
+function capture(i,o,by=[]){const p=S.prov[i],old=p.o,n=S.nat;if(landLock(i,o)){p.sg=0;p.sb=-1;return}if(!hum(o)&&n[o].cp&&hum(old)&&p.core===n[o].cp.c)n[o].cp.tk=(n[o].cp.tk||0)+1;if(p.core!==o&&!hum(o)){const d=dayNow(),q=n[o].cq;n[o].cq=q&&q[0]===d?[d,q[1]+1]:[d,1]}for(const a of S.armies)if(a.tk===i)delete a.tk;p.o=o;LIMC=null;delete p.an;delete p.ax;BLKH=-1;p.sg=0;p.sb=-1;p.q=[];p.bq=null;if(p.b.bunk)p.b.bunk--;dirty=true;
  if(who(o)){const w=by.flatMap(a=>Object.keys(a.u).flatMap(k=>U[k].one?[[k,1]]:nums(a,k).map(q=>[k,q])));if(w.length&&old!==o){report(o,0,w,'captured '+MP[i].n+' from '+n[old].name,MP[i].x,MP[i].y);n[o].kl[0].c=1}else log('Captured '+MP[i].n+'.',o);if(o===S.pl)snd('win')}
  if(old!==o&&who(old)){const c={};for(const a of by)for(const k in a.u)c[k]=(c[k]||0)+a.u[k];const t=nList(Object.keys(c).sort((p,q)=>c[q]-c[p]).slice(0,3).map(k=>(c[k]>1?c[k]+' × ':'')+U[k].n)),m='Lost '+MP[i].n+' to '+n[o].name+(t?', taken by '+t:'');log(m+'.',old);toast(m,old);alertMe('lost','You lost '+MP[i].n+' to '+n[o].name,'','',old)}
  if(!S.prov.some(q=>q.o===old)){n[old].alive=0;n[old].rs=[];S.armies=S.armies.filter(a=>a.o!==old);if(n[old].major){log(n[old].name+' has been defeated.');toast(n[old].name+' has fallen',ALL)}}
@@ -1178,7 +1232,7 @@ let PULL=new Map();// how fast each city is falling right now
 // p.sg is how many hours the city has been held; CAPT of them take it, whatever its size
 function siege(dt){const m=atCity();PULL=new Map();const go=(i)=>{const p=S.prov[i],att=m.get(i)||[];if(p.sg>CAPT)p.sg=0;
   // any attacker with no enemy troops of its own in the way can take the city; whoever is already at it goes on
-  const free=!att.length?[]:[...new Set(att.map(a=>a.o))].filter(o=>!landLock(i,o)&&!guards(i,o));
+  const free=!att.length?[]:[...new Set(att.map(a=>a.o))].filter(o=>!aiLock(i,o)&&!guards(i,o));
   if(free.length){const o=free.includes(p.sb)?p.sb:free[0];if(p.sb!==o){p.sg=0;p.sb=o;if(who(p.o))alertMe('siege',S.nat[o].name+' is taking '+MP[i].n,'s'+i,3,p.o)}
    if(!p.sg&&who(o))toast('Capturing '+MP[i].n+': '+tl(CAPT),o);PULL.set(i,1);p.sg+=dt;hurt(att.find(a=>a.o===o),'s',(2+(p.b.bunk||0)*3)*2*dt/CAPT);if(p.sg>=CAPT-1e-6)capture(i,o,att.filter(a=>a.o===o&&cnt(a)))}
   else if(p.sg){p.sg=Math.max(0,p.sg-dt);if(!p.sg)p.sb=-1}};
@@ -1542,12 +1596,12 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
   for(const[i,b]of wants.sort(()=>Math.random()-.5).slice(0,4)){if(i>=0&&buildOK(k,i,b)&&n.money>BLD[b].c[P[i].b[b]||0].money+600){build(k,i,b);break}}}
  if(n.tech.u_carr||n.tech.u_dest){if(seaside&&!mine.some(i=>(P[i].b.naval||0)>=2||P[i].bq&&P[i].bq.k==='naval')){const i=mine.filter(i=>MP[i].port&&P[i].core===k&&buildOK(k,i,'naval')).sort((a,b)=>(P[b].b.naval||0)-(P[a].b.naval||0)||MP[b].pop-MP[a].pop)[0];if(i!=null&&afford(n,BLD.naval.c[P[i].b.naval||0]))build(k,i,'naval')}}
  // drones, to scout the cities a C-17 is to fly to
- if(n.tech.u_c17&&planes&&n.tech.u_uav&&S.armies.reduce((c,a)=>c+(a.o===k&&a.u.uav||0),0)+mine.reduce((c,i)=>c+P[i].q.filter(q=>q.k==='uav').length,0)<3){const i=mine.find(i=>!P[i].sg&&P[i].q.length<3&&recruitOK(k,i,'uav'));if(i!=null)recruit(k,i,'uav')}
+ if((n.tech.u_c17&&planes||n.cp&&!n.cp.s||S.nat.some((m,j)=>hum(j)&&rel(k,j)==='war'))&&(n.tech.u_uav||!TECH.u_uav)&&S.armies.reduce((c,a)=>c+(a.o===k&&a.u.uav||0),0)+mine.reduce((c,i)=>c+P[i].q.filter(q=>q.k==='uav').length,0)<3){const i=mine.find(i=>!P[i].sg&&P[i].q.length<3&&recruitOK(k,i,'uav'));if(i!=null)recruit(k,i,'uav')}
  if(n.tech.u_c17&&seaside&&planes<(isle?4:2)){const L=mine.filter(i=>!P[i].sg&&recruitOK(k,i,'c17')),i=L.find(i=>P[i].q.length<3);if(i!=null)recruit(k,i,'c17');
   else if(!L.length&&!mine.some(i=>P[i].bq&&P[i].bq.k==='air')){const i=mine.filter(i=>P[i].core===k&&buildOK(k,i,'air')).sort((a,b)=>(P[b].b.air||0)-(P[a].b.air||0)||MP[b].pop-MP[a].pop)[0];if(i!=null&&afford(n,BLD.air.c[P[i].b.air||0]))build(k,i,'air')}}
  // production
  const made=cityUnits(k),tot={};for(const i in made)for(const t in made[i])tot[t]=(tot[t]||0)+made[i][t];
- for(const i of mine){const p=P[i];if(saving||toSea&&n.money<2500&&!P.some(q=>q.o===k&&q.sg>0)||p.q.length>=2||n.money<250||n.starve||(n.inc.money||0)<0&&n.money<5000)continue;
+ for(const i of mine){const p=P[i];if(saving||n.cp&&!n.cp.s&&!n.cp.sea&&n.money<1400&&!S.armies.some(a=>a.o===k&&a.u.uav)&&S.h%4<2||toSea&&n.money<2500&&!P.some(q=>q.o===k&&q.sg>0)||p.q.length>=2||n.money<250||n.starve||(n.inc.money||0)<0&&n.money<5000)continue;
   const have=made[i]||{};let o=UK.filter(t=>!U[t].cap&&!U[t].lcap&&!U[t].noai&&(have[t]||0)<MAXU&&recruitOK(k,i,t)&&afford(n,ucost(k,t)));
   if(!atWar)o=o.filter(t=>U[t].c!=='sub'||Math.random()<.3);
   // the National Guard only holds ground, so it is a small share of what is built
@@ -1557,12 +1611,13 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
   if(atWar&&Math.random()<.25){const mo=MK.filter(t=>recruitOK(k,i,t,1)&&afford(n,ucost(k,t,1))&&(!MS[t].nuke||S.diff===2||Math.random()<.2));if(mo.length){recruit(k,i,mo[Math.floor(Math.random()*mo.length)],1);continue}}
   if(!o.length)continue;o.sort((a,b)=>U[b].cost.money-U[a].cost.money);const t=atWar&&o.includes('abn')&&Math.random()<.15?'abn':o[Math.floor(Math.pow(Math.random(),1.4)*Math.min(5,o.length))];if(recruit(k,i,t))tot[t]=(tot[t]||0)+1}
  // diplomacy
- const grace=GRACE[S.diff];
+ // a player who owns a tenth of the world is everybody's enemy, however strong: a fight until the end (the owner's wish)
+ const grace=GRACE[S.diff],big10=people().filter(j=>hum(j)&&share(j)>=10),strong=j=>power(k)>aiPower(j)*.9||big10.includes(j);
  if(S.h>12&&Math.random()<[.08,.12,.16][S.diff]){const nb=new Set();mine.forEach(i=>MP[i].nb.forEach(b=>{const o=P[b].o;if(o!==k&&S.nat[o].major)nb.add(o)}));
   const wars=S.nat.filter((m,j)=>m.major&&j!==k&&m.alive&&rel(k,j)==='war').length;
   // later on, a nation with nobody left to fight next door looks across the sea
-  if(!wars&&dayNow()>=SEADAY){let t=-1,bd=600;const c=MP[capOf(k)>=0?capOf(k):mine[0]];P.forEach((p,i)=>{if(p.o!==k&&S.nat[p.o].major&&S.nat[p.o].alive&&rel(k,p.o)==='peace'&&!spare(k,p.o)&&!ally(k,p.o)){const d=dist(c.x,c.y,MP[i].x,MP[i].y);if(d<bd&&power(k)>aiPower(p.o)*.9){bd=d;t=p.o}}});if(t>=0)nb.add(t)}
-  for(const j of nb)if(rel(k,j)==='peace'&&wars<2&&!spare(k,j)&&(!hum(j)||S.h>grace&&warsOf(j)<=S.diff)&&S.h-((S.rs||{})[relKey(k,j)]??-99)>48&&S.h>=AIWAR&&power(k)>aiPower(j)*.9){setRel(k,j,'war');break}
+  if(!wars&&dayNow()>=SEADAY){let t=-1,bd=600;const c=MP[capOf(k)>=0?capOf(k):mine[0]];P.forEach((p,i)=>{if(p.o!==k&&S.nat[p.o].major&&S.nat[p.o].alive&&rel(k,p.o)==='peace'&&!spare(k,p.o)&&!ally(k,p.o)){const d=dist(c.x,c.y,MP[i].x,MP[i].y);if(d<bd&&strong(p.o)){bd=d;t=p.o}}});if(t>=0)nb.add(t)}
+  for(const j of nb)if(rel(k,j)==='peace'&&wars<2&&!spare(k,j)&&(!hum(j)||S.h>grace&&warsOf(j)<=S.diff)&&S.h-((S.rs||{})[relKey(k,j)]??-99)>48&&S.h>=AIWAR&&strong(j)){setRel(k,j,'war');break}
   for(let j=0;j<S.nat.length;j++)if(!hum(j)&&j!==k&&S.nat[j].major&&rel(k,j)==='war'&&S.h-((S.rs||{})[relKey(k,j)]||0)>96&&power(k)<power(j)*.6&&Math.random()<.4){setRel(k,j,'peace');break}}
  // armies grow and reach further as the war goes on, or late wars would freeze at strong borders
  const mine2=S.armies.filter(a=>a.o===k),late=Math.max(0,dayNow()-SEADAY),BIGA=Math.min(20,16+Math.floor(late/2)); // 20 fill a Transport Ship
@@ -1572,13 +1627,14 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
  S.armies=S.armies.filter(a=>cnt(a)>0);
  const threat=mine.filter(i=>P[i].sg>0);
  let orders=0,aim=null,moved=0;const looks=new Set(S.armies.filter(q=>q.o===k&&q.st==='out'||q.o===k&&q.st==='pat').map(q=>provAt(q.tx,q.ty))),cp=capOf(k),big=mine2.filter(a=>amode(a)==='land'&&!a.dr&&!a.path.length&&cnt(a)>=3);
+ const held=campaign(k,mine,seaside);
  // small groups left over from recruiting join the nearest bigger one, so they add up to an army
- {let j=0;for(const a of mine2){if(j>=4)break;if(!cnt(a)||cnt(a)>=4||a.path.length||a.dr||a.brd||amode(a)!=='land'||a.u.natg===cnt(a)||threat.some(i=>dist(MP[i].x,MP[i].y,a.x,a.y)<12))continue;let t=null,bd=220;for(const b of big){if(b===a||!cnt(b)||cnt(a)+cnt(b)>BIGA-2||heliOnly(a)!==heliOnly(b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d>4&&d<bd){bd=d;t=b}}if(t&&order(a,t.x,t.y,1))j++}}
- for(const a of S.armies){if(a.o!==k||a.dr||orders>=[4,6,8][S.diff])continue;const m=amode(a);if(a.rt)continue;if(S.diff&&m!=='air'&&!dug(a)&&inFight(a)&&health(a)<.3&&cnt(a)>=3&&Math.random()<.5&&retreat(a))continue;
-  if(m==='land'&&atWar&&a.u.abn>=2&&paceLeft(k)>0&&dropBase(a)>=0&&Math.random()<.35){const gar=bel();let best=-1,bs=1e9;P.forEach((p,i)=>{if(!hostile(k,p.o)||landLock(i,k))return;const d=dist(a.x,a.y,MP[i].x,MP[i].y);if(d>DROP||gar[i]>a.u.abn*.7)return;const sc=gar[i]+d/60-(p.cap?3:0);if(sc<bs){bs=sc;best=i}});
+ {let j=0;for(const a of mine2){if(j>=4)break;if(!cnt(a)||cnt(a)>=4||held.has(a.id)||a.path.length||a.dr||a.brd||amode(a)!=='land'||a.u.natg===cnt(a)||threat.some(i=>dist(MP[i].x,MP[i].y,a.x,a.y)<12))continue;let t=null,bd=220;for(const b of big){if(b===a||!cnt(b)||cnt(a)+cnt(b)>BIGA-2||heliOnly(a)!==heliOnly(b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d>4&&d<bd){bd=d;t=b}}if(t&&order(a,t.x,t.y,1))j++}}
+ for(const a of S.armies){if(a.o!==k||a.dr||held.has(a.id)||orders>=[4,6,8][S.diff])continue;const m=amode(a);if(a.rt)continue;if(S.diff&&m!=='air'&&!dug(a)&&inFight(a)&&health(a)<.3&&cnt(a)>=3&&Math.random()<.5&&retreat(a))continue;
+  if(m==='land'&&atWar&&a.u.abn>=2&&paceLeft(k)>0&&dropBase(a)>=0&&Math.random()<.35){const gar=bel();let best=-1,bs=1e9;P.forEach((p,i)=>{if(!hostile(k,p.o)||aiLock(i,k))return;const d=dist(a.x,a.y,MP[i].x,MP[i].y);if(d>DROP||gar[i]>a.u.abn*.7)return;const sc=gar[i]+d/60-(p.cap?3:0);if(sc<bs){bs=sc;best=i}});
    if(best>=0&&paradrop(a,MP[best].x,MP[best].y).g){orders++;continue}}
   // a siege or a city fight that can be won is carried through
-  if(m==='land'&&!a.path.length&&!a.brd){const at=provAt(a.x,a.y);if(at>=0&&P[at].o!==k&&attackable(k,P[at].o)&&!landLock(at,k)&&dist(a.x,a.y,MP[at].x,MP[at].y)<=9&&!heliOnly(a)&&bel()[at]<=cnt(a)*1.6){
+  if(m==='land'&&!a.path.length&&!a.brd){const at=provAt(a.x,a.y);if(at>=0&&P[at].o!==k&&attackable(k,P[at].o)&&!aiLock(at,k)&&dist(a.x,a.y,MP[at].x,MP[at].y)<=9&&!heliOnly(a)&&bel()[at]<=cnt(a)*1.6){
     // it goes after the defenders close to the city first, then right onto the city to take it
     if(foot(a)&&!a.tg){let g=null,gd=1e9;for(const b of S.armies)if(hostile(k,b.o)&&amode(b)==='land'&&!b.dr&&!b.dk&&dist(b.x,b.y,MP[at].x,MP[at].y)<=NEARC&&RC[cityAt(b.x,b.y)]===RC[at]){const d=dist(a.x,a.y,b.x,b.y);if(d<gd&&canSpot(k,b)&&canHit(a,b)){gd=d;g=b}}
      if(g){if(gd>reachOn(a,g)*.94){a.tg=g.id;chase(a);orders++}}else if(dist(a.x,a.y,MP[at].x,MP[at].y)>ONCITY&&!inFight(a)&&order(a,MP[at].x,MP[at].y,2))orders++}
@@ -1586,7 +1642,7 @@ function ai(k){const n=S.nat[k],P=S.prov,hostile=(a,b)=>a!==b&&WAR.has(a*4096+b)
    if(cnt(a)<(heliOnly(a)?2:4))continue;if(cp>=0&&dist(a.x,a.y,MP[cp].x,MP[cp].y)<5&&cnt(a)<8&&!atWar)continue;
    const me=cnt(a);const gar=bel();if(!aim){aim=new Map();for(const b of S.armies)if(b.o===k&&b!==a&&amode(b)==='land'&&!b.dr){const e=b.path.length?b.path[b.path.length-1]:[b.x,b.y],q=provAt(e[0],e[1]);if(q>=0&&P[q].o!==k)aim.set(q,(aim.get(q)||0)+cnt(b))}}
    const home=RC[cityAt(a.x,a.y)],ship=boats.some(f=>!f.fy&&!f.cg&&freeSeats(f)>=me&&dist(f.x,f.y,a.x,a.y)<=aiFar()*spd(f)),lift=ship||lifts.some(f=>f.st==='base'&&!f.fy&&!f.cg&&freeSeats(f)>=me),L=[];
-   P.forEach((p,i)=>{if(p.o===k||!attackable(k,p.o)||landLock(i,k))return;const sea=RC[i]!==home;if(sea&&!lift||sea&&!ship&&far17([a.x,a.y],i,k))return;const d=Math.abs(MP[i].x-a.x)+Math.abs(MP[i].y-a.y);if(d>(sea&&isle?520:340)+late*10)return;
+   P.forEach((p,i)=>{if(p.o===k||!attackable(k,p.o)||aiLock(i,k))return;const sea=RC[i]!==home;if(sea&&!lift||sea&&!ship&&far17([a.x,a.y],i,k))return;const d=Math.abs(MP[i].x-a.x)+Math.abs(MP[i].y-a.y);if(d>(sea&&isle?520:340)+late*10)return;
     const de=gar[i];if(de>me*1.2)return;
     const sc=d/20+de*1.5+(S.nat[p.o].major?atWar?0:3:0)-(p.cap?4:0)+((aim.get(i)||0)>de*1.3+2?12:0)+(sea?3:0);L.push([sc,i])});
    let go=paceLeft(k);if(!hum(k))for(const[q]of aim)if(P[q].core!==k)go--;let sent=0;for(const[,i]of L.sort((x,y)=>x[0]-y[0]).slice(0,12)){if(go<=0&&P[i].core!==k&&!aim.has(i))continue;if(RC[i]!==home&&!ship&&!scouted(k,i)){if(!sent&&!looks.has(i)){const q=scoutFor(k,i);if(q){sendScout(q,i);looks.add(i);sent=1}else if(!moved){moved=1;nearScout(k,i)}}continue}if(order(a,MP[i].x,MP[i].y,2)){orders++;aim.set(i,(aim.get(i)||0)+me);break}}}
@@ -1776,7 +1832,7 @@ const ADQ={q:'',l:null,t:0};
 const foundH=()=>!ADQ.l?'':ADQ.l.err?'<p class="tip">Could not search. Try again.</p>':ADQ.l.length?'<div class="lst">'+ADQ.l.map(p=>`<div class="li wr"><div class="g"><b>${esc(p.nick)}</b>${p.owner?' · Owner':''}<small class="${p.banned?'dn':''}">${p.banned?p.until?'Suspended until '+new Date(p.until).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Banned':p.war==='on'?'In an online war':p.war==='lobby'?'In a lobby':'Joined '+new Date(p.joined).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}</small></div>${p.owner?'':'<div class="acts" style="margin:0">'+(p.banned?`<button class="btn" data-a="ad:ban:${p.id}:0">Undo</button>`:[[24,'1 day'],[168,'7 days']].map(([h,t])=>`<button class="btn alt" data-a="ad:ban:${p.id}:${h}">Suspend ${t}</button>`).join('')+`<button class="btn red" data-a="ad:ban:${p.id}:x">Ban</button>`)+'</div>'}</div>`).join('')+'</div>':ADQ.q.trim()?'<p class="tip">No player with that name.</p>':'<p class="tip">Nobody is banned or suspended.</p>';
 async function findPl(){const q=ADQ.q;try{const{data,error}=await sb.rpc('admin_find',{q});if(q!==ADQ.q)return;ADQ.l=error?{err:1}:data}catch(e){ADQ.l={err:1}}const e=$('admf');if(e){e.innerHTML=foundH();prevB=''}}
 async function loadAdmin(){findPl();admInfo=null;try{const{data,error}=await sb.rpc('admin_info');admInfo=error?{err:1}:data}catch(e){admInfo={err:1}}if(view==='adm')sheet(true)}
-const SW=[['lock','Protect my land','No AI nation can take any land you own, including land you conquer'],['god','No damage','Your units take no damage'],['one','One-shot kill','Every attack by one of your groups kills one enemy unit, whatever its health. A group of enemies loses one unit for each attack'],['inst','Instant build','Your units, missiles, buildings and research finish right away'],['tp','Instant move','Your units jump straight to where you send them, on patrol, back to base and after a target that moves. Your missiles hit right away'],['far','Travel anywhere','Your planes, helicopters, C-17s and paratroopers have no distance limit, a C-17 can land in a city you have not scouted, and your units can cross countries you are at peace with. Ships stay on the sea routes, and troops still cross the sea by C-17 or ship'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders'],['free','Free upkeep','Your units cost nothing to keep'],['nowin','AI can\'t win','Computer nations never win the war and never own more land than when you turned this on. They can only take back what they lost. The war goes on until a player wins']];
+const SW=[['foe','Computer nations fight me','On: computer nations can declare war on you and attack you like any other player. They only take your cities while Protect my land is off'],['lock','Protect my land','No AI nation can take any land you own, including land you conquer'],['god','No damage','Your units take no damage'],['one','One-shot kill','Every attack by one of your groups kills one enemy unit, whatever its health. A group of enemies loses one unit for each attack'],['inst','Instant build','Your units, missiles, buildings and research finish right away'],['tp','Instant move','Your units jump straight to where you send them, on patrol, back to base and after a target that moves. Your missiles hit right away'],['far','Travel anywhere','Your planes, helicopters, C-17s and paratroopers have no distance limit, a C-17 can land in a city you have not scouted, and your units can cross countries you are at peace with. Ships stay on the sea routes, and troops still cross the sea by C-17 or ship'],['rev','See everything','Shows every army on the map, stealth too'],['frz','Freeze the AI','Other nations stop giving orders'],['free','Free upkeep','Your units cost nothing to keep'],['nowin','AI can\'t win','Computer nations never win the war and never own more land than when you turned this on. They can only take back what they lost. The war goes on until a player wins']];
 function adminSheet(){const X='<button class="xb" data-a="close" aria-label="Close">×</button>',H=t=>`<span class="badge" style="background:var(--acc);color:#1b1205">${ico('shield')}</span><h3>Admin<span class="sub">${t}</span></h3>${X}`;
  if(!isOwner())return[H('Owner only'),'<p class="tip">Only the owner can use this.</p>'];
  const n=S.nat[S.pl],B=(l,c,k='alt',d='')=>`<button class="btn ${k}" data-a="ad:${c}" ${d}>${l}</button>`;if(admT<0||!S.prov[admT])admT=capOf(S.pl);const T=S.prov[admT],P=MP[admT],own=T&&T.o===S.pl;
@@ -2519,6 +2575,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
  if(own)h+=workBar(i)+`<div class="tabs">${[['ov','Overview'],['bld','Buildings'],['mob','Mobilize']].map(([k,l])=>`<button data-a="pt:${k}" class="${ptab===k?'on':''}">${l}</button>`).join('')}</div>`;
  const tab=own?ptab:'ov';
  if(tab==='ov'){
+  if(own){const g=guardIn(me,p.core),N=S.nat[p.core].name;h+=`<p class="tip"><b class="${g>=GUARD?'up':'dn'}">${N}: ${g>=GUARD?'guarded, '+g+' units':g+' of '+GUARD+' units'}</b>. ${g>=GUARD?'Computer nations have to scout your cities here first, then gather one unit more than they found.':'With '+GUARD+' of your units anywhere in it, computer nations only get to take cities here now and then. With fewer, every attack can cost you cities.'}</p>`}
   h+=`<div class="chips"><span>${ico(p.res,`color:${RCOL[p.res]}`)} ${SITEN[p.res]}</span><span>${ico('man','color:'+RCOL.man)} Pop <b>${q.pop>=1000?(q.pop/1000).toFixed(1)+'M':Math.max(1,q.pop)+'k'}</b></span><span>Morale <b>${Math.round(p.mo??70)}%</b></span>${p.dev>0?`<span class="dn">Devastated ${p.dev} h</span>`:''}</div>`;
   h+=`<div class="meter"><i style="width:${Math.round(p.mo??70)}%;background:${(p.mo??70)>60?'var(--ok)':(p.mo??70)>35?'var(--acc)':'var(--red)'}"></i></div>${own?`<h4>THIS CITY MAKES</h4><div class="chips">${makes(i)}</div>`:''}<p class="tip">${TERRD[q.terr]}</p>`;
   if(own&&p.core!==me)h+=p.an===me?'<p class="tip">Annexed: makes 50% of its resources.</p>':p.ax?`<p class="tip">Being annexed · ${tl(p.ax)} left</p>`:`<p class="tip">Occupied: makes 25% of its resources. Annexed cities make 50%.</p><div class="acts"><button class="btn" data-a="annex:${i}" ${n.money>=annexCost(i)?'':'disabled'}>Annex for ${annexCost(i)} cash</button></div>`;
@@ -2658,7 +2715,7 @@ function resSheet(){const n=S.nat[S.pl],day=dayNow();
 function resCard(k){const n=S.nat[S.pl],T=TECH[k],r=n.rs.find(r=>r.k===k),need=[[dayNow()>=T.day,'Day '+T.day]];if(T.req)need.push([!!n.tech[T.req],TECH[T.req].n]);
  return`<div class="card rc"><div class="row1"><b>${T.n}</b></div>${k.startsWith('u_')?stTable(U[k.slice(2)]):''}<small>${T.d}</small>${n.tech[k]?'<small class="up">Researched</small>':r?`<small>${tl(r.l)} left</small>`:`<small>${n.fr>0?'<b class="up">Free</b>':costH(T.c,n)} · ${tl(T.t)}</small>${techOK(n,k)?'':needH(need)}<button class="btn" data-a="rs:${k}" ${techOK(n,k)&&n.rs.length<2&&(n.fr>0||afford(n,T.c))?'':'disabled'}>${techOK(n,k)&&n.rs.length>1?'Both slots are busy':'Research'}</button>`}</div>`}
 function prodSheet(){const me=S.pl;const L=S.prov.map((p,i)=>[p,i]).filter(([p])=>p.o===me).sort((a,b)=>(b[0].cap-a[0].cap)||(BK.reduce((s,k)=>s+(b[0].b[k]||0),0)-BK.reduce((s,k)=>s+(a[0].b[k]||0),0))||MP[b[1]].pop-MP[a[1]].pop);
- const h='<p class="tip">Your cities. Cities with an army, air or naval base can mobilize units.</p><div class="lst">'+L.slice(0,80).map(([p,i])=>`<div class="li"><span class="badge" style="background:${col(me)};width:34px;height:34px">${ico(p.cap?'star':'city')}</span><div class="g">${MP[i].n}<small>${BK.filter(k=>p.b[k]).map(k=>BLD[k].n.split(' ')[0]+' '+p.b[k]).join(' · ')||'No buildings'}${p.q.length?' · building '+(p.q[0].m?MS:U)[p.q[0].k].n:''}${p.bq?' · constructing':''}</small></div><button class="btn alt" data-a="op:${i}">Open</button></div>`).join('')+'</div>';
+ const h='<p class="tip">Your cities. Cities with an army, air or naval base can mobilize units.</p>'+(()=>{const C=[...new Set(L.map(([p])=>p.core))].map(c=>[c,guardIn(me,c)]).sort((a,b)=>a[1]-b[1]),W=C.filter(e=>e[1]<GUARD);return`<h4>${W.length?'NEED GUARDS':'ALL COUNTRIES GUARDED'}</h4><p class="tip">No city needs its own guard. Computer nations scout a country first, then attack with one unit more than they found. With ${GUARD} or more units anywhere in it, you hold most of these attacks.</p>${W.length?'<div class="chips">'+W.slice(0,24).map(([c,g])=>`<span class="dn">${S.nat[c].name} <b>${g} of ${GUARD}</b></span>`).join('')+(W.length>24?`<span>and ${W.length-24} more</span>`:'')+'</div>':''}`})()+'<h4>CITIES</h4><div class="lst">'+L.slice(0,80).map(([p,i])=>`<div class="li"><span class="badge" style="background:${col(me)};width:34px;height:34px">${ico(p.cap?'star':'city')}</span><div class="g">${MP[i].n}<small>${BK.filter(k=>p.b[k]).map(k=>BLD[k].n.split(' ')[0]+' '+p.b[k]).join(' · ')||'No buildings'}${p.q.length?' · building '+(p.q[0].m?MS:U)[p.q[0].k].n:''}${p.bq?' · constructing':''}</small></div><button class="btn alt" data-a="op:${i}">Open</button></div>`).join('')+'</div>';
  return[`<span class="badge" style="background:var(--pan3)">${ico('factory')}</span><h3>Cities<span class="sub">${L.length} provinces</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 function forcesSheet(){const L=S.armies.filter(a=>a.o===S.pl);const g=m=>L.filter(a=>amode(a)===m);
  let h='<input id="fq" class="fq" placeholder="Find a unit, like F-22 12" aria-label="Find a unit by name or number" maxlength="30" autocomplete="off" value="'+esc(fq)+'">';
