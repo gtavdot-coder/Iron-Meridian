@@ -3,7 +3,7 @@
 // It is the only thing that reads or writes a shared war. It plays the war on with the rules of the published page (warHost in index.html),
 // takes players' orders after checking them, and sends each player only what their nation can see.
 import { pack, push, unpack } from './push.ts';
-const GAME = 'https://gtavdot-coder.github.io/Iron-Meridian/index.html';
+const GAME = 'https://gtavdot-coder.github.io/Nations-Decoded/index.html';
 const URL0 = Deno.env.get('SUPABASE_URL'), KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, apikey', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-max-age': '86400' };
 const BUDGET = 400, COLD = 200; // COLD: right after the rules were loaded, which takes a lot of the time one call may use.

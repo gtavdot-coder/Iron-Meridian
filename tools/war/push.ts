@@ -26,7 +26,7 @@ export async function encrypt(sub, text) {
 }
 export async function vapid(endpoint, v) {
   const key = await crypto.subtle.importKey('jwk', v.jwk, ES, false, ['sign']), enc = (o) => b64u(te.encode(JSON.stringify(o)));
-  const head = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://gtavdot-coder.github.io/Iron-Meridian/' });
+  const head = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://gtavdot-coder.github.io/Nations-Decoded/' });
   return `vapid t=${head}.${b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, te.encode(head)))}, k=${v.pub}`;
 }
 export async function push(db, player, msg, v) {

@@ -3,7 +3,7 @@
 // While a player with alerts on is away, the database calls this every 10 minutes. It plays the war on with the
 // same rules as the game (read from the published page), keeps the result in the "away" table, and sends a push
 // message about anything important. The game picks that same result up when the player comes back.
-const GAME = 'https://gtavdot-coder.github.io/Iron-Meridian/index.html';
+const GAME = 'https://gtavdot-coder.github.io/Nations-Decoded/index.html';
 const URL0 = Deno.env.get('SUPABASE_URL'), KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, apikey', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
 const BUDGET = 400, COLD = 200; // COLD: right after the rules were loaded, which takes a lot of the time one call may use.
@@ -72,7 +72,7 @@ export async function encrypt(sub, text) {
 }
 export async function vapid(endpoint, v) {
   const key = await crypto.subtle.importKey('jwk', v.jwk, ES, false, ['sign']), enc = (o) => b64u(te.encode(JSON.stringify(o)));
-  const head = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://gtavdot-coder.github.io/Iron-Meridian/' });
+  const head = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://gtavdot-coder.github.io/Nations-Decoded/' });
   return `vapid t=${head}.${b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, te.encode(head)))}, k=${v.pub}`;
 }
 export async function newKeys() {
