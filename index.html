@@ -2095,11 +2095,13 @@ function sprite(k,x,y,w,rot,flip){const W2=Math.ceil(w*Math.min(2,devicePixelRat
 // Phones throw away pictures kept in graphics memory, mostly when the player switches to another app: the canvases are still there, but empty.
 // So everything kept is drawn again when the game comes back, and one of them (or the map) is looked at every 2 seconds, in case it happens in between
 let picT=0,picBad=0,picN=0,PIX=null;
-function freshPics(){CPIC.clear();CWANT.clear();CWAIT.clear();SPR.clear();OSP.clear();BOOM=null;BG=PB=null;LV=[];B={};BGK='';dirty=true;wake(400)}
-function checkPics(now){if(now-picT<2000||!ART)return;picT=now;const L=OSP.size?OSP:SPR,q=(picN^=1)&&BG?BG:[...L.values()][Math.floor(Math.random()*L.size)];if(!q)return;if(!PIX){const e=document.createElement('canvas');e.width=e.height=4;PIX=e.getContext('2d',{willReadFrequently:true})}
- PIX.clearRect(0,0,4,4);PIX.drawImage(q,0,0,4,4);if(PIX.getImageData(0,0,4,4).data.some((v,i)=>i%4<3&&v>8)){picBad=0;return}
- // still empty after drawing it again: the picture they come from is broken, load it once more
- if(++picBad%3===0)loadArt();freshPics()}
+let citT=-1e9;function freshPics(){citT=performance.now();CPIC.clear();CWANT.clear();CWAIT.clear();SPR.clear();OSP.clear();BOOM=null;BG=PB=null;LV=[];B={};BGK='';dirty=true;wake(400)}
+// Empty: nothing in it at all. Looked at in 48 x 48 points: with fewer, a thin plane slips between them, and a picture that is fine was taken for an empty one
+const PXN=48;function emptyPic(q){if(!PIX){const e=document.createElement('canvas');e.width=e.height=PXN;PIX=e.getContext('2d',{willReadFrequently:true});PIX.imageSmoothingQuality='medium'}
+ PIX.clearRect(0,0,PXN,PXN);PIX.drawImage(q,0,0,PXN,PXN);const d=PIX.getImageData(0,0,PXN,PXN).data;for(let i=0;i<d.length;i+=4)if(d[i+3]>8&&(d[i]>8||d[i+1]>8||d[i+2]>8))return false;return true}
+function checkPics(now){if(now-picT<2000||!ART)return;picT=now;const L=OSP.size?OSP:SPR,q=(picN^=1)&&BG?BG:[...L.values()][Math.floor(Math.random()*L.size)];if(!q)return;if(!emptyPic(q)){picBad=0;return}
+ // still empty after drawing it again: the picture they come from is broken, load it once more. City pictures that are whole stay, so the cities never blink
+ if(++picBad%3===0)loadArt();const keep=[...CPIC].filter(([,e])=>!emptyPic(e.cv));freshPics();for(const[k,e]of keep)CPIC.set(k,e)}
 if(typeof Image!=='undefined'){loadArt();const back=()=>{if(!document.hidden)freshPics()};document.addEventListener('visibilitychange',back);addEventListener('pageshow',e=>{if(e.persisted)back()});cv.addEventListener('contextrestored',()=>{picT=0;back()})}
 // a unit without a tile behind it: the picture with a line around its shape in color cl (whose it is), and a dark edge outside that
 const OSP=new Map();
@@ -2256,7 +2258,7 @@ function cityPic(i,px){const q=MP[i],R=cityR(q),E=R+4.2,b=cityB(i),K=Math.pow(2,
  for(let u=-n1;u<n1;u++)for(let v=-n1;v<n1;v++)for(let z=0;z<4;z++){const[x,y]=bend((u+.27+(z&1)*.46)*st,(v+.27+(z>>1)*.46)*st),a=Math.atan2(y,x),d=Math.hypot(x,y)/edge(a),r1=rnd(),r2=rnd(),r3=rnd(),r4=rnd();if(d>1||r1>1.12-d*.75||!M.dry(x,y,.1)||!free(x,y,.06))continue;
   const tall=big?Math.max(0,1-d*1.9)*(.35+r2*.95)*(R-1.6)*.42:Math.max(0,.5-d)*.2*r2,h=.05+r2*.06+tall,w=st*(.3+r3*.12),glass=tall>.3&&r3>.45,c=glass?['#8fb0c0',['#3f5f70','#5c8092']]:r4<.3&&tall<.15?[['#a8644a','#b27355','#97573f'][Math.floor(r3*3)],['#7d756a','#a0988a']]:[['#b9bbb6','#a5a9a7','#c7c3b6','#8f9596'][Math.floor(r4*3.99)],['#676c6d','#868b8b']];todo.push([y,()=>box(x,y,w,st*(.28+r4*.14),h,A0,c[0],c[1])])}
  todo.sort((a,b)=>a[0]-b[0]).forEach(t=>t[1]());
- const o=CPIC.get(i);e={cv,E,b,K,fine:CMASK.has(i),u:cFr,t:o?o.t:performance.now()};CPIC.set(i,e);let m=0;for(const x of CPIC.values())m+=x.cv.width*x.cv.width;if(m>16e6)for(const[k,x]of[...CPIC].filter(x=>x[1].u<cFr-1).sort((a,b)=>a[1].u-b[1].u)){if(m<11e6)break;m-=x.cv.width*x.cv.width;CPIC.delete(k)}return e}
+ const o=CPIC.get(i);e={cv,E,b,K,fine:CMASK.has(i),u:cFr,t:o?o.t:performance.now()-citT<4000?0:performance.now()};CPIC.set(i,e);let m=0;for(const x of CPIC.values())m+=x.cv.width*x.cv.width;if(m>16e6)for(const[k,x]of[...CPIC].filter(x=>x[1].u<cFr-1).sort((a,b)=>a[1].u-b[1].u)){if(m<11e6)break;m-=x.cv.width*x.cv.width;CPIC.delete(k)}return e}
 // all the sharp map tiles around the city are there, or there are none
 const cityReady=q=>{const r=(cityR(q)+4.2)*citySc(q),nx=Math.ceil(W/128),ny=Math.ceil(H/128);for(let y=Math.max(0,Math.floor((q.y-r)/128));y<=Math.min(ny-1,Math.floor((q.y+r)/128));y++)for(let x=Math.max(0,Math.floor((q.x-r)/128));x<=Math.min(nx-1,Math.floor((q.x+r)/128));x++)if(D.tiles[y*nx+x]==='1'&&!tile(2,x,y,false))return false;return true};
 // the picture there is; when it is missing, too small or out of date, a new one is asked for. A new city waits a moment for the sharp map
