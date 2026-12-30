@@ -119,7 +119,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 .lst{display:flex;flex-direction:column}
 .li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .li:last-child{border:0}
-.li .g{flex:1}.dn0{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left}.dn0 b{display:block}
+.li .g{flex:1}.rl{display:flex;flex-direction:column;gap:6px;flex:none;max-width:46%}.rl .btn{min-height:40px;padding:0 12px;font-size:13px}.dn0{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left}.dn0 b{display:block}
 .li.wr{flex-wrap:wrap}.li.wr .g{flex:1 0 60%}.li.wr .pk{margin-left:auto}.pk{display:flex;align-items:center;gap:5px;flex:none}.pk button{width:40px;height:42px;border-radius:9px;border:1px solid var(--line);background:var(--pan3);font-size:20px;font-weight:700}.pk button:disabled{opacity:.35}.pk .al{width:50px;font-size:13px}.pk b{min-width:24px;text-align:center;font-size:17px;color:var(--mut)}.pk b.on{color:var(--acc)}
 .li .g small{display:block;color:var(--mut);font-size:12px}
 .hb{height:4px;background:#0a1218;border-radius:2px;overflow:hidden;margin-top:3px;width:100%}.hb i{display:block;height:100%;background:var(--ok)}
@@ -563,7 +563,18 @@ let WAR=new Set(),MAJF=[],POW=[],TEAM=[];
 // Members can't fight each other and may cross each other's land. They do not share sight:
 // an ally's units are seen like anybody else's, on own land or close to own units and cities, but are always recognized then. TEAM: alliance number by nation, 0 for none.
 const teamOf=o=>TEAM[o]?(S.tms||[]).find(t=>t.id===TEAM[o]):undefined,ally=(a,b)=>a!==b&&TEAM[a]>0&&TEAM[a]===TEAM[b];
-function rebuildWar(){BLKH=-1;TEAM=S.nat.map(()=>0);for(const t of S.tms||[])for(const k of t.m)TEAM[k]=t.id;WAR=new Set();MAJF=S.nat.map(n=>n.major);for(const k in S.rel)if(S.rel[k]==='war'){const[a,b]=k.split(',').map(Number);WAR.add(a*4096+b);WAR.add(b*4096+a)}}
+// Right of way: two nations at peace let each other's troops cross their land. S.rw: {pair: hour it was agreed}. It goes both ways, either of the two can
+// end it at any time, and a war ends it: then the troops go back to their own land. It is not an alliance: planes can't land there and nothing is shared.
+// Computer nations never ask for it (the owner's rule), they only answer. pass: is there one? cross: may a's ground troops be in b's land without a war?
+let PASS=new Set();const pass=(a,b)=>PASS.has(a*4096+b),cross=(a,b)=>ally(a,b)||pass(a,b);
+function endPass(a,b){const k=relKey(a,b);if(!S.rw||S.rw[k]==null)return false;delete S.rw[k];rebuildWar();leaveLand(a,b,1);return true}
+// requests between players that are still open: S.hu[o].rq={nation: hour}
+function noAsk(a,b){if(S.hu)for(const[x,y]of[[a,b],[b,a]])if(S.hu[x]&&S.hu[x].rq)delete S.hu[x].rq[y]}
+// what a computer nation says to it: '' for yes, or why not
+function passNo(k,o){const n=S.nat[k],t=S.rs&&S.rs[relKey(o,k)];if(t!=null&&S.h-t<48)return'the last war is too fresh';if(share(o)>=40)return'you have grown too powerful';if(n.cp&&n.cp.o===o)return'it does not trust you';
+ const foe=S.nat.some((m,j)=>m.major&&m.alive&&hostile(o,j)&&hostile(k,j));return Math.random()<[.85,.7,.55][S.diff]+(foe?.3:0)?'':'it wants no foreign troops on its land'}
+function rebuildWar(){BLKH=-1;TEAM=S.nat.map(()=>0);for(const t of S.tms||[])for(const k of t.m)TEAM[k]=t.id;WAR=new Set();MAJF=S.nat.map(n=>n.major);for(const k in S.rel)if(S.rel[k]==='war'){const[a,b]=k.split(',').map(Number);WAR.add(a*4096+b);WAR.add(b*4096+a)}
+ PASS=new Set();for(const k in S.rw||{}){const[a,b]=k.split(',').map(Number);if(!WAR.has(a*4096+b)){PASS.add(a*4096+b);PASS.add(b*4096+a)}}}
 const hostile=(a,b)=>a!==b&&WAR.has(a*4096+b);
 // Computer nations leave the owner's account alone, always: they never declare war on it, never go for its land, troops or cities, never aim
 // missiles at it and never ask it for anything. Their troops only hit back at an owner's group that was sent to attack
@@ -600,7 +611,7 @@ function teamTick(){for(const t of S.tms){if(t.m.length<2){delete t.hold;continu
   else if(t.hold!=null){delete t.hold;log(t.n+' fell below '+WIN*100+'% of the world. Its hour starts over.');tellAll(k=>(t.m.includes(k)?'Your alliance':t.n)+' fell below '+WIN*100+'%. The hour starts over','rival')}
   else for(const q of[60,50])if(n>=S.prov.length*q/100){if((t.w||0)<q){t.w=q;const x=t.n+' owns '+q+'% of the world. At '+WIN*100+'% for 1 hour it wins the war';log(x+'.');for(const k of people())if(!t.m.includes(k)){toast(x,k);alertMe('rival',x,'','',k)}}break}}}
 // who joins makes peace with every member
-function joinTeam(o,t){for(const u of S.tms)delete u.inv[o];t.m.push(o);for(const k of t.m)if(k!==o&&rel(o,k)==='war')setRel(o,k,'peace');rebuildWar();for(const k of t.m)if(k!==o&&S.hu[k]&&S.hu[o]){delete S.hu[k].of[o];delete S.hu[o].of[k]}
+function joinTeam(o,t){for(const u of S.tms)delete u.inv[o];t.m.push(o);for(const k of t.m)if(k!==o&&rel(o,k)==='war')setRel(o,k,'peace');for(const k of t.m)if(k!==o){noAsk(o,k);if(S.rw)delete S.rw[relKey(o,k)]}rebuildWar();for(const k of t.m)if(k!==o&&S.hu[k]&&S.hu[o]){delete S.hu[k].of[o];delete S.hu[o].of[k]}
  // no strike or missile between them stays on its way
  for(const a of S.armies)if(a.tg&&TEAM[a.o]===t.id){const b=byId(a.tg);if(b&&ally(a.o,b.o)){delete a.tg;if(amode(a)!=='air')a.path=[]}}S.ms=S.ms.filter(m=>{const b=m.tg&&byId(m.tg),p=provAt(m.x1,m.y1);return!(ally(m.o,b?b.o:p>=0?S.prov[p].o:-1))})}
 function leaveTeam(o){const t=teamOf(o);if(!t)return;t.m=t.m.filter(k=>k!==o);if(t.by===o)t.by=t.m.find(k=>hum(k))??t.m[0];if(!t.m.length)S.tms=S.tms.filter(u=>u!==t);rebuildWar();for(const k of t.m)leaveLand(o,k)}
@@ -619,7 +630,11 @@ const hitsBack=(a,b)=>{if(b.tg===a.id)return true;const p=provAt(b.x,b.y);return
 const peaceT=k=>ally(S.pl,k)?S.nat[k].name+' is your ally. Allies can not attack each other':'You are at peace with '+S.nat[k].name+'. Declare war in Diplomacy first';
 const attackable=(a,b)=>a!==b&&!spare(a,b)&&(!MAJF[b]||WAR.has(a*4096+b));
 function invade(o,po){if(po===o||MAJF[po]||WAR.has(o*4096+po))return;S.rel[relKey(o,po)]='war';rebuildWar();if(who(o)||MAJF[o]&&Math.random()<.15)log(`${S.nat[o].name} invaded ${S.nat[po].name}.`)}
-const blocked=(o,po)=>po!==o&&MAJF[po]&&MAJF[o]&&!WAR.has(o*4096+po)&&!ally(o,po)&&!roam(o);
+const crossT=k=>'You are at peace with '+S.nat[k].name+'. Ask for right of way in Diplomacy, or declare war';
+let OPEN=0;const blocked=(o,po)=>po!==o&&MAJF[po]&&MAJF[o]&&!WAR.has(o*4096+po)&&!cross(o,po)&&!roam(o)&&!OPEN;
+// no road there: the nations at peace whose right of way would open one
+function byWhom(o,sx,sy,tx,ty){OPEN=1;let L=null;try{L=roadPath(sx,sy,tx,ty,o)}finally{OPEN=0}if(!L)return[];const F=new Set();let x=sx,y=sy;for(const[u,v]of L){const n=Math.max(1,Math.ceil(dist(x,y,u,v)/2));for(let i=1;i<=n;i++){const p=provAt(x+(u-x)*i/n,y+(v-y)*i/n);if(p>=0&&blocked(o,S.prov[p].o))F.add(S.prov[p].o)}x=u;y=v}return[...F]}
+const noRoad=(a,x,y)=>{const L=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)>=0?byWhom(a.o,a.x,a.y,x,y):[];return!L.length?'No road there':'The road there crosses '+(L.length>3?L.length+' nations':nList(L.map(k=>S.nat[k].name)))+'. Ask for right of way in Diplomacy'};
 const col=o=>S.nat[o].col;
 function tm(n,k){const t=n.tech;return k}
 function hpMul(o){const n=S.nat[o];return(n.doc==='E'?1.15:1)*(n.tech.g_armor?1.2:1)}
@@ -636,7 +651,7 @@ const rangeUp=o=>{const t=S.nat[o].tech;return t.g_bmb2?FAR-U.bmb.op:t.g_bmb1?11
 const ANYW=1e6,anyw=a=>(amode(a)==='air'||heliOnly(a))&&hopR(a)>=ANYW;
 // owner's switch "Travel anywhere": no range for planes, helicopters, C-17s with troops and paratroopers, no scouting before a C-17 lands, and
 // peace treaties don't close a country's roads. Ships still need the sea and troops still need a ride across it
-const roam=o=>!!ADo(o).far,landable=(o,po)=>attackable(o,po)||roam(o),heliR=o=>roam(o)?ANYW:HELIR,dropR=o=>roam(o)?ANYW:DROP,in17=(o,t)=>roam(o)?t:t+' within '+miles(C17R);
+const roam=o=>!!ADo(o).far,landable=(o,po)=>attackable(o,po)||roam(o)||pass(o,po),heliR=o=>roam(o)?ANYW:HELIR,dropR=o=>roam(o)?ANYW:DROP,in17=(o,t)=>roam(o)?t:t+' within '+miles(C17R);
 function opRange(a){if(cargo(a)||roam(a.o))return ANYW;let r=1e9;for(const k in a.u)if(a.u[k]&&U[k].op&&!U[k].adm)r=Math.min(r,U[k].op+(k==='bmb'?rangeUp(a.o):0));return r>=1e9?ANYW:Math.min(FAR,r*(S.nat[a.o].doc==='W'?1.1:1))}
 function power(k){if(POW[k]!=null)return POW[k];let s=0;for(const a of S.armies)if(a.o===k)for(const t in a.u){const u=U[t];let d=0;for(const x in u.d)if(x!=='g')d+=u.d[x];s+=a.u[t]*(u.hp/10+(u.one?1000:d)/3)}return POW[k]=s}
 function ucost(o,k,isM){const c={...(isM?MS:U)[k].cost};if(S.nat[o].doc==='R'&&!isM)c.money=Math.round(c.money*.9);return c}
@@ -715,7 +730,7 @@ function landSpot(o,x,y,tol=1.5){const p=provAt(x,y);if(p<0)return null;const c=
 const spotName=q=>(q.rd?'the road near ':'')+MP[q.p].n;
 // the spot is on a road away from the city of province p, so the way there has to follow that road
 const roadside=(p,x,y)=>dist(x,y,MP[p].x,MP[p].y)>1&&RN[p].some(i=>onRoad(RD[i],x,y).d<.1);
-function roadPath(sx,sy,tx,ty,o,strict){const ps=provAt(sx,sy),pt=provAt(tx,ty);if(ps<0||pt<0)return null;const P=S.prov,ok=p=>p===ps||(strict?P[p].o===o||hostile(o,P[p].o)||ally(o,P[p].o)||roam(o):!blocked(o,P[p].o));if(!ok(pt))return null;
+function roadPath(sx,sy,tx,ty,o,strict){const ps=provAt(sx,sy),pt=provAt(tx,ty);if(ps<0||pt<0)return null;const P=S.prov,ok=p=>p===ps||(strict?P[p].o===o||hostile(o,P[p].o)||cross(o,P[p].o)||roam(o):!blocked(o,P[p].o));if(!ok(pt))return null;
  const near=dist(sx,sy,tx,ty)<1.5&&openLand(sx,sy,tx,ty,ok),rs=near&&roadside(pt,tx,ty);if(near&&!rs)return[[tx,ty]];
  const A=ramps(ps,sx,sy,o,ok),B=ramps(pt,tx,ty,o,ok);if(!A.length||!B.length)return near?[[tx,ty]]:null;
  let best=1e9,out=null;for(const a of A)for(const b of B)if(a.q&&b.q&&a.i===b.i){const c=(a.q.d+b.q.d)*2+Math.abs(a.q.s-b.q.s);if(c<best){best=c;out=[[a.q.x,a.q.y],...bends(RD[a.i],a.q.s,b.q.s),[b.q.x,b.q.y]]}}
@@ -723,7 +738,7 @@ function roadPath(sx,sy,tx,ty,o,strict){const ps=provAt(sx,sy),pt=provAt(tx,ty);
  for(const a of A)if(a.c<(g.get(a.n)??1e9)){g.set(a.n,a.c);via.set(a.n,{a});hpush(a.n,a.c)}
  let last=-1;while(hn){const n=hpop();if(done.has(n))continue;done.add(n);const d=g.get(n);if(d>=best)break;const b=end.get(n);if(b&&d+b.c<best){best=d+b.c;last=n}
   // keep to your own land and wars you are already in where possible, so passing through does not start new wars
-  for(const i of RN[n]){const e=RD[i],q=e.a===n?e.b:e.a;if(done.has(q)||!ok(q))continue;const w=P[q].o,c=d+e.c*(w===o||ally(o,w)?1:hostile(o,w)?1.15:3);if(c<(g.get(q)??1e9)){g.set(q,c);via.set(q,{n,i});hpush(q,c)}}}
+  for(const i of RN[n]){const e=RD[i],q=e.a===n?e.b:e.a;if(done.has(q)||!ok(q))continue;const w=P[q].o,c=d+e.c*(w===o||cross(o,w)?1:hostile(o,w)?1.15:3);if(c<(g.get(q)??1e9)){g.set(q,c);via.set(q,{n,i});hpush(q,c)}}}
  if(last>=0){const L=[];let n=last,v;while(!(v=via.get(n)).a){const e=RD[v.i];L.unshift(...(e.a===v.n?e.p.slice(1):e.p.slice(0,-1).reverse()));n=v.n}out=[...v.a.pts,...L,...end.get(last).pts.slice().reverse()]}
  if(!out)return null;out.push([tx,ty]);let x=sx,y=sy;out=out.filter(([X,Y])=>{const k=dist(x,y,X,Y)>.05;if(k){x=X;y=Y}return k});return out.length?out:[[tx,ty]]}
 // Route for ground troops: roads only. The sea is crossed in a C-17 (see "cargo planes"). Troops that are on the water already,
@@ -791,7 +806,7 @@ const about=h=>'~'+tl(h),clockAt=h=>new Date(Date.now()+h*36e5).toLocaleString([
 // admin's Instant move: puts group a straight at the target, whatever the distance
 function warp(a,x,y){const m=amode(a),p=provAt(x,y);if(m==='air'){a.st='pat';a.tx=x;a.ty=y;a.pt=6}
  else if(m==='sea'){const q=laneSpot(x,y).q;x=q.x;y=q.y;a.path=[]}
- else{if(p>=0&&blocked(a.o,S.prov[p].o)){toast(peaceT(S.prov[p].o));return false}a.path=[]}
+ else{if(p>=0&&blocked(a.o,S.prov[p].o)){toast(crossT(S.prov[p].o));return false}a.path=[]}
  a.x=a.px=x;a.y=a.py=y;if(p>=0)invade(a.o,S.prov[p].o);updVis();return true}
 // the owner's missiles in the air land at once
 function strikeNow(){const up=S.ms.filter(m=>m.o===S.pl);if(!up.length)return;S.ms=S.ms.filter(m=>m.o!==S.pl);up.forEach(impact)}
@@ -835,7 +850,7 @@ const pad=(o,i)=>i>=0&&(S.prov[i].o===o||ally(o,S.prov[i].o)),ride=f=>cargo(f)?'
  aim17=(f,i)=>{f.st='out';f.to=i;f.tx=MP[i].x;f.ty=MP[i].y};
 // Troops only drop into a city their nation has scouted (the owner's rule): one that is in its sight now, or was in the last SCOUTH hours. n.sc[i]
 // is when nation n last saw city i. Computer nations go by the same rule and send a drone or plane first.
-const SCOUTH=12,scouted=(o,i)=>pad(o,i)||roam(o)||!!ADo(o).rev||nowH()-((S.nat[o].sc||{})[i]??-99)<SCOUTH||!!SRCM[o]&&inSight(o,MP[i].x,MP[i].y),
+const SCOUTH=12,scouted=(o,i)=>pad(o,i)||pass(o,S.prov[i].o)||roam(o)||!!ADo(o).rev||nowH()-((S.nat[o].sc||{})[i]??-99)<SCOUTH||!!SRCM[o]&&inSight(o,MP[i].x,MP[i].y),
  noScout=i=>'Scout '+MP[i].n+' first. Tap the city, then Send a drone, or move any unit close to it';
 function noteScouted(){S.nat.forEach((n,o)=>{if(!n.major||!n.alive||!n.tech.u_c17&&!S.armies.some(f=>f.o===o&&cargo(f)))return;const L=SRCM[o]||[],h=nowH(),c={};for(const i in n.sc||{})if(h-n.sc[i]<SCOUTH)c[i]=n.sc[i];
   for(const[x,y,q]of L)for(const P of MP){const dx=P.x-x,dy=P.y-y;if(dx*dx+dy*dy<=q*q&&S.prov[P.i].o!==o)c[P.i]=h}n.sc=c})}
@@ -854,8 +869,8 @@ function arrive(f){const i=f.to,P=MP[i],o=S.prov[i].o;f.x=P.x;f.y=P.y;if(pad(f.o
 // how far a C-17 with troops aboard may fly: 750 miles from the city it takes off from
 const C17R=750*1.609/KM,far17=(from,to,o)=>{if(roam(o))return'';const d=Array.isArray(from)?dist(...from,MP[to].x,MP[to].y):dist(MP[from].x,MP[from].y,MP[to].x,MP[to].y);return d>C17R?MP[to].n+' is '+miles(d)+' away. With troops aboard a C-17 flies up to '+miles(C17R)+(Array.isArray(from)?'':' from '+MP[from].n)+'. A carrier can bring it closer':''};
 // sends a cargo plane to the city at x,y
-function flyTo(f,x,y,silent){const i=x==null?-1:cityAt(x,y),no=t=>{if(!silent)toast(t);return false};if(i<0)return no('Tap a city');const o=S.prov[i].o;if(blocked(f.o,o))return no(peaceT(o));
- if(!pad(f.o,i)&&!f.cg)return no('An empty C-17 only lands in your own cities or an ally\'s. Load troops first');if(!pad(f.o,i)&&!landable(f.o,o))return no(peaceT(o));if(!scouted(f.o,i))return no(noScout(i));const e=f.cg&&far17(basePos(f),i,f.o);if(e)return no(e);
+function flyTo(f,x,y,silent){const i=x==null?-1:cityAt(x,y),no=t=>{if(!silent)toast(t);return false};if(i<0)return no('Tap a city');const o=S.prov[i].o;if(blocked(f.o,o))return no(crossT(o));
+ if(!pad(f.o,i)&&!f.cg)return no('An empty C-17 only lands in your own cities or an ally\'s. Load troops first');if(!pad(f.o,i)&&!landable(f.o,o))return no(crossT(o));if(!scouted(f.o,i))return no(noScout(i));const e=f.cg&&far17(basePos(f),i,f.o);if(e)return no(e);
  if(f.st==='base'&&!f.bc&&f.bp===i)return no('This C-17 is in '+MP[i].n+' already');callOff(f);if(!pad(f.o,i))invade(f.o,o);aim17(f,i);if(ADo(f.o).tp)arrive(f);return true}
 // ground troops standing in the city a cargo plane is in
 const loadPool=f=>{const i=padOf(f);return i<0?[]:S.armies.filter(a=>a.o===f.o&&foot(a)&&!a.dr&&!a.path.length&&!inFight(a)&&dist(a.x,a.y,MP[i].x,MP[i].y)<=9&&provAt(a.x,a.y)===i)};
@@ -877,7 +892,7 @@ function boatPlan(a,x,y,pf){const o=a.o,n=cnt(a),go=x!=null,F=pf?[pf]:S.armies.f
   for(const q of G.slice().sort((p,q)=>dist(p.x,p.y,...MP[i].port)-dist(q.x,q.y,...MP[i].port)).slice(0,3))if((s1=sail(q,i))&&(who(o)||lenOf(q.x,q.y,s1)<=aiFar()*spd(q))){f=q;break}if(f){from=i;break}}
  if(!f)return{er:'No port of yours that both they and the ship can reach'};
  let h=Math.max(w.length?travel(a,w):0,lenOf(f.x,f.y,s1)/spd(f)),to=-1;
- if(go){const t=cityAt(x,y);if(blocked(o,S.prov[t].o))return{er:peaceT(S.prov[t].o)};
+ if(go){const t=cityAt(x,y);if(blocked(o,S.prov[t].o))return{er:crossT(S.prov[t].o)};
   for(const i of MP[t].port?[t]:by(MP.filter(p=>p.port&&RC[p.i]===RC[t]&&(pad(o,p.i)||landable(o,S.prov[p.i].o))&&!blocked(o,S.prov[p.i].o)),x,y).slice(0,6)){const s2=portRoute(...MP[from].port,i),l=i===t?[]:roadPath(MP[i].x,MP[i].y,x,y,o);if(s2&&l){to=i;h+=lenOf(...MP[from].port,s2)/spd(f)+(l.length?travel({...a,x:MP[i].x,y:MP[i].y,br:null},l):0);break}}
   if(to<0)return{er:'No port near there that a ship can reach'}}
  return{f,from,to,x,y,h}}
@@ -887,7 +902,7 @@ function planePlan(a,x,y,pf){const o=a.o,n=cnt(a),go=x!=null,F=pf?[pf]:S.armies.
  // the city they stand in, or else the closest one of ours a road goes to
  const c=cityAt(a.x,a.y),P0=MP[c];let from=-1,w=[];if(pad(o,c)){w=dist(a.x,a.y,P0.x,P0.y)<=3?[]:roadPath(a.x,a.y,P0.x,P0.y,o);if(w)from=c}
  if(from<0)for(const[,i]of MP.filter(p=>RC[p.i]===RC[c]&&pad(o,p.i)).map(p=>[dist(p.x,p.y,a.x,a.y),p.i]).sort((p,q)=>p[0]-q[0]).slice(0,5)){w=roadPath(a.x,a.y,MP[i].x,MP[i].y,o);if(w){from=i;break}}
- if(from<0)return{er:'A C-17 can only pick them up in a city of yours, and no road leads to one'};const to=go?cityAt(x,y):-1;if(go&&blocked(o,S.prov[to].o))return{er:peaceT(S.prov[to].o)};if(go&&far17(from,to,o))return{er:far17(from,to,o)};if(go&&!scouted(o,to))return{er:noScout(to)};
+ if(from<0)return{er:'A C-17 can only pick them up in a city of yours, and no road leads to one'};const to=go?cityAt(x,y):-1;if(go&&blocked(o,S.prov[to].o))return{er:crossT(S.prov[to].o)};if(go&&far17(from,to,o))return{er:far17(from,to,o)};if(go&&!scouted(o,to))return{er:noScout(to)};
  const f=G.sort((p,q)=>dist(p.x,p.y,MP[from].x,MP[from].y)-dist(q.x,q.y,MP[from].x,MP[from].y))[0];let h=Math.max(w.length?travel(a,w):0,dist(f.x,f.y,MP[from].x,MP[from].y)/spd(f));if(go)h+=dist(MP[from].x,MP[from].y,MP[to].x,MP[to].y)/spd(f);
  return{f,from,to,x,y,h}}
 // must group a cross the sea to get to x,y?
@@ -935,7 +950,7 @@ function ferries(){if(S.abe&&!S.abe.x&&!byId(S.abe.id)){S.abe.x=1;log('The Abrah
  // the carrier they waited for sank or left
  for(const a of S.armies)if(a.brd){const f=byId(a.brd);if(!f||!f.fy||!f.fy.as.includes(a.id)){delete a.brd;a.path=[];if(!f&&who(a.o))toast('The carrier or plane your '+gname(a)+' waited for is gone',a.o)}}}
 // why transport helicopters can't take their troops to city p, or ''
-const dropNo=(f,p)=>{const o=S.prov[p].o;return blocked(f.o,o)||!pad(f.o,p)&&!landable(f.o,o)?peaceT(o):f.em?'They refuel and rearm first':heliFar(f,MP[p].x,MP[p].y,1)||(dist(f.x,f.y,MP[p].x,MP[p].y)>.5&&!routeFor(f,MP[p].x,MP[p].y,20000)?'No route to that city':'')};
+const dropNo=(f,p)=>{const o=S.prov[p].o;return blocked(f.o,o)||!pad(f.o,p)&&!landable(f.o,o)?crossT(o):f.em?'They refuel and rearm first':heliFar(f,MP[p].x,MP[p].y,1)||(dist(f.x,f.y,MP[p].x,MP[p].y)>.5&&!routeFor(f,MP[p].x,MP[p].y,20000)?'No route to that city':'')};
 function landAt(f,p){callOff(f);if(canTake(f.o,p))for(const g of f.cg)if(foot(g))g.tk=p;delete f.pat;delete f.tg;delete f.go;f.path=[];f.fy={st:1,as:[],to:p,all:1};ferry(f,ADo(f.o).tp);if(f.fy)toast((lift(f)?'Flying':'Sailing')+' to '+MP[p].n+' to land your troops')}
 const sunk=a=>{if(a.cg&&who(a.o))log(aboard(a)+' units went down with their '+(a.st?'C-17':a.lf?'helicopters':'ship')+'.',a.o)};
 // part of a fleet leaves: troops who no longer fit move over to the ships that go, a group that fits on neither side is split
@@ -949,7 +964,7 @@ function order(a,x,y,silent){if(a.dr){if(!silent)toast('Airborne troops are in t
  if(ADo(a.o).tp)return warp(a,x,y);const m=amode(a),dp=provAt(x,y),inv=()=>{if(dp>=0)invade(a.o,S.prov[dp].o)};
  if(m==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a)){if(!silent)toast('Out of range ('+miles(opRange(a))+')');return false}a.st='out';a.tx=x;a.ty=y;a.pt=0;inv();return true}
  if(heliOnly(a)){const e=heliFar(a,x,y);if(e){if(!silent)toast(e);return false}}
- const p=routeFor(a,x,y,silent?15000:60000);if(!p){if(!silent)toast(m==='sea'?'Ships cannot reach that point':'No route — a peace treaty blocks the way');return false}
+ const p=routeFor(a,x,y,silent?15000:60000);if(!p){if(!silent)toast(m==='sea'?'Ships cannot reach that point':noRoad(a,x,y));return false}
  a.path=p;inv();return true}
 const DROP=250,DROPF=5,DROPV=30*SPEED; // paradrop range, fuel per unit, flight speed
 function dropBase(a){if(a.dr||a.path.length||amode(a)!=='land')return-1;const p=provAt(a.x,a.y);return p>=0&&S.prov[p].o===a.o&&S.prov[p].b.air&&dist(a.x,a.y,MP[p].x,MP[p].y)<=9?p:-1}
@@ -1056,12 +1071,12 @@ function spawn(o,pi,k,quiet){const u=U[k],P=MP[pi],m=u.c==='jet'?'air':(u.c==='s
  let a=S.armies.find(b=>b.o===o&&!b.pat&&!b.brd&&!b.rt&&amode(b)===m&&(m!=='land'||heliOnly(b)===(u.c==='heli'))&&cargo(b)===!!u.cap&&boat(b)===!!u.lcap&&!abe(b)&&(m==='air'?b.st==='base'&&b.bp===pi&&!b.bc&&!offB(b):(!b.path.length&&!b.dr&&!b.bc&&dist(b.x,b.y,x,y)<3)));
  if(!a){a=add(o,x,y,{});if(m==='air'){a.st='base';a.bp=pi;a.bc=0}}
  const h=homes(a,k);if(who(o))nums(a,k);a.u[k]=(a.u[k]||0)+1;h.push(pi);if(who(o))nums(a,k);if(who(o)&&!quiet){toast(u.n+' ready in '+P.n,o);snd('ready')}}
-function setRel(a,b,r){if(r==='war'&&(spare(a,b)||ally(a,b)))return;S.rel[relKey(a,b)]=r;rebuildWar();S.rs=S.rs||{};S.rs[relKey(a,b)]=S.h;const n=S.nat;
+function setRel(a,b,r){if(r==='war'&&(spare(a,b)||ally(a,b)))return;if(r==='war'){noAsk(a,b);if(endPass(a,b))for(const[x,y]of[[a,b],[b,a]])toast('Right of way with '+S.nat[y].name+' is over. Your troops in its land went home',x)}S.rel[relKey(a,b)]=r;rebuildWar();S.rs=S.rs||{};S.rs[relKey(a,b)]=S.h;const n=S.nat;
  log(r==='war'?`${n[a].name} declared war on ${n[b].name}.`:`${n[a].name} and ${n[b].name} signed peace.`);
  if(who(b)&&r==='war'){const t=n[a].name+' declared war on you!';toast(t,b);alertMe('war',t,'','',b)}
  if(r==='peace')leaveLand(a,b)}
 // troops in each other's land go back to their own
-function leaveLand(a,b){S.armies.forEach(x=>{if(x.o!==a&&x.o!==b)return;const other=x.o===a?b:a;if(amode(x)==='land'){const p=provAt(x.x,x.y);if(p>=0&&S.prov[p].o===other){const h=nearestOwn(x.o,x.x,x.y);if(h>=0){callOff(x);for(const k of['dr','tg','go','pat','bk','rt'])delete x[k];x.x=x.px=MP[h].x;x.y=x.py=MP[h].y;x.path=[]}}}})}
+function leaveLand(a,b,rw){S.armies.forEach(x=>{if(x.o!==a&&x.o!==b||rw&&roam(x.o))return;const other=x.o===a?b:a;if(amode(x)==='land'){const p=provAt(x.x,x.y);if(p>=0&&S.prov[p].o===other){const h=nearestOwn(x.o,x.x,x.y);if(h>=0){callOff(x);for(const k of['dr','tg','go','pat','bk','rt'])delete x[k];x.x=x.px=MP[h].x;x.y=x.py=MP[h].y;x.path=[]}}}})}
 // "Travel anywhere" was switched on or off: once it is off, troops inside a country at peace go back to their own
 function roamOff(){const o=S.pl;BLKH=-1;if(roam(o))return;S.nat.forEach((n,k)=>{if(k!==o&&n.alive&&blocked(o,k))leaveLand(o,k)})}
 function nearestOwn(o,x,y){let b=-1,bd=1e9;S.prov.forEach((p,i)=>{if(p.o===o){const d=dist(MP[i].x,MP[i].y,x,y);if(d<bd){bd=d;b=i}}});return b}
@@ -1119,9 +1134,9 @@ const armed=a=>has(a,u=>Object.keys(u.d).length>0),scouts=a=>!has(a,u=>!u.scout)
 const needsFuel=a=>has(a,u=>u.c!=='inf');
 function segD(x,y,p){const dx=p.bx-p.ax,dy=p.by-p.ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-p.ax)*dx+(y-p.ay)*dy)/l)):0;return dist(x,y,p.ax+dx*t,p.ay+dy*t)}
 // name of a nation the route would trespass on, or ''
-function trespass(a,path){let x=a.x,y=a.y;for(const[tx,ty]of path){const n=Math.max(1,Math.ceil(dist(x,y,tx,ty)/2));for(let i=1;i<=n;i++){const p=provAt(x+(tx-x)*i/n,y+(ty-y)*i/n);if(p>=0){const o=S.prov[p].o;if(o!==a.o&&!hostile(a.o,o)&&!ally(a.o,o))return S.nat[o].name}}x=tx;y=ty}return''}
-function patGo(a,x,y){const m=amode(a),dp=provAt(x,y);if(m==='land'&&dp>=0&&blocked(a.o,S.prov[dp].o))return'You are at peace with '+S.nat[S.prov[dp].o].name;const p=routeFor(a,x,y,20000,1);if(!p)return m==='sea'?'Ships cannot reach that point':'No route there';
- if(m==='land'&&!roam(a.o)){const t=trespass(a,p);if(t)return'That route crosses '+t+'. Patrols stay out of nations you are not at war with'}a.path=p;return''}
+function trespass(a,path){let x=a.x,y=a.y;for(const[tx,ty]of path){const n=Math.max(1,Math.ceil(dist(x,y,tx,ty)/2));for(let i=1;i<=n;i++){const p=provAt(x+(tx-x)*i/n,y+(ty-y)*i/n);if(p>=0){const o=S.prov[p].o;if(o!==a.o&&!hostile(a.o,o)&&!cross(a.o,o))return S.nat[o].name}}x=tx;y=ty}return''}
+function patGo(a,x,y){const m=amode(a),dp=provAt(x,y);if(m==='land'&&dp>=0&&blocked(a.o,S.prov[dp].o))return crossT(S.prov[dp].o);const p=routeFor(a,x,y,20000,1);if(!p)return m==='sea'?'Ships cannot reach that point':noRoad(a,x,y);
+ if(m==='land'&&!roam(a.o)){const t=trespass(a,p);if(t)return'That route crosses '+t+'. Patrols need right of way or a war there'}a.path=p;return''}
 function patFoe(a,ok){let best=null,bd=1e9;for(const b of S.armies){if(!hostile(a.o,b.o)||!cnt(b)||b.dk||amode(b)==='air'&&!airborne(b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d<bd&&ok(b,d)&&canHit(a,b)&&(canSpot(a.o,b)||a.o===S.pl&&AD().rev)){bd=d;best=b}}return best}
 // a fleet lying at its patrol spot, and the circle it watches and can hit
 const patSpots=a=>{const q=a.pat;if(!q)return amode(a)==='air'&&!cargo(a)&&!a.tg&&(a.st==='out'||a.st==='pat')&&a.tx!=null?[[a.tx,a.ty]]:[];return q.ax==null?[[q.x,q.y]]:q.s?[[q.bx,q.by]]:[[q.ax,q.ay],[q.bx,q.by]]};
@@ -1980,6 +1995,15 @@ const ACT={
    if(A.of[k]!=null)return NO('You already offered peace. They have to accept it');A.of[k]=S.h;const t=S.nat[o].name+' offers you peace. Answer in Diplomacy';toast(t,k);log(t+'.',k);alertMe('peace',t,'','',k);toast('Peace offered to '+n.name);return OK}
   const po=S.hu?S.hu[o].po:S.po;if(S.h-(po[k]??-99)<24)return NO(n.name+' refused peace');po[k]=S.h;
   if(power(k)<aiPower(o)*1.1||Math.random()<.2){setRel(o,k,'peace');toast(n.name+' accepted peace');return OK}log(n.name+' refused peace.',o);return NO(n.name+' refused peace')},
+ // right of way. A computer nation answers at once and can be asked again after a day. Another player gets the request, and it stands once they ask for it too
+ pass(o,k){const n=Number.isInteger(k)&&S.nat[k];if(!n||k===o||!n.major||!n.alive)return NO();if(rel(o,k)==='war')return NO('You are at war with '+n.name+'. Make peace first');if(cross(o,k))return NO('Your troops may cross '+n.name+' already');
+  const yes=()=>{noAsk(o,k);(S.rw=S.rw||{})[relKey(o,k)]=S.h;rebuildWar();log(S.nat[o].name+' and '+n.name+' let each other\'s troops cross their land.')};
+  if(hum(k)&&S.hu){const A=S.hu[o].rq=S.hu[o].rq||{},B=S.hu[k].rq=S.hu[k].rq||{},me=S.nat[o].name;if(B[o]!=null){yes();toast('Right of way with '+n.name);toast(me+' gave you right of way',k);alertMe('peace',me+' gave you right of way','','',k);return OK}
+   if(A[k]!=null)return NO('You already asked. They have to agree');A[k]=S.h;const t=me+' asks for right of way through your land. Answer in Diplomacy';toast(t,k);log(me+' asks for right of way.',k);alertMe('peace',t,'','',k);toast('Asked '+n.name+' for right of way');return OK}
+  const q=S.hu?S.hu[o]:S,rp=q.rp=q.rp||{};if(S.h-(rp[k]??-99)<24)return NO(n.name+' said no. Ask again later');const e=passNo(k,o);if(e){rp[k]=S.h;log(n.name+' refused right of way.',o);return NO(n.name+' said no: '+e)}
+  yes();toast(n.name+' agreed. Your troops may cross its land');return OK},
+ passNo(o,k){if(!S.hu||!S.hu[k]||!S.hu[k].rq||S.hu[k].rq[o]==null)return NO('That request is gone');delete S.hu[k].rq[o];toast(S.nat[o].name+' said no to right of way',k);return OK},
+ passEnd(o,k){const n=Number.isInteger(k)&&S.nat[k];if(!n)return NO();if(S.hu&&S.hu[o].rq&&S.hu[o].rq[k]!=null){delete S.hu[o].rq[k];toast('Request taken back');return OK}if(!endPass(o,k))return NO();const t=S.nat[o].name+' ended right of way. Your troops in its land went home';if(hum(k)){toast(t,k);alertMe('peace',t,'','',k)}log(S.nat[o].name+' ended right of way with '+n.name+'.');toast('Right of way with '+n.name+' is over. All troops went home');return OK},
  // alliances between players. Any member can invite, only the leader can remove somebody
  allyNew(o,n){if(!S.hu||teamOf(o))return NO();n=typeof n==='string'?n.replace(/[^\p{L}\p{N} .'!&-]/gu,'').replace(/\s+/g,' ').trim().slice(0,24):'';if(!n)n=S.nat[o].name+' Alliance';if((S.tms||[]).some(t=>t.n.toLowerCase()===n.toLowerCase()))return NO('That name is taken');
   newTeam(o,n);log(S.nat[o].name+' founded the alliance '+n+'.');toast(n+' is ready. Now invite players');return OK},
@@ -2007,7 +2031,7 @@ const ACT={
  watch(o,id,on){const a=ownG(o,id);if(!a||!eyes(a))return NO(GONE);if(on)a.wo=1;else delete a.wo;toast(on?'Watch only: they keep patrolling and hold their fire. They only shoot at a target you pick with Attack':'They attack enemies in their patrol circle again');return OK},
  patrolEnd(o,id){const a=ownG(o,id);if(!a)return NO(GONE);endPatrol(a);toast('Patrol cancelled');return OK},
  drop(o,id,x,y){const a=ownG(o,id),p=isXY(x,y)?provAt(x,y):-1;if(!a||!a.u.abn)return NO(GONE);if(p<0)return NO('Pick a target on land');const q=paradrop(a,MP[p].x,MP[p].y);if(q.er)return NO(q.er);toast('Airborne troops on the way to '+MP[p].n);return{ok:1,id:q.g.id}},
- land(o,id,p){const f=ownG(o,id);if(f&&lift(f)&&f.cg&&isP(p)){const e=dropNo(f,p);if(e)return NO(e);offDeck(f);landAt(f,p);return OK}if(!f||!f.cg||!f.u.carr&&!boat(f)||!isP(p)||!MP[p].port)return NO();if(blocked(o,S.prov[p].o))return NO(peaceT(S.prov[p].o));if(!sail(f,p))return NO('The '+ride(f)+' cannot reach that port');landAt(f,p);return OK},
+ land(o,id,p){const f=ownG(o,id);if(f&&lift(f)&&f.cg&&isP(p)){const e=dropNo(f,p);if(e)return NO(e);offDeck(f);landAt(f,p);return OK}if(!f||!f.cg||!f.u.carr&&!boat(f)||!isP(p)||!MP[p].port)return NO();if(blocked(o,S.prov[p].o))return NO(crossT(S.prov[p].o));if(!sail(f,p))return NO('The '+ride(f)+' cannot reach that port');landAt(f,p);return OK},
  // the owner's one supercarrier puts to sea from city p, once per war
  deploy(o,p){if(!elite(o)||!isP(p)||S.prov[p].o!==o)return NO();if(S.abe)return NO(noAbe());const P=MP[p];if(!P.port||!(S.prov[p].b.naval>0))return NO(P.n+' has no Naval Base');
   const a=add(o,...P.port,{abe:1});homes(a,'abe').push(p);S.abe={id:a.id,o};dirty=true;updVis();log(S.nat[o].name+' put the Abraham Lincoln to sea.',o);toast('The Abraham Lincoln is in port at '+P.n);return{ok:1,id:a.id}},
@@ -2065,7 +2089,7 @@ const warHost={
  view(id){const k=this.nation(id),u=S.hu[k];S.pl=k;updVis();const rd=v=>Math.round(v*100)/100,end=!!S.over;
   const army=a=>{if(a.o===k)return a;const m=amode(a),b={id:a.id,o:a.o,x:rd(a.x),y:rd(a.y),px:rd(a.px),py:rd(a.py),path:a.path.length?[[rd(a.x),rd(a.y)]]:[],u:a.u,dm:a.dm};for(const q of['at','bt','ft','by','st','dr','rt'])if(a[q]!=null)b[q]=a[q];
    if(m==='air'&&a.st==='pat'){b.tx=a.tx;b.ty=a.ty}if(a.st==='base'){b.bp=a.bp;b.bc=a.bc;if(offB(a))b.fs=a.fs}if(a.pat&&a.st==='pat')b.ch=a.ch;if(orbits(a))b.pat={x:rd(a.pat.x),y:rd(a.pat.y)};if(!known(a)){b.u={minf:1};b.dm={};b.uk=1}return b};
-  const v={v:3,vw:1,pl:k,...(S.abe?{abe:S.abe}:{}),gid:S.gid,h:S.h,m:S.m,t0:S.t0,now:Date.now(),diff:S.diff,sp:S.sp,started:1,over:S.over,win:S.win,rel:S.rel,rs:S.rs,mk:S.mk,po:u.po,of:people().filter(j=>S.hu[j].of[k]!=null),my:Object.keys(u.of).map(Number),
+  const v={v:3,vw:1,pl:k,...(S.abe?{abe:S.abe}:{}),gid:S.gid,h:S.h,m:S.m,t0:S.t0,now:Date.now(),diff:S.diff,sp:S.sp,started:1,over:S.over,win:S.win,rel:S.rel,rs:S.rs,mk:S.mk,po:u.po,of:people().filter(j=>S.hu[j].of[k]!=null),my:Object.keys(u.of).map(Number),rw:S.rw,rp:u.rp,rq:people().filter(j=>S.hu[j].rq&&S.hu[j].rq[k]!=null),mq:Object.keys(u.rq||{}).map(Number),
    br:Object.fromEntries(Object.entries(S.br||{}).filter(([q])=>seeBr(q))),tms:(S.tms||[]).map(t=>({id:t.id,n:t.n,by:t.by,m:t.m,...(t.hold!=null?{hold:t.hold}:{}),inv:t.m.includes(k)?t.inv:t.inv[k]!=null?{[k]:t.inv[k]}:{}})),wt:S.wt,wn:S.wn,
    na:noAI()?1:0,hu:Object.fromEntries(people().map(j=>{const q=S.hu[j];return[j,{n:q.n,...(q.out?{out:1}:{}),...(q.left?{left:1}:{}),...(q.ai?{ai:1}:{}),...(Date.now()-q.seen<150000?{on:1}:{}),...(j===k&&q.ad?{ad:q.ad}:{})}]})),
    nat:S.nat.map((n,j)=>j===k?n:n.major?{alive:n.alive,doc:n.doc,cap0:n.cap0,tech:n.tech.g_armor?{g_armor:1}:{},pw:Math.round(power(j))}:n.alive?0:{alive:0}),
@@ -2580,17 +2604,17 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  else if(t&&t.t==='msl'){if(foe){if(cargo(foe))return no(ONLYJ);x=foe.x;y=foe.y}if(dist(t.x,t.y,x,y)>rgOf(t.k))return no('Out of range. Pick a target inside the ring');const to=foe?foe.o:p>=0?S.prov[p].o:-1;if(to>=0&&ally(S.pl,to))return no(peaceT(to));txt='Launch '+MS[t.k].n+(foe?' at '+S.nat[foe.o].name+' '+gname(foe):nm?' at '+nm:' here')+'? '+(to>=0&&to!==S.pl&&S.nat[to].major&&rel(S.pl,to)!=='war'?'This declares war on '+S.nat[to].name+'. ':'')+(AD().tp?'Hits right away':'Arrives in '+tl(flyH(t.k,dist(t.x,t.y,x,y),(launchers(S.pl,t.k).find(q=>q.a&&q.a===t.a)||{}).air)));R=MS[t.k].r}
  else if(t&&t.t==='drop'){if(p<0)return no('Pick a city on land');x=MP[p].x;y=MP[p].y;txt='Paradrop on '+nm+'?'}
  else if(t&&t.t==='land'&&lift(cur)){if(p<0)return no('Tap a city');const e=dropNo(cur,p);if(e)return no(e);x=MP[p].x;y=MP[p].y;const w=routeFor(cur,x,y,20000)||[],L=lenOf(cur.x,cur.y,w);txt='Land your troops at '+nm+(L>.5&&!AD().tp?' · arrives in '+about(L/spd(cur)):'')+'?'+(pad(S.pl,p)?'':' The helicopters fly back after that.');path=w}
- else if(t&&t.t==='land'){if(p<0||!MP[p].port)return no('Pick a city on the coast');if(blocked(S.pl,S.prov[p].o))return no(peaceT(S.prov[p].o));const w=sail(cur,p);if(!w)return no('The '+ride(cur)+' cannot reach that port');txt='Land your troops at '+nm+(w.length&&!AD().tp?' · arrives in '+about(lenOf(cur.x,cur.y,w)/spd(cur)):'')+'?';[x,y]=MP[p].port;path=w}
+ else if(t&&t.t==='land'){if(p<0||!MP[p].port)return no('Pick a city on the coast');if(blocked(S.pl,S.prov[p].o))return no(crossT(S.prov[p].o));const w=sail(cur,p);if(!w)return no('The '+ride(cur)+' cannot reach that port');txt='Land your troops at '+nm+(w.length&&!AD().tp?' · arrives in '+about(lenOf(cur.x,cur.y,w)/spd(cur)):'')+'?';[x,y]=MP[p].port;path=w}
  else if(t&&t.t==='board'){const f=carrierAt(sx,sy,wx,wy,cur);if(!f)return no('Tap your '+shipKind(cur)[1]);const q=boardInfo(cur,f);if(q.er)return no(q.er);x=f.x;y=f.y;if(m!=='air')path=[];txt='Board the '+ride(f)+' '+shipAt(f)+q.t+'?'}
  else if(t&&t.t==='rebase'){const f=carrierAt(sx,sy,wx,wy);if(f){const q=boardInfo(cur,f);if(q.er)return no(q.er);x=f.x;y=f.y;txt='Board this aircraft carrier?'}else{if(p<0||S.prov[p].o!==S.pl||!S.prov[p].b.air)return no('Tap one of your air bases or carriers');if(dist(t.x,t.y,MP[p].x,MP[p].y)>t.rg)return no(nm+' is out of range. They can fly '+miles(t.rg));x=MP[p].x;y=MP[p].y;txt='Rebase to '+nm+'?'}}
  else if(t&&t.t==='abe'){const i=abeAt(wx,wy);if(i<0)return no('Tap one of the marked cities');[x,y]=MP[i].port;txt='Deploy the Abraham Lincoln at '+MP[i].n+'? Only once per war.'}
  else if(t&&t.t==='pat'){if(m==='air'||heliOnly(u)){txt=(cur.pat?'Move the patrol to this area':'Patrol this area')+near+'?';R=PR(u)}else{if(m==='land'&&p<0&&!heliOnly(u))return no('Pick a spot on land');if(ls){x=ls.x;y=ls.y}else if(p>=0&&MP[p].port)[x,y]=MP[p].port;else if(m==='sea'&&p>=0&&nearSea(nidx(x,y))<0)return no('Ships need water');if(m==='sea')R=PSHIP(u);txt='Patrol '+(m==='sea'?'at ':'to ')+(m==='sea'&&!(p>=0&&MP[p].port)?'the closest spot on a sea route':ls?spotName(ls):nm||'here')+'?'}}
  else if(t&&t.t==='atk'){if(p<0||S.prov[p].o===S.pl)return no('Tap an enemy');if(m!=='land')return no('Only ground troops can take a city. Tap an enemy unit');if(!attackable(S.pl,S.prov[p].o))return no(peaceT(S.prov[p].o));x=MP[p].x;y=MP[p].y;txt='Attack '+nm+'?'}
  else{if(cur.dr)return no('Airborne troops are in the air');if(m==='air'){const[bx,by]=basePos(cur);if(dist(bx,by,x,y)>opRange(u))return no('Out of range ('+miles(opRange(u))+')');txt='Fly a 6-hour mission here?';R=PR(u)}
-  else{if(m==='land'&&p<0&&!heliOnly(u))return no('Land units need a land destination');if(ls){x=ls.x;y=ls.y}else if(m==='sea'&&p>=0&&MP[p].port)[x,y]=MP[p].port;else if(m==='sea'&&p>=0&&nearSea(nidx(x,y))<0)return no('Ships need water');txt=(p>=0&&m==='land'&&S.prov[p].o!==S.pl&&!ally(S.pl,S.prov[p].o)?(hostile(S.pl,S.prov[p].o)?'Attack ':attackable(S.pl,S.prov[p].o)?'Invade ':'Move into ')+S.nat[S.prov[p].o].name+' at ':cur.pat?'End the patrol and move to ':'Move to ')+(m==='sea'&&!(p>=0&&MP[p].port)?'the closest spot on a sea route':ls?spotName(ls):nm||'this spot')+'?'}}
+  else{if(m==='land'&&p<0&&!heliOnly(u))return no('Land units need a land destination');if(ls){x=ls.x;y=ls.y}else if(m==='sea'&&p>=0&&MP[p].port)[x,y]=MP[p].port;else if(m==='sea'&&p>=0&&nearSea(nidx(x,y))<0)return no('Ships need water');txt=(p>=0&&m==='land'&&S.prov[p].o!==S.pl&&!cross(S.pl,S.prov[p].o)?(hostile(S.pl,S.prov[p].o)?'Attack ':attackable(S.pl,S.prov[p].o)?'Invade ':'Move into ')+S.nat[S.prov[p].o].name+' at ':cur.pat?'End the patrol and move to ':'Move to ')+(m==='sea'&&!(p>=0&&MP[p].port)?'the closest spot on a sea route':ls?spotName(ls):nm||'this spot')+'?'}}
  if(cur&&heliOnly(u)&&(!t||/go|pat|atk/.test(t.t))&&!(foe&&dist(cur.x,cur.y,x,y)<=reachOn(u,foe)*.94)){const e=heliFar(cur,x,y,!!foe||!!t&&t.t==='pat');if(e)return no(e)}
  let FP=null;if(cur&&m==='land'&&(!t||/go|atk/.test(t.t))&&overSea(u,x,y)){FP=liftPlan(u,x,y);if(FP.er)return no(FP.er);path=[];txt=txt.slice(0,-1)+' by '+ride(FP.f)+' from '+MP[FP.from].n+(AD().tp?'':' · arrives in '+about(FP.h))+'?'}
- if(cur&&!FP&&m!=='air'&&(!t||t.t!=='msl'&&t.t!=='drop'&&t.t!=='land'&&t.t!=='board')&&!AD().tp){path=routeFor(u,x,y,60000);if(!path)return no(m==='sea'?'Ships cannot reach that point':t&&t.t==='pat'&&overSea(u,x,y)?'Patrols cannot cross the sea':'No road there. A peace treaty may block the way');if(path.length){const nb=foot(u)?toBridge(u.o,path):0;txt=txt.slice(0,-1)+(nb?' · '+nb+(nb===1?' bridge':' bridges')+' to build':'')+' · arrives in '+about(travel(u,path))+'?'}}
+ if(cur&&!FP&&m!=='air'&&(!t||t.t!=='msl'&&t.t!=='drop'&&t.t!=='land'&&t.t!=='board')&&!AD().tp){path=routeFor(u,x,y,60000);if(!path)return no(m==='sea'?'Ships cannot reach that point':t&&t.t==='pat'&&overSea(u,x,y)?'Patrols cannot cross the sea':noRoad(u,x,y));if(path.length){const nb=foot(u)?toBridge(u.o,path):0;txt=txt.slice(0,-1)+(nb?' · '+nb+(nb===1?' bridge':' bridges')+' to build':'')+' · arrives in '+about(travel(u,path))+'?'}}
  if(cur&&m==='sea'&&(!t||/go|pat|atk|sail/.test(t.t))){const q=laneSpot(x,y).q;if(foe){if(dist(q.x,q.y,x,y)>reachOn(u,foe)*.94&&dist(u.x,u.y,x,y)>reachOn(u,foe)*.94)return no('That target is too far from the sea routes for these ships')}else{x=q.x;y=q.y;if(path&&!path.length&&!(t&&t.t==='pat'))return no('Your ships are already at the closest spot on a sea route')}}
  if(cur&&!AD().tp&&(!t||t.t!=='msl'&&t.t!=='rebase'&&t.t!=='board')){const h=t&&t.t==='drop'?dist(cur.x,cur.y,x,y)/DROPV:m==='air'?flyT(u,x,y):-1;if(h>=0)txt=txt.slice(0,-1)+' · arrives in '+about(h)+'?'}
  if(cur&&foot(u)&&p>=0&&canTake(S.pl,p)&&!foe&&(!t||/go|atk|drop/.test(t.t)))txt=txt.slice(0,-1)+', then '+about(CAPT)+' to capture?';
@@ -2599,7 +2623,7 @@ function ask(sx,sy,wx,wy){const t=tapMode,cur=t?t.a&&S.armies.find(q=>q.id===t.a
  const to=ls&&(!t||t.t==='go'||t.t==='pat'&&!heliOnly(u));pend={wx:to?x:wx,wy:to?y:wy,x,y,txt,path,R,id:foe?foe.id:k&&t?k.id:0,a:cur?cur.id:0,tm:t};view=null;sheet(true);ban();return true}
 // where should the cargo plane go? The tap counts for the province it lands in
 function askFly(f,t,wx,wy){const no=m=>{toast(m);return true};let p=provSeen(wx,wy);if(p<0){p=nearCityTo(wx,wy);if(p<0||dist(MP[p].x,MP[p].y,wx,wy)>10)return no('Tap a city on land')}const o=S.prov[p].o,P=MP[p],own=pad(S.pl,p),n=aboard(f);
- if(blocked(S.pl,o)||!own&&!landable(S.pl,o))return no(peaceT(o));if(!own&&!n)return no('An empty C-17 only lands in your own cities or an ally\'s. Load troops first');{const e=n&&far17(basePos(f),p,S.pl);if(e)return no(e)}if(!scouted(S.pl,p))return no(noScout(p));if(f.st==='base'&&!f.bc&&f.bp===p)return no('This C-17 is in '+P.n+' already');
+ if(blocked(S.pl,o)||!own&&!landable(S.pl,o))return no(crossT(o));if(!own&&!n)return no('An empty C-17 only lands in your own cities or an ally\'s. Load troops first');{const e=n&&far17(basePos(f),p,S.pl);if(e)return no(e)}if(!scouted(S.pl,p))return no(noScout(p));if(f.st==='base'&&!f.bc&&f.bp===p)return no('This C-17 is in '+P.n+' already');
  const u=n+(n===1?' unit':' units'),txt='Fly to '+P.n+(n?own?' and unload '+u:' in '+S.nat[o].name+' and drop off '+u+(attackable(S.pl,o)?' to attack':''):'')+(AD().tp?'':' · arrives in '+about(dist(f.x,f.y,P.x,P.y)/spd(f)))+'?';
  pend={wx:P.x,wy:P.y,x:P.x,y:P.y,txt,path:null,R:0,id:0,a:f.id,tm:t};view=null;sheet(true);ban();return true}
 function confirmTap(){const q=pend;if(!q)return;const t=tapMode;pend=null;if(q.a&&!S.armies.some(a=>a.id===q.a)){setTap(null);sel=null;toast('Those units are gone');return}
@@ -2687,7 +2711,7 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
   if(!own&&!near)h+='<p class="tip">Too far away to see what is here. Move a unit close to scout it.</p>';
   if(!pad(me,i)){const sc=scouted(me,i),ago=nowH()-((n.sc||{})[i]??-99),q=scoutFor(me,i),go=S.armies.find(a=>a.o===me&&a.st==='out'&&dist(a.tx,a.ty,MP[i].x,MP[i].y)<1),L=SCOUTH-ago;
    h+=`<p class="tip">${sc?`<b style="color:var(--ok)">Scouted.</b> A C-17 can drop off troops here${near||L<=0?'':' for another '+tl(L)}.`:'<b class="dn">Not scouted.</b> A C-17 cannot drop off troops here yet.'}${go?' '+(go.u.uav?'A drone':'A plane')+' gets here in '+tl(Math.max(1/60,eta(go)))+'.':!q&&!near?' No drone or plane of yours is based close enough. Rebase one, or bring one on a carrier.':''}</p>`+(q&&!go&&!near?`<div class="acts"><button class="btn" data-a="scout:${i}">Send a ${q.u.uav?'drone':'plane'} to scout</button></div>`:'')}
-  if(!own)h+=`<p class="tip">${on.major?(rel(me,p.o)==='war'?'Attack this city with ground troops, or tap Capture once they are in it. They clear out enemies close by, then hold the city until it falls.':ally(me,p.o)?on.name+' is your ally. Your troops may cross its land.':'You are at peace with '+on.name+'. Declare war to attack.'):'Minor nation — moving troops in starts an invasion, no declaration needed.'}</p>${on.major?'<div class="acts">'+relBtn(p.o)+'</div>':''}${canTake(me,i)&&S.armies.some(a=>a.o===me&&foot(a)&&!a.brd&&!a.dr&&a.tk!==i&&provAt(a.x,a.y)===i)?`<div class="acts"><button class="btn red" data-a="takec:${i}">Capture ${q.n}</button></div>`:''}`;
+  if(!own)h+=`<p class="tip">${on.major?(rel(me,p.o)==='war'?'Attack this city with ground troops, or tap Capture once they are in it. They clear out enemies close by, then hold the city until it falls.':ally(me,p.o)?on.name+' is your ally. Your troops may cross its land.':pass(me,p.o)?'You have right of way: your troops may cross '+on.name+', and theirs may cross your land.':'You are at peace with '+on.name+'. Ask for right of way to cross its land, or declare war to attack.'):'Minor nation — moving troops in starts an invasion, no declaration needed.'}</p>${on.major?'<div class="acts">'+relBtn(p.o)+passBtn(p.o)+'</div>':''}${canTake(me,i)&&S.armies.some(a=>a.o===me&&foot(a)&&!a.brd&&!a.dr&&a.tk!==i&&provAt(a.x,a.y)===i)?`<div class="acts"><button class="btn red" data-a="takec:${i}">Capture ${q.n}</button></div>`:''}`;
   const here=S.armies.filter(a=>(a.o===me||VIS.has(a.id))&&(provAt(a.x,a.y)===i||(amode(a)==='air'&&a.st==='base'&&a.bp===i&&!a.bc&&!offB(a))));
   if(here.length)h+='<h4>FORCES HERE</h4><div class="lst">'+here.map(a=>armyRow(a)).join('')+'</div>';
  }else if(tab==='bld'){
@@ -2860,6 +2884,9 @@ const WHY={money:'Taxes: big cities pay more, and rich countries pay more a head
 const ledBy=k=>{const u=S.hu[k];return esc(u.n)+(u.left||u.ai?' (computer)':u.on?' (online)':'')};
 const relBtn=k=>{const me=S.pl,n=S.nat[k];if(k===me||!n.major||!n.alive)return'';if(ally(me,k))return'<button class="btn alt" data-a="dt:al">Ally</button>';if(rel(me,k)!=='war')return`<button class="btn red" data-a="war:${k}">Declare war</button>`;
  if(S.hu&&hum(k)){const o=S.my.includes(k);return`<button class="btn ${S.of.includes(k)?'':'alt'}" data-a="peace:${k}" ${o?'disabled':''}>${S.of.includes(k)?'Accept peace':o?'Peace offered':'Offer peace'}</button>`}const cd=S.h-(S.po[k]||-99)<24;return`<button class="btn alt" data-a="peace:${k}" ${cd?'disabled':''}>${cd?'Refused':'Offer peace'}</button>`};
+const passBtn=k=>{const me=S.pl,n=S.nat[k];if(k===me||!n.major||!n.alive||ally(me,k)||rel(me,k)==='war')return'';const B=(a,t,c='alt',d='')=>`<button class="btn ${c}" data-a="${a}:${k}" ${d}>${t}</button>`;
+ if(pass(me,k))return B('passEnd','End right of way');if(S.hu&&hum(k)&&(S.rq||[]).includes(k))return B('pass','Allow right of way','')+B('passNo','Refuse');if(S.hu&&(S.mq||[]).includes(k))return B('passEnd','Take back request');
+ const w=24-(S.h-((S.rp||{})[k]??-99));return w>0?B('pass','Said no · ask in '+Math.ceil(w)+' h','alt','disabled'):B('pass','Ask right of way')};
 let alName='';
 const teamMeter=t=>{const s=teamShare(t);return`<div class="chips"><span>Owns <b>${pct(s)}</b> of the world together</span>${t.hold!=null?`<span class="dn">Wins in <b>${holdLeft(t)} min</b></span>`:`<span>Win at <b>${WIN*100}%</b> held for 1 hour</span>`}</div><div class="meter"><i style="width:${Math.min(100,s/WIN)}%"></i></div>`};
 function allySheet(){const me=S.pl,T=teamOf(me),L=S.tms||[],by=(a,b)=>share(b)-share(a),row=(k,b,x='')=>`<div class="li"><button class="dn0" data-a="nat:${k}" aria-label="Show ${S.nat[k].name} on the map"><span class="badge" style="background:${col(k)};width:34px;height:34px">${ico('flag')}</span><span class="g"><b>${S.nat[k].name}${k===me?' (you)':''}</b>${S.hu[k]&&k!==me?' · '+ledBy(k):''}<small>${pct(share(k))} of the world${x}</small></span></button>${b}</div>`;let h='';
@@ -2875,12 +2902,12 @@ function dipSheet(){const me=S.pl,tot=S.prov.length,goal=goalN(),cn=S.nat.map(()
  // a few small islands carry the code of a big country but own nothing on this map, so they are left out
  const all=S.nat.map((n,k)=>[n,k]).filter(([,k])=>born.has(k)),maj=all.filter(([n])=>n.major),min=all.filter(([n])=>!n.major&&n.alive);
  let h=`<div class="chips"><span>You own <b>${pct(share(me))}</b> of the world</span><span>Win at <b>${WIN*100}%</b> · ${mine} / ${goal} provinces</span>${noAI()?'<span>Computer nations can\'t win or grow</span>':''}</div><div class="meter"><i style="width:${Math.min(100,100*mine/goal)}%"></i></div><div class="tabs" style="margin-top:10px">${[['maj',S.hu?'Powers':'World powers',maj.length],['min',S.hu?'Minor':'Minor nations',min.length],...(S.hu?[['al','Alliances',(S.tms||[]).length]]:[])].map(([k,l,c])=>`<button data-a="dt:${k}" class="${dtab===k?'on':''}">${S.hu?l:l+' ('+c+')'}${k==='al'&&(S.tms||[]).some(t=>t.inv[me]!=null)?' <em>!</em>':''}</button>`).join('')}</div>`;
- const row=([n,k])=>{const w=k!==me&&rel(me,k)==='war',st=!n.alive?'Defeated':pct(cn[k]/tot*100)+' of the world · '+cn[k]+(cn[k]===1?' province':' provinces')+(n.major?' · strength '+Math.round(power(k)):'')+(k===me?'':n.major?' · '+(w?'<span class="dn">AT WAR</span>':ally(me,k)?'<span class="up">ALLY</span>':'<span class="up">peace</span>'):w?' · <span class="dn">invaded by you</span>':'');
-  return`<div class="li"><button class="dn0" data-a="nat:${k}" ${n.alive?'':'disabled'} aria-label="Show ${n.name} on the map"><span class="badge" style="background:${n.col};width:34px;height:34px">${ico('flag')}</span><span class="g"><b>${n.name}${k===me?' (you)':''}</b>${S.hu&&S.hu[k]&&k!==me?` · ${ledBy(k)}`:''}<small>${st}</small></span></button>${relBtn(k)}</div>`};
+ const row=([n,k])=>{const w=k!==me&&rel(me,k)==='war',st=!n.alive?'Defeated':pct(cn[k]/tot*100)+' of the world · '+cn[k]+(cn[k]===1?' province':' provinces')+(n.major?' · strength '+Math.round(power(k)):'')+(k===me?'':n.major?' · '+(w?'<span class="dn">AT WAR</span>':ally(me,k)?'<span class="up">ALLY</span>':'<span class="up">peace'+(pass(me,k)?' · right of way':'')+'</span>'):w?' · <span class="dn">invaded by you</span>':'');
+  return`<div class="li"><button class="dn0" data-a="nat:${k}" ${n.alive?'':'disabled'} aria-label="Show ${n.name} on the map"><span class="badge" style="background:${n.col};width:34px;height:34px">${ico('flag')}</span><span class="g"><b>${n.name}${k===me?' (you)':''}</b>${S.hu&&S.hu[k]&&k!==me?` · ${ledBy(k)}`:''}<small>${st}</small></span></button><div class="rl">${relBtn(k)}${passBtn(k)}</div></div>`};
  const sec=(t,l)=>l.length?`<h4>${t}</h4><div class="lst">${l.map(row).join('')}</div>`:'',by=(a,b)=>cn[b[1]]-cn[a[1]]||a[0].name.localeCompare(b[0].name),az=(a,b)=>a[0].name.localeCompare(b[0].name);
  if(S.hu&&dtab==='al')h=h.replace(/^<div class="chips">.*?<\/div><div class="meter">.*?<\/div>/,'')+allySheet();
  else if(dtab!=='min'){const o=maj.filter(([n,k])=>k!==me&&n.alive),war=([,k])=>rel(me,k)==='war',nx=([,k])=>near.has(k);
-  h+=sec('AT WAR WITH YOU',o.filter(war).sort(by))+sec('YOUR NEIGHBORS',o.filter(e=>!war(e)&&nx(e)).sort(by))+sec('OTHER WORLD POWERS',o.filter(e=>!war(e)&&!nx(e)).sort(by))+sec('YOU',maj.filter(([,k])=>k===me))+sec('DEFEATED',maj.filter(([n])=>!n.alive).sort(az))}
+  const ask=o.filter(([,k])=>S.hu&&(S.rq||[]).includes(k));h+=sec('ASK FOR RIGHT OF WAY',ask);h+=sec('AT WAR WITH YOU',o.filter(war).sort(by))+sec('YOUR NEIGHBORS',o.filter(e=>!war(e)&&nx(e)&&!ask.includes(e)).sort(by))+sec('OTHER WORLD POWERS',o.filter(e=>!war(e)&&!nx(e)&&!ask.includes(e)).sort(by))+sec('YOU',maj.filter(([,k])=>k===me))+sec('DEFEATED',maj.filter(([n])=>!n.alive).sort(az))+'<p class="tip">Right of way lets the troops of both nations cross each other\'s land without a war. Either side can end it, and a war ends it too: then all troops go home.</p>'}
  else h+='<p class="tip">Moving troops into a minor nation starts an invasion. No declaration needed.</p>'+sec('YOUR NEIGHBORS',min.filter(([,k])=>near.has(k)).sort(az))+sec('ALL OTHERS',min.filter(([,k])=>!near.has(k)).sort(az));
  return[`<span class="badge" style="background:var(--pan3)">${ico('flag')}</span><h3>Diplomacy<span class="sub">Tap a country to see it on the map</span></h3><button class="xb" data-a="close" aria-label="Close">×</button>`,h]}
 let ntab='all';
@@ -2979,6 +3006,8 @@ function wireUI(){
   else if(a==='nat'){const k=+v,c0=S.nat[k].cap0,i=c0!=null&&S.prov[c0].o===k?c0:MP.reduce((b,q,n)=>S.prov[n].o===k&&(b<0||q.pop>MP[b].pop)?n:b,-1);if(i>=0){sel={t:'p',i};view='sel';ptab='ov';centerOn(MP[i].x,MP[i].y,Math.max(V.z,2.5))}}
   else if(a==='allyLeave'||a==='allyKick'){if(arm(b,'Tap again to confirm'))act(a,a==='allyKick'?[+v]:[]);return}
   else if(/^ally(Ask|Yes|No)$/.test(a))act(a,[+v]);
+  else if(a==='passEnd'){if((S.mq||[]).includes(+v)||arm(b,'Tap again to end it'))act(a,[+v]);return}
+  else if(a==='pass'||a==='passNo')act(a,[+v]);
   else if(a==='war')act('war',[+v]);
   else if(a==='peace')act('peace',[+v]);
   else if(a==='fire2'){const src=launchers(me,v).find(s=>(w&&s.a===+w)||(x!==''&&s.p===+x));if(src){view=null;setTap({t:'msl',k:v,a:w?+w:0,p:x!==''?+x:null,x:src.x,y:src.y,txt:'Tap an enemy unit or a place for the '+MS[v].n});const X=(src.x-V.x)*V.z,Y=(src.y-V.y)*V.z;if(X<0||Y<0||X>cv.clientWidth||Y>cv.clientHeight)centerOn(src.x,src.y,V.z)}}
