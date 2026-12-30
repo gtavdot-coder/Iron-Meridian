@@ -129,6 +129,7 @@ svg.i{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2e
 .stk button:focus-visible{outline:2px solid var(--acc)}.stk button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .stk .ib{position:relative}.stk .ib b{position:absolute;right:-9px;bottom:-3px;background:var(--pan3);color:var(--ink);border-radius:5px;padding:0 4px;font:700 11px/15px Inter,sans-serif}
 .stk small{font-size:11px;line-height:1.15;color:var(--ink)}.stk em{position:absolute;left:8px;right:8px;bottom:2px;height:2px;background:var(--line)}.stk em i{display:block;height:100%;background:var(--acc)}
+.wh{margin:2px 0 6px;font-size:13px;line-height:1.4;color:var(--ink)}
 .fold{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;margin:12px 0 8px;border-radius:10px;background:var(--pan2);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}.fold:focus-visible{outline:2px solid var(--acc)}.fold i{width:8px;height:8px;border:solid var(--acc);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.fold[aria-expanded=true] i{transform:rotate(-135deg) translate(-2px,-2px)}
 h4{font:600 12px Inter,sans-serif;color:var(--acc);margin:14px 0 6px;letter-spacing:.06em}
 .tip{color:var(--mut);font-size:13px;margin:4px 0 8px}
@@ -287,11 +288,10 @@ const U={
  asf:{n:'Air Superiority Fighter',c:'jet',hp:30,sp:45,op:60,d:{h:12,j:14,s:1,a:1},cost:C(200,{comp:40,fuel:30,elec:30,rare:10,man:4}),t:24,b:['air',1],tech:1},
  sf:{n:'Strike Fighter',c:'jet',hp:28,sp:42,op:75,d:{s:14,a:18,j:4,n:5},cost:C(190,{comp:40,fuel:30,elec:25,man:4}),t:24,b:['air',1],tech:1},
  nsf:{n:'Naval Strike Fighter',c:'jet',hp:28,sp:42,op:65,d:{n:22,u:6,j:4,s:2},cost:C(210,{comp:40,fuel:30,elec:30,man:4}),t:24,b:['air',1],tech:2,req:'sf'},
- awacs:{n:'AWACS',c:'jet',hp:30,sp:35,op:75,v:160,det:1,d:{},cost:C(260,{comp:40,fuel:30,elec:60,man:4}),t:24,b:['air',2],tech:2,req:'asf'},
- // x: what is special about it, shown on its cards
- gray:{n:'MQ-1C Gray Eagle',c:'jet',hp:18,sp:27,op:75,lite:1,x:'armed drone: sees every ground unit in its circle, stealth too, and strikes lightly',d:{s:12,a:14},cost:C(150,{comp:28,fuel:12,elec:32,man:2}),t:16,b:['air',1],tech:2,req:'uav'},
- grow:{n:'EA-18G Growler',c:'jet',hp:30,sp:44,op:65,lite:1,jam:1,x:'jams radar: ground and ship anti-air hits your aircraft in its circle 40% less, and its own missiles hit anti-air vehicles 50% harder',d:{a:16,n:12,j:8,s:3},cost:C(340,{comp:60,fuel:38,elec:75,rare:20,man:4}),t:30,b:['air',2],tech:3,req:'nsf'},
- merc:{n:'E-6 Mercury',c:'jet',hp:45,sp:37,op:75,noai:1,x:'flying command post: while one is in the air, all missiles you launch arrive in half the time',d:{},cost:C(480,{comp:90,fuel:70,elec:110,rare:30,man:12}),t:36,b:['air',3],tech:3,req:'awacs'},
+ awacs:{n:'AWACS',c:'jet',hp:30,sp:35,op:75,v:160,det:1,jam:1,d:{},cost:C(260,{comp:40,fuel:30,elec:60,man:4}),t:24,b:['air',2],tech:2,req:'asf'},
+ gray:{n:'MQ-1C Gray Eagle',c:'jet',hp:18,sp:27,op:75,lite:1,d:{s:12,a:14},cost:C(150,{comp:28,fuel:12,elec:32,man:2}),t:16,b:['air',1],tech:2,req:'uav'},
+ grow:{n:'EA-18G Growler',c:'jet',hp:30,sp:44,op:65,lite:1,jam:1,d:{a:16,n:12,j:8,s:3},cost:C(340,{comp:60,fuel:38,elec:75,rare:20,man:4}),t:30,b:['air',2],tech:3,req:'nsf'},
+ merc:{n:'E-6 Mercury',c:'jet',hp:45,sp:37,op:75,noai:1,jam:1,d:{},cost:C(480,{comp:90,fuel:70,elec:110,rare:30,man:12}),t:36,b:['air',2],tech:3,req:'awacs'},
  // California to New York in 1 hour: a real C-17 needs just under 5, and the war runs at 4x
  c17:{n:'C-17 Globemaster',c:'jet',hp:60,sp:68,cap:20,d:{},cost:C(300,{comp:60,fuel:50,elec:30,man:6}),t:24,b:['air',2],tech:2,req:'asf'},
  bmb:{n:'Heavy Bomber',c:'jet',hp:45,sp:35,op:55,d:{s:26,a:22,n:10},ml:['cm','bm','chem','nbm'],cost:C(270,{comp:80,fuel:60,elec:40,man:6}),t:30,b:['air',2],tech:2,req:'sf'},
@@ -320,6 +320,75 @@ const U={
  abe:{n:'Abraham Lincoln',c:'ship',hp:1500,sp:8,rg:21.45,adm:1,one:1,car:50,lcap:25,d:{h:1,j:1,n:1,u:1,s:1,a:1},cost:C(0,{}),t:0,b:['naval',1]},
  bsub:{n:'Ballistic Missile Sub',c:'sub',hp:70,sp:5,st:1,d:{n:6,u:6},ml:['cm','bm','chem','nbm'],cost:C(480,{comp:100,fuel:40,elec:50,rare:30,man:10}),t:48,b:['naval',2],tech:3,req:'asub'}};
 const UK=Object.keys(U);
+// what the Growler, the AWACS and the E-6 all do for the aircraft around them
+const JAMX='It jams radar: your and allied aircraft in its circle take 40% less damage from anti-air and hit anti-air vehicles 50% harder.';
+// what each unit and missile is for, in plain words: on its card in the city, on the research page and behind the ? of a group. Numbers stand next to it
+const WHAT={
+ minf:'Riflemen in trucks. Your cheap everyday troops for taking and holding cities. Keep them away from tanks.',
+ natg:'Local troops, quick and cheap to raise. Slow and weak on the attack, but a third harder to beat when they defend their own country. Use them as city guards.',
+ recon:'A fast scout car. It shows what is in an unknown army and uncovers special forces. Send it ahead of your troops, not into the battle.',
+ mech:'Infantry riding in armored carriers. Tougher than soldiers on foot and good against infantry, so they can lead an early attack.',
+ maa:'A gun vehicle that shoots at helicopters and planes. Take it along to cover your troops. It can do little against ground units.',
+ arty:'Big guns on tracks that pound infantry from behind the front. Fragile when attacked, so put tanks or infantry in front of them.',
+ afv:'A tracked fighting vehicle with a fast cannon. Strong against infantry and well armored, but it loses to main battle tanks.',
+ spec:'Elite soldiers who move unseen. They hit infantry hard and uncover other hidden troops. Only scouts, officers and the best aircraft can find them.',
+ abn:'Paratroopers. From a city with an Air Base they can jump behind enemy lines. They hold their ground well, but tanks are too much for them.',
+ mbt:'The heart of a land army. Thick armor and a big gun that beats almost everything on the ground. Its enemies are aircraft and tank destroyers.',
+ td:'A tank hunter. For less money it hits armor as hard as a main battle tank does, but it can take less and is poor against infantry.',
+ mlrs:'A truck that fires whole salvos of rockets. Deadly against infantry and good against vehicles, but helpless once enemies reach it.',
+ sam:'A missile truck that shoots down planes and helicopters from far away. It guards cities and armies, but needs others to protect it on the ground.',
+ tds:'The strongest air defense on the ground, with the longest reach against planes. Put it in the cities you cannot afford to lose.',
+ mml:'A truck that launches your missiles: cruise, ballistic, chemical and nuclear. It cannot defend itself, so keep it well behind the front.',
+ ahel:'A tank hunter in the air. It destroys armor from a distance and flies over any ground. Watch out for anti-air vehicles and fighters.',
+ ashel:'A submarine hunter with sonar and torpedoes. It finds hidden submarines and sinks them. Use it along your coast or from a carrier.',
+ tart:'Old guns pulled by trucks. The cheapest way to shell infantry from day 1, but slow and easy to destroy.',
+ mar:'Marines trained for hard fighting on the coast. Tough infantry that hits other infantry well and can damage ships close to shore.',
+ radr:'A radar truck without weapons. It picks up planes and helicopters from very far away and uncovers stealth aircraft. Keep it guarded.',
+ gun:'A helicopter full of guns and rockets, made to tear up infantry. Against tanks the attack helicopter is the better choice.',
+ npa:'A long-flying plane that searches the sea. The best submarine hunter there is, and useful against ships. It has nothing against fighters.',
+ oinf:'A veteran leader. All infantry in the group fights 15% harder, and hidden troops nearby are found. You can have one at a time.',
+ otnk:'A veteran in a tank of their own. All vehicles in the group fight 15% harder. You can have one at a time, so do not send this tank in alone.',
+ linf:'Infantry for rough country. Forest, mountains and towns do not slow them down, and there they fight 25% harder.',
+ stry:'Infantry in eight-wheeled armored cars. Among the fastest troops on the road and strong against infantry. Good for quick attacks.',
+ aasl:'Soldiers who go in by helicopter. For 6 hours after a landing they fight 25% harder, so load them up and drop them right on the target.',
+ mrec:'A small team of Marines that stays hidden and watches. It shows what is in an unknown army and hits infantry hard for its size.',
+ huey:'The classic light transport helicopter. Cheap, carries 5 land units and has a few machine guns for soldiers on the ground.',
+ joly:'A rescue helicopter. Damaged ground troops near it heal, it carries 4 land units, and its guns are good against infantry.',
+ wolf:'A quick and quiet helicopter for moving 7 land units. It can also fight infantry, vehicles and other helicopters on the way.',
+ ospr:'Takes off like a helicopter and flies like a plane. The fastest way to move 12 land units by helicopter, but it has no weapons.',
+ ohel:'A veteran pilot. All helicopters in the group fight 15% harder, and it hunts tanks too. You can have one at a time.',
+ ojet:'An ace pilot in a fighter. All planes in the group fight 15% harder. You can have one at a time.',
+ onav:'An admiral on a warship. All ships in the group fight 15% harder, and this one is as strong as a cruiser. You can have one at a time.',
+ uav:'A small spy drone without weapons. It circles an area and shows every enemy in it. Send it first, attack second.',
+ asf:'A dogfighter. It clears the sky of planes and helicopters so your other aircraft can work. Almost useless against ground troops.',
+ sf:'A bomb-carrying fighter for targets on the ground. Best against tanks, good against infantry. Give it fighters as escort.',
+ nsf:'A fighter with missiles against ships. Very strong against surface ships and at home on a carrier, weak against anything on land.',
+ gray:'A large armed drone. It circles for you, shows every ground unit in its circle, hidden ones too, and fires light missiles at them.',
+ grow:'A jet full of jammers. '+JAMX+' It carries a few missiles of its own.',
+ awacs:'A flying radar station. It shows every enemy within 250 miles, planes, helicopters and ships. '+JAMX,
+ merc:'A flying command post with a 300 mile radar. While one is in the air, every missile you launch arrives in half the time. '+JAMX,
+ c17:'A giant cargo plane. It flies 20 land units over sea and land to a city within 750 miles. It has no weapons, and only planes can shoot it down.',
+ bmb:'Carries a huge load of bombs for infantry and vehicles, and can launch cruise, ballistic, chemical and nuclear missiles. Needs fighters around it.',
+ f16:'Does everything well: fights planes and helicopters, and hits troops and vehicles. The best choice when you can only afford one kind of jet.',
+ ac13:'A flying gun battery that circles over the battle. Nothing in your air force is harder on infantry, but it is slow and easy prey for fighters.',
+ stf:'A fighter that radar can hardly see. It strikes first and beats every normal plane in the air. Too good to waste on ground targets.',
+ f22:'The master of the sky. It beats every plane and helicopter, hits everything on land and at sea, launches every missile and flies anywhere.',
+ f35:'The most advanced jet of the war. As strong as the F-22: it sees everything in its circle, launches every missile and flies anywhere.',
+ stb:'A bomber that slips past the defenses unseen. It drops the heaviest bombs on troops and tanks, and launches cruise, ballistic, chemical and nuclear missiles.',
+ tshp:'Carries 20 land units across the sea. It has no weapons at all, so let warships sail with it.',
+ corv:'A small, quick and cheap warship. Good for guarding your coast and as company for transports. Do not send it against destroyers.',
+ frig:'A submarine hunter. It finds hidden submarines and sinks them, and gives some cover against aircraft. Weak against large ships.',
+ asub:'A hidden hunter under water. It sinks ships before they know it is there. Frigates, submarine hunting helicopters and patrol planes are its enemies.',
+ dest:'The all-round warship. Strong against ships, good against submarines and aircraft, and it launches cruise missiles.',
+ cru:'The heaviest normal warship. It beats other ships, shoots down aircraft, shells the coast and launches cruise missiles. Protect it from submarines.',
+ carr:'A floating air base for 35 planes and helicopters. They take off, land and rearm on it anywhere at sea. It barely defends itself, so give it an escort.',
+ abe:'Your base at sea, and nothing can sink it. It holds 50 aircraft and 25 land units, sees 300 miles around, and every strike destroys at least one unit within 200 miles.',
+ bsub:'A hidden missile base under water. It launches cruise, ballistic, chemical and nuclear missiles from places nobody expects. It avoids fights with other ships.',
+ m_cm:'Flies low and hits a single target hard. Best against ships and vehicles.',
+ m_bm:'Comes down fast on a whole area. Good against big armies, and it also damages buildings.',
+ m_chem:'Poison gas over a wide area. Terrible for infantry, but it does little to vehicles and leaves buildings standing.',
+ m_nbm:'Wipes out nearly everything in a wide area and leaves the city in ruins for days.',
+ m_icbm:'The biggest bomb of the war. It reaches any place on Earth from a Missile Silo and destroys everything around it.'};
 const DF={linf:{s:7,a:3,h:2},stry:{s:7,a:5,h:2.5},aasl:{s:6,a:4,h:3},mrec:{s:5,a:2,h:1},minf:{s:5,a:2.5,h:2},natg:{s:4,a:2,h:1},recon:{s:3,a:2,h:1},mech:{s:7,a:5,h:2},maa:{s:2,a:2,h:12,j:10},arty:{s:2,a:2},afv:{s:8,a:6,h:3},spec:{s:7,a:4,h:2},abn:{s:6,a:3,h:2},mbt:{s:8,a:11,h:1},td:{s:4,a:14},mlrs:{s:2,a:2},sam:{h:10,j:14},tds:{j:8,h:4},mml:{s:1,a:1},ahel:{s:4,a:4,h:4},ashel:{s:2,h:3,n:2,u:6},huey:{s:2},joly:{s:5,a:3,h:3},wolf:{s:4,a:2,h:4},uav:{},gray:{},grow:{j:5,h:4},merc:{},asf:{j:14,h:10},sf:{j:4,h:3},nsf:{j:4},awacs:{j:2},bmb:{j:3},stf:{j:16,h:8},f16:{j:12,h:9},ac13:{j:3},f22:{j:280,h:280},f35:{j:280,h:280},stb:{j:4},corv:{n:5,u:4,h:4,j:4},frig:{n:7,u:18,h:8,j:8},asub:{n:6,u:12},dest:{n:17,u:12,h:10,j:10},cru:{n:27,u:5,h:14,j:14},carr:{n:6,h:8,j:8},bsub:{n:4,u:8},tart:{s:2,a:1},mar:{s:7,a:4,h:2},radr:{},gun:{s:5,a:2,h:4},npa:{},oinf:{s:7,a:3,h:2},otnk:{s:8,a:12,h:1},ohel:{s:5,a:5,h:5},ojet:{j:14,h:10},onav:{n:18,u:13,h:10,j:10},abe:{h:1,j:1,n:1,u:1,s:1,a:1}};
 const IC_U={linf:'inf',stry:'afv',aasl:'inf',mrec:'inf',minf:'inf',natg:'inf',spec:'inf',abn:'para',recon:'recon',mech:'afv',afv:'afv',mbt:'tank',td:'tank',arty:'arty',mlrs:'mlrs',maa:'aa',sam:'sam',tds:'sam',mml:'mml',ahel:'heli',ashel:'heli',huey:'heli',joly:'heli',wolf:'heli',ospr:'heli',uav:'uav',gray:'uav',grow:'jet',merc:'awacs',asf:'jet',sf:'jet',nsf:'jet',awacs:'awacs',c17:'cargo',bmb:'bomber',f16:'jet',ac13:'bomber',stf:'jet',f22:'jet',f35:'jet',stb:'bomber',tshp:'ship',corv:'ship',frig:'ship',dest:'ship',cru:'ship',carr:'carrier',abe:'carrier',asub:'sub',bsub:'sub',tart:'arty',mar:'inf',radr:'aa',gun:'heli',npa:'awacs',oinf:'inf',otnk:'tank',ohel:'heli',ojet:'jet',onav:'ship'};
 // How hard units hit: land the least, then helicopters, planes and ships, and every tier harder than the one below. A unit's best number is brought
@@ -337,11 +406,11 @@ UK.forEach(k=>{const u=U[k];if(u.c==='jet'&&u.d.j)u.d.g=u.d.j});
 // Who stands where in a group that is hit: the front line takes three shares of the damage for every one of the rear guard, the middle takes two
 'mbt otnk td mech afv stry asf f16 f22 f35 ahel gun dest'.split(' ').forEach(k=>U[k].ec=3);'arty mlrs mar abn linf aasl natg maa ashel joly wolf sf nsf stf grow bmb ac13 cru corv asub frig'.split(' ').forEach(k=>U[k].ec=2);UK.forEach(k=>U[k].ec=U[k].ec||1);
 // Radar: how far, and what it picks up (land, h helicopters, j planes, n ships). Stealth units give no echo
-// the AWACS: 250 miles, the same for its circle and its radar, and no research changes it
-const AWR=250*1.609/15;
-const RDR={maa:[45,'hj'],sam:[70,'hj'],tds:[95,'hj'],radr:[95,'hj'],awacs:[AWR,'hjn'],npa:[80,'n'],ashel:[60,'n'],corv:[45,'hjn'],frig:[60,'hjn'],dest:[75,'hjn'],cru:[90,'hjn'],carr:[90,'hjn'],abe:[90,'hjn'],onav:[75,'hjn']};
+// the AWACS 250 miles, the E-6 and the Abraham Lincoln 300: the same for circle and radar, and no research changes it
+const AWR=250*1.609/15,HQR=300*1.609/15,FIXR=new Set(['awacs','merc','abe']);
+const RDR={maa:[45,'hj'],sam:[70,'hj'],tds:[95,'hj'],radr:[95,'hj'],awacs:[AWR,'hjn'],npa:[80,'n'],ashel:[60,'n'],corv:[45,'hjn'],frig:[60,'hjn'],dest:[75,'hjn'],cru:[90,'hjn'],carr:[90,'hjn'],abe:[HQR,'hjn'],merc:[HQR,'hjn'],onav:[75,'hjn']};
 // Which stealth units a unit can uncover within its sight: s ground, j air, u submarines
-const FIND={gray:'s',abe:'sju',recon:'s',spec:'s',mrec:'s',oinf:'s',asf:'j',f16:'j',stf:'j',f22:'sju',f35:'sju',ojet:'j',awacs:'j',sam:'j',radr:'j',frig:'u',dest:'u',asub:'u',ashel:'u',npa:'u',onav:'u',corv:'u'};
+const FIND={gray:'s',abe:'sju',recon:'s',spec:'s',mrec:'s',oinf:'s',asf:'j',f16:'j',stf:'j',f22:'sju',f35:'sju',ojet:'j',awacs:'j',merc:'j',sam:'j',radr:'j',frig:'u',dest:'u',asub:'u',ashel:'u',npa:'u',onav:'u',corv:'u'};
 const JAM=.6,HARM=1.5,CMDT=.5;
 const ROUGH=1.25,AASB=1.25,AASH=6,OFFB=1.15,LVB=.15,DUG=.8;
 // How fast a war goes, so that one takes weeks and not days (the owner's wish: 60 to 90 days). By difficulty: how many cities a computer nation may
@@ -423,8 +492,8 @@ const BLD={
 const BK=Object.keys(BLD);
 // research tree
 const TECH={};
-UK.forEach(k=>{const u=U[k];if(u.tech)TECH['u_'+k]={n:u.n,cat:{inf:'Land',veh:'Land',arty:'Land',aa:'Land',heli:'Helicopters',jet:'Air',ship:'Naval',sub:'Naval'}[u.c],day:UDAY[k],req:u.req?'u_'+u.req:null,d:'Unlocks '+u.n+(u.rough?'. Fast and strong in forest, mountains and towns':'')+(u.aas?'. Hits harder right after helicopters land it':'')+(u.hcap?'. Carries '+u.hcap+' land units':'')+(u.med?'. Heals ground troops close to it':'')+(u.cap?'. Flies '+u.cap+' land units up to 750 miles':'')+(u.x?'. '+u.x[0].toUpperCase()+u.x.slice(1):'')}});
-MK.forEach(k=>{const m=MS[k];TECH['m_'+k]={n:m.n,cat:'Missiles',day:UDAY[k],req:m.req.startsWith('m_')?m.req:'u_'+m.req,d:'Unlocks '+m.n+(m.nuke?' (nuclear)':'')}});
+UK.forEach(k=>{const u=U[k];if(u.tech)TECH['u_'+k]={n:u.n,cat:{inf:'Land',veh:'Land',arty:'Land',aa:'Land',heli:'Helicopters',jet:'Air',ship:'Naval',sub:'Naval'}[u.c],day:UDAY[k],req:u.req?'u_'+u.req:null,d:WHAT[k]}});
+MK.forEach(k=>{const m=MS[k];TECH['m_'+k]={n:m.n,cat:'Missiles',day:UDAY[k],req:m.req.startsWith('m_')?m.req:'u_'+m.req,d:WHAT['m_'+k]}});
 Object.assign(TECH,{
  g_eco1:{n:'Industrial Planning I',cat:'Doctrine',day:1,d:'+20% resource output'},g_eco2:{n:'Industrial Planning II',cat:'Doctrine',day:12,req:'g_eco1',d:'+20% resource output'},
  g_land:{n:'Land Warfare',cat:'Doctrine',day:6,d:'+20% land and helicopter damage'},g_air:{n:'Air Doctrine',cat:'Doctrine',day:8,d:'+20% aircraft damage'},
@@ -1136,8 +1205,8 @@ function absorb(a,b){if(b.em){if(!a.em)a.em=1;if(a.st==='base'||b.rf!=null)a.rf=
 // the enemies inside it (the owner's rule, and ships never go home to refuel or restock). Aircraft circle one spot, land to refuel, then go back.
 // A patrol only attacks enemies it can see and is at war with, and never starts a war.
 const PSEE=30,PLEASH=45,PSTAY=12,PFUEL=1/SPEED; // as long as REARM: fuel alone never takes longer than fuel and weapons
-// radius of the circle each kind of aircraft flies around its patrol point: about how far its missiles reach, 120 to 210 km (F-22 and F-35: 320, AWACS: 250 miles)
-const AREACH=13,PRAD={uav:10,gray:12,grow:13,merc:12,asf:11,sf:8,nsf:14,awacs:AWR,npa:14,ojet:12,bmb:9,stf:11,f16:11,ac13:9,f22:21.5,f35:21.5,stb:9},PR=a=>{if(cargo(a))return 0;let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||10};
+// radius of the circle each kind of aircraft flies around its patrol point: about how far its missiles reach, 120 to 210 km (F-22 and F-35: 320, AWACS: 250 miles, E-6: 300)
+const AREACH=13,PRAD={uav:10,gray:12,grow:13,merc:HQR,asf:11,sf:8,nsf:14,awacs:AWR,npa:14,ojet:12,bmb:9,stf:11,f16:11,ac13:9,f22:21.5,f35:21.5,stb:9},PR=a=>{if(cargo(a))return 0;let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||10};
 // how well a group does against a kind of enemy, as a share of its best: 'Good', 'OK', 'Weak', or '' when it can't hit it at all
 const rate=(a,cl)=>{let v=0,m=0;for(const k in a.u){const u=U[k],n=a.u[k];if(!Object.keys(u.d).length)continue;v+=n*Math.max(0,...cl.map(q=>u.d[q]||0));m+=n*Math.max(...Object.values(u.d),...Object.values(u.df))}return!v?'':v/m>=.65?'Good':v/m>=.42?'OK':'Weak'};
 const KINDS=[['Infantry',['s']],['Vehicles',['a']],['Aircraft',['h','j','g']],['Ships',['n','u']]];
@@ -1154,7 +1223,7 @@ function patGo(a,x,y){const m=amode(a),dp=provAt(x,y);if(m==='land'&&dp>=0&&bloc
 function patFoe(a,ok){let best=null,bd=1e9;for(const b of S.armies){if(!hostile(a.o,b.o)||!cnt(b)||b.dk||amode(b)==='air'&&!airborne(b))continue;const d=dist(a.x,a.y,b.x,b.y);if(d<bd&&ok(b,d)&&canHit(a,b)&&(canSpot(a.o,b)||a.o===S.pl&&AD().rev)){bd=d;best=b}}return best}
 // a fleet lying at its patrol spot, and the circle it watches and can hit
 const patSpots=a=>{const q=a.pat;if(!q)return amode(a)==='air'&&!cargo(a)&&!a.tg&&(a.st==='out'||a.st==='pat')&&a.tx!=null?[[a.tx,a.ty]]:[];return q.ax==null?[[q.x,q.y]]:q.s?[[q.bx,q.by]]:[[q.ax,q.ay],[q.bx,q.by]]};
-const posted=a=>!!a.pat&&!!a.pat.s&&!a.path.length&&dist(a.x,a.y,a.pat.bx,a.pat.by)<.5,PSHIP=a=>reachR(a)||AREACH;
+const posted=a=>!!a.pat&&!!a.pat.s&&!a.path.length&&dist(a.x,a.y,a.pat.bx,a.pat.by)<.5,PSHIP=a=>abe(a)?HQR:reachR(a)||AREACH;
 function setPatrol(a,x,y){if(mule(a))return'A '+ride(a)+' only carries troops';callOff(a);delete a.tg;if(amode(a)==='air'){const[bx,by]=basePos(a);if(dist(bx,by,x,y)>opRange(a))return'Out of range ('+miles(opRange(a))+')';// a patrol that is out already goes straight to the new area, with the fuel it has left
   const left=a.pat&&(a.st==='pat'?a.pt:a.st==='out'?a.left:0);a.pat={x,y};if(left>0)a.left=left;else delete a.left;if(a.em){delete a.bk;if(a.st!=='base')a.st='back';return''}if(a.st==='base'&&a.rf>0)return'';a.rf=0;a.st='out';a.tx=x;a.ty=y;a.pt=0;return''}
  if(heliOnly(a)){const e=heliFar(a,x,y,1);if(e)return e;delete a.ho;if(a.em){a.pat={x,y};delete a.bk;a.ch=a.pw=0;return''}if(dist(a.x,a.y,x,y)<3)a.path=[];else{const e=patGo(a,x,y);if(e)return e}a.pat={x,y};delete a.dk;a.ch=a.pw=0;if(ADo(a.o).tp){a.x=a.px=x;a.y=a.py=y;a.path=[]}return''}
@@ -1419,8 +1488,8 @@ function fightStep(dt,clocked,only){const show=!quiet&&typeof document!=='undefi
  // what the fight needs to know about a group, worked out only for those that get into one: most of a war stands still
  const IM=new Map(),INF={get(a){let i=IM.get(a);if(!i){const m=amode(a);let rc=0;for(const k in a.u)rc=Math.max(rc,hitTo(U[k],'h'));IM.set(a,i={m,emb:m==='land'&&!a.dr&&!heliOnly(a)&&provAt(a.x,a.y)<0,cl:classesOf(a),dug:dug(a),rc})}return i}};
  // planes parked at a base are hit only by a group that was ordered to go for them, nobody picks them by itself
- // Growlers in the air: aircraft of theirs and their allies' in the circle are hard to hit from the ground and from ships
- const JM=L.filter(a=>a.u.grow&&airborne(a)&&!a.em&&eyeRing(a)).map(a=>[a,...eyeRing(a)]),jam=(a,b,m)=>m!=='air'&&!!JM.length&&JM.some(([g,x,y,q])=>(g===b||(g.o===b.o||ally(g.o,b.o))&&dist(b.x,b.y,x,y)<=q)&&hostile(a.o,g.o));
+ // Growlers, AWACS and E-6s in the air: aircraft of theirs and their allies' in the circle are hard to hit from the ground and from ships, and hit anti-air harder
+ const JM=L.filter(a=>has(a,u=>u.jam)&&airborne(a)&&!a.em&&eyeRing(a)).map(a=>[a,...eyeRing(a)]),jamd=(b,foe)=>!!JM.length&&JM.some(([g,x,y,q])=>(g===b||(g.o===b.o||ally(g.o,b.o))&&dist(b.x,b.y,x,y)<=q)&&hostile(foe,g.o));
  const TGS=new Set();for(const a of L)if(a.tg)TGS.add(a.tg);if(only)for(const t of only.values())for(const i of t)TGS.add(i);const parked=b=>b.st==='base'&&amode(b)==='air';
  for(const a of L){if(who(a.o)&&!inFight(a))FR.add(a);if(a.dk||parked(a)&&(a.bc||!TGS.has(a.id)))continue;
   const key=Math.floor(a.x/BS)*64+Math.floor(a.y/BS);const q=BK2.get(key)||BK2.set(key,[]).get(key);q.push(a);(q.o=q.o||new Set()).add(a.o)}
@@ -1447,8 +1516,8 @@ function fightStep(dt,clocked,only){const show=!quiet&&typeof document!=='undefi
   const cl=INF.get(best).cl,p=provAt(best.x,best.y),bk=p>=0&&S.prov[p].o===best.o?(S.prov[p].b.bunk||0):0;
   // Planes attack. Troops dug in a city only defend. Everybody else attacks and hits back, unless what they attack is dug in and doesn't strike out
   const def=ia.dug,both=ma!=='air'&&!def&&!INF.get(best).dug,lead=new Set(Object.keys(a.u).filter(k=>U[k].off).map(k=>kindOf(U[k]))),ta=terrAt(a.x,a.y),tb=terrAt(best.x,best.y);
-  const D=[];for(const c of cl){let dmg=0;for(const k in a.u){const u=U[k],T=def?u.df[c]||0:both?((u.d[c]||0)+(u.df[c]||0))*.7:u.d[c]||0;if(!T||bd>hitTo(u,c))continue;let mm=dmgMul(a.o,u)*(lead.has(kindOf(u))?OFFB:1);if(u.c==='veh'&&ma==='land')mm*=tmod(VEHT,ta);if(u.rough&&(ta===1||ta===3||ta===5))mm*=ROUGH;if(u.aas&&fresh(a))mm*=AASB;if(u.jam&&c==='a'&&has(best,q=>q.c==='aa'))mm*=HARM;dmg+=a.u[k]*T*mm}
-   if(dmg&&(c==='h'||c==='j')&&jam(a,best,ma))dmg*=JAM;
+  const D=[];for(const c of cl){let dmg=0;for(const k in a.u){const u=U[k],T=def?u.df[c]||0:both?((u.d[c]||0)+(u.df[c]||0))*.7:u.d[c]||0;if(!T||bd>hitTo(u,c))continue;let mm=dmgMul(a.o,u)*(lead.has(kindOf(u))?OFFB:1);if(u.c==='veh'&&ma==='land')mm*=tmod(VEHT,ta);if(u.rough&&(ta===1||ta===3||ta===5))mm*=ROUGH;if(u.aas&&fresh(a))mm*=AASB;if(c==='a'&&(u.c==='jet'||u.c==='heli')&&has(best,q=>q.c==='aa')&&jamd(a,best.o))mm*=HARM;dmg+=a.u[k]*T*mm}
+   if(dmg&&(c==='h'||c==='j')&&ma!=='air'&&jamd(best,a.o))dmg*=JAM;
    if(!dmg)continue;if(abe(a)){D.push([c,ABEH*hpMul(best.o)*(best.rt?2:1)]);continue}dmg*=dt*HIT*(fl?LOAD:1)*(.85+Math.random()*.3)*(1-.15*bk)*(INF.get(best).dug?DUG:1)*(c==='s'?tmod(INFT,tb):c==='a'?tmod(ARMT,tb):1);
    const hm=best.u.natg&&p>=0&&S.prov[p].core===best.o&&S.prov[p].o===best.o?1/1.5:1;D.push([c,dmg*hm])}
   if(!D.length){if(!only){const e=part>.02&&next();if(e)all.push(e)}continue}
@@ -1716,15 +1785,15 @@ const SIGHT=4,FARSEE=8;let SRC=[],SRCM=[];
 // A fleet or helicopters that came to rest need a patrol, or a fight, to keep it on. Cargo planes have none
 function eyeRing(a){const m=amode(a);if(a.dr||a.dk)return null;if(m==='air'){if(!airborne(a)||cargo(a))return null;if(a.st==='pat'){const q=a.pat||{x:a.tx,y:a.ty};return[q.x,q.y,PR(a)]}return[a.x,a.y,PR(a)]}
  const h=heliOnly(a);if(!h&&m!=='sea')return null;if(h&&orbits(a))return[a.pat.x,a.pat.y,PR(a)];
- return a.path.length||a.tg||posted(a)||a.at>=nowH()-LATE*2?[a.x,a.y,h?PR(a):PSHIP(a)]:null}
+ return abe(a)||a.path.length||a.tg||posted(a)||a.at>=nowH()-LATE*2?[a.x,a.y,h?PR(a):PSHIP(a)]:null}
 const seen=(x,y)=>!!AD().rev||SRC.some(q=>dist(q[0],q[1],x,y)<=q[2]);
 let ECHO=[],IDN=new Set(),BLIP=[];
-const SCOUTS=new Set(['recon','spec','mrec','oinf','uav','gray','awacs','f22','f35']);
+const SCOUTS=new Set(['recon','spec','mrec','oinf','uav','gray','awacs','merc','f22','f35']);
 function buildSight(){SRCM=S.nat.map(()=>[]);ECHO=S.nat.map(()=>[]);const rm=S.nat.map(n=>n.tech.g_radar?1.4:1);
  S.prov.forEach((p,i)=>{SRCM[p.o].push([MP[i].x,MP[i].y,SIGHT*rm[p.o],p.b.radar?'sju':'',0]);if(p.b.radar)ECHO[p.o].push([MP[i].x,MP[i].y,110*rm[p.o],'hjn'])});
  for(const[i,L]of atCity())for(const o of new Set(L.map(a=>a.o)))SRCM[o].push([MP[i].x,MP[i].y,NEARC+.1,'sju',0]);
  for(const a of S.armies){const air=airborne(a),e=eyeRing(a);let v=air?FARSEE:SIGHT,find='',sc=0;const h=air?-1:provAt(a.x,a.y),out=h>=0&&S.prov[h].o!==a.o;
-  const on=air||amode(a)!=='air';for(const k in a.u){if(!on)continue;if(out&&U[k].v)v=Math.max(v,FARSEE);if(FIND[k])find+=FIND[k];if(SCOUTS.has(k))sc=1;if(RDR[k])ECHO[a.o].push([a.x,a.y,RDR[k][0]*(k==='awacs'?1:rm[a.o]),RDR[k][1]])}
+  const on=air||amode(a)!=='air';for(const k in a.u){if(!on)continue;if(out&&U[k].v)v=Math.max(v,FARSEE);if(FIND[k])find+=FIND[k];if(SCOUTS.has(k))sc=1;if(RDR[k])ECHO[a.o].push([a.x,a.y,RDR[k][0]*(FIXR.has(k)?1:rm[a.o]),RDR[k][1]])}
   // nothing in the circle of an F-22 or F-35 can hide
   if(e){if(a.u.f22||a.u.f35)find='sju';SRCM[a.o].push([...e,find,sc])}else SRCM[a.o].push([a.x,a.y,v*rm[a.o],find,sc])}
  // groups at the same spot look only once, with the best range among them
@@ -2501,7 +2570,7 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePix
   if(on||!(a.pat&&a.pat.ax!=null&&!a.pat.s))tags.push([on,q,about(eta(a)),on?'#ffc65c':'#e8eef2',a])});
  const ring=(X,Y,R,mine,hot,dim)=>{const[x,y]=sc(X,Y),r=R*V.z;if(x+r<0||y+r<0||x-r>w||y-r>h)return;c.beginPath();c.arc(x,y,r,0,7);if(dim){c.strokeStyle='rgba(140,210,255,.38)';c.lineWidth=1.2;c.setLineDash([3,6]);c.stroke();c.setLineDash([]);return}c.fillStyle=mine?`rgba(110,190,255,${hot?.13:.07})`:'rgba(229,73,58,.08)';c.fill();c.strokeStyle=mine?`rgba(140,210,255,${hot?.95:.6})`:'rgba(229,73,58,.7)';c.lineWidth=hot?2.2:1.5;c.setLineDash([7,5]);c.stroke();c.setLineDash([]);c.beginPath();c.arc(x,y,2.5,0,7);c.fillStyle=mine?'#8fd2ff':'#e5493a';c.fill()};
  // how far the selected group can hit; where it has a sight circle, that is the only one drawn. Ships and helicopters at rest don't see that far, so theirs is a thin line
- if(sa&&sa.o===S.pl&&amode(sa)!=='air'&&!sa.brd&&!sa.dr&&armed(sa)&&!eyeRing(sa)){const o=OFF.get(sa.id);ring(sa.x+(o?o.cx:0),sa.y+(o?o.cy:0),reachR(sa),1,1,amode(sa)==='sea'||heliOnly(sa))}
+ if(sa&&sa.o===S.pl&&amode(sa)!=='air'&&!sa.brd&&!sa.dr&&armed(sa)&&(abe(sa)||!eyeRing(sa))){const o=OFF.get(sa.id);ring(sa.x+(o?o.cx:0),sa.y+(o?o.cy:0),reachR(sa),1,1,amode(sa)==='sea'||heliOnly(sa))}
  // your sight circles go along with the units (eyeRing). The patrol area they are headed for, or left to refuel, is only a thin line
  for(const a of S.armies){const on=sa===a;if(a.o!==S.pl){if((a.st==='pat'&&amode(a)==='air'&&!cargo(a)||a.pat&&a.pat.ax==null&&!a.st&&known(a))&&VIS.has(a.id)&&!GONE_.has(a.id))a.pat&&!a.st?ring(a.pat.x,a.pat.y,PR(a),0,on):ring(a.tx,a.ty,PR(a),0,on);continue}
   const e=eyeRing(a),air=amode(a)==='air',still=a.st==='pat'||!air&&(orbits(a)||posted(a));if(e){const o=still?null:OFF.get(a.id);still?ring(...e,1,on):ring(a.px+(a.x-a.px)*fr+(o?o.cx:0),a.py+(a.y-a.py)*fr+(o?o.cy:0),e[2],1,on)}
@@ -2740,12 +2809,12 @@ function provSheet(i){const p=S.prov[i],q=MP[i],me=S.pl,n=S.nat[me],own=p.o===me
   if(groups.length>2)h+='<div class="gj">'+groups.map((g,j)=>`<button data-a="gj:${j}">${g[0]}</button>`).join('')+'</div>';
   const cntU=cityUnits(me)[i]||{};
   if(pcat==='Naval'&&elite(me)){const u=U.abe,ok=!S.abe&&q.port&&p.b.naval>0;
-   h+=`<div class="card" style="margin-bottom:8px">${ub('abe',me,1)}<div class="row1"><b>${u.n}</b></div>${stTable(u)}<small>Cannot be sunk · speed ${mph(u.sp*SPEED)} · range ${miles(hitR(u))} · holds ${u.car} planes and helicopters and ${u.lcap} land units · a base at sea · one per war</small>${S.abe?`<small>${noAbe()}</small>`:ok?`<button class="btn" data-a="abe:${i}">Deploy here</button>`:'<small>Needs a coastal city with a Naval Base</small>'}</div>`}
+   h+=`<div class="card" style="margin-bottom:8px">${ub('abe',me,1)}<div class="row1"><b>${u.n}</b></div>${stTable(u)}<p class="wh">${WHAT.abe}</p><small>Speed ${mph(u.sp*SPEED)} · range ${miles(hitR(u))} · holds ${u.car} planes and helicopters and ${u.lcap} land units · one per war</small>${S.abe?`<small>${noAbe()}</small>`:ok?`<button class="btn" data-a="abe:${i}">Deploy here</button>`:'<small>Needs a coastal city with a Naval Base</small>'}</div>`}
   h+=groups.map(([name,ks],j)=>`<h4 class="gh" id="gh${j}">${name.toUpperCase()}</h4><div class="cards">`+ks.map(k=>{const u=(isM?MS:U)[k],ok=recruitOK(me,i,k,isM),cst=ucost(me,k,isM),tk=(isM?'m_':'u_')+k;
    const need=[];if(!isM&&u.off&&hasOff(me,k))need.push([0,'Only one at a time']);if(!isM&&(u.c==='ship'||u.c==='sub')&&!q.coast)need.push([0,'A coastal city']);need.push([(p.b[u.b[0]]||0)>=u.b[1],BLD[u.b[0]].n+' '+u.b[1]]);
    if(u.tech)need.push([!!n.tech[tk],'Research '+u.n+(n.tech[tk]?'':n.rs.some(r=>r.k===tk)?', '+tl(n.rs.find(r=>r.k===tk).l)+' left':dayNow()<TECH[tk].day?', from day '+TECH[tk].day:'')]);const why=needH(need);
    const icn=ub((isM?'m_':'')+k,me,1);
-   const info=isM?`<small>Range ${u.rg>9000?'global':miles(u.rg)} · blast ${miles(u.r)}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${mph(u.sp*SPEED)}${Object.keys(u.d).length?' · range '+miles(hitR(u))+(u.c==='aa'?', '+miles(hitTo(u,'j'))+' against aircraft':''):''}${u.adm||roam(S.pl)&&(u.op||u.c==='heli')?' · flies anywhere in the world':u.op||u.c==='heli'?' · flies '+miles(u.op||HELIR):''}${u.cap?' · carries '+u.cap+' land units '+(roam(S.pl)?'anywhere':'up to '+miles(C17R))+' · only planes can shoot it down':''}${u.lcap?' · carries '+u.lcap+' land units · no weapons':''}${u.hcap?' · carries '+u.hcap+' land units':''}${u.med?' · heals ground troops within '+miles(MEDR):''}${!Object.keys(u.d).length&&u.c==='heli'?' · no weapons':''}${u.rough?' · full speed and '+Math.round((ROUGH-1)*100)+'% stronger in forest, mountains and towns':''}${u.aas?' · '+Math.round((AASB-1)*100)+'% stronger for '+AASH+' hours after a helicopter landing':''}${u.x?' · '+u.x:''}${u.para?' · paradrop '+miles(DROP):''}${u.st?' · stealth':''}${u.ml?' · fires missiles':''}${u.off?' · makes its kind in the group 15% stronger':''}${RDR[k]?' · radar '+miles(RDR[k][0]):''}</small>`;
+   const info=`<p class="wh">${WHAT[(isM?'m_':'')+k]}</p>`+(isM?`<small>Range ${u.rg>9000?'global':miles(u.rg)} · blast ${miles(u.r)}${u.nuke?' · nuclear':''}</small>`:`${stTable(u)}<small>HP ${u.hp} · speed ${mph(u.sp*SPEED)}${Object.keys(u.d).length?' · range '+miles(hitR(u))+(u.c==='aa'?', '+miles(hitTo(u,'j'))+' against aircraft':''):''}${u.adm||roam(S.pl)&&(u.op||u.c==='heli')?' · flies anywhere in the world':u.op||u.c==='heli'?' · flies '+miles(u.op||HELIR):''}${u.cap?' · carries '+u.cap+' land units '+(roam(S.pl)?'anywhere':'up to '+miles(C17R)):''}${u.lcap?' · carries '+u.lcap+' land units':''}${u.hcap?' · carries '+u.hcap+' land units':''}${u.med?' · heals ground troops within '+miles(MEDR):''}${u.para?' · paradrop '+miles(DROP):''}${u.st?' · stealth':''}${u.ml?' · fires missiles':''}${RDR[k]?' · radar '+miles(RDR[k][0]):''}</small>`);
    return`<div class="card ${ok?'':'lock'}">${icn}<div class="row1"><b>${u.n}</b></div>${info}${isM?'':`<small>From this city: <b style="color:var(--ink)">${cntU[k]||0}${elite(S.pl)?', no limit':' of '+MAXU}</b></small>`}${ok?`<small>${costH(cst,n)} · ${tl(u.t)}</small>${isM?'':`<small>Upkeep ${ADo(me).free?'is free':RES.filter(r=>keepOf(me,k,r)*SPEED>=.05).map(r=>`<span style="white-space:nowrap">${ico(r,`color:${RCOL[r]};width:1em;height:1em`)} ${(keepOf(me,k,r)*SPEED).toFixed(1)}</span>`).join(' ')+' an hour'}</small>`}<button class="btn" data-a="r:${k}:${isM}" ${afford(n,cst)&&p.q.length<maxQ(S.pl)&&(isM||(cntU[k]||0)<maxU(S.pl))?'':'disabled'}>${!isM&&(cntU[k]||0)>=maxU(S.pl)?'Limit reached':'Mobilize'}</button>`:`<small>${costH(cst,n)} · ${tl(u.t)}</small>${why}`}</div>`}).join('')+'</div>').join('');
  }
  return[head,h]}
@@ -2819,11 +2888,12 @@ const sideOf=o=>ally(S.pl,o)?'<b class="up">Ally</b>':hostile(S.pl,o)?'<b class=
 // every group behind one stacked icon (the yellow ×14 on the map), a tap away: whichever of them stands in front, all can be picked
 function stackH(a){const L=[...STK.values()].find(l=>l.includes(a));if(!L)return'';const M=L.slice().sort((p,q)=>UK.indexOf(lead(p))-UK.indexOf(lead(q))||p.id-q.id);
  return`<button class="fold" data-a="othg" aria-expanded="${othOpen}">All ${M.length} groups here<i></i></button>`+(othOpen?`<div class="stk">${M.map(b=>{const k=lead(b),h=health(b);return`<button data-a="sa:${b.id}" aria-pressed="${b===a}" aria-label="${b===a?'Selected: ':'Select '}${unitsOf(b)}"><span class="ib">${art(k)}<b>${cnt(b)}${b.cg?'+'+aboard(b):''}</b></span><small>${b===a?'Selected':U[k].n}</small>${h<.995?`<em><i style="width:${h*100}%"></i></em>`:''}</button>`}).join('')}</div>`:'')}
+const whatT=a=>Object.keys(a.u).filter(k=>a.u[k]).map(k=>`<p class="wh">${Object.keys(a.u).length>1?'<b>'+U[k].n+'.</b> ':''}${WHAT[k]}</p>`).join('');
 function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a))return[`<span class="badge" style="background:${col(a.o)}">${QM}</span><h3>Unknown army<span class="sub">${sideOf(a.o)} · ${S.nat[a.o].name} · ${a.path.length?'moving':'holding'}</span></h3><button class="xb" data-a="x" aria-label="Close">×</button>`,'<p class="tip">Your troops see an army here, but not what is in it. Bring a Recon Vehicle, Special Forces or an Infantry Officer close, or circle it with a UAV drone. Fighting it also shows what it is.</p>'+(attackable(S.pl,a.o)?'':`<div class="acts">${relBtn(a.o)}</div>`)];if(pick&&pick.id===a.id&&own&&!a.dr&&cnt({u:poolU(pkPool(a))})>(pick.ld?0:1))return pickSheet(a);if(own&&tapMode&&tapMode.t==='board'&&tapMode.a===a.id)return shipSheet(a);
  const head=`<span class="badge" style="background:${col(a.o)}">${art(face(a))}</span><h3>${abe(a)?(own?'':S.nat[a.o].name+' ')+'Abraham Lincoln':(own?'Your ':S.nat[a.o].name+' ')}${abe(a)?'':cargo(a)?'C-17':one1(a)||(m==='air'?'air wing':boat(a)?'transport':m==='sea'?'fleet':heliOnly(a)?'helicopters':own&&cnt(a)===1?U[Object.keys(a.u)[0]].n:'army')}${own&&(cnt(a)===1||one1(a))?' '+nosT(a,Object.keys(a.u)[0],3):''}<span class="sub">${own?'':sideOf(a.o)+' · '}${statusOf(a)}</span></h3><button class="xb qm${helpOn?' on':''}" data-a="qm" aria-label="Details and help" aria-pressed="${helpOn}">?</button><button class="xb" data-a="x" aria-label="Close">×</button>`;
  const[H1,H2]=hpOf(a),hc=q=>q>.6?'var(--ok)':q>.3?'var(--acc)':'var(--red)';let h=`<div class="hpb"><div><span>Health</span><b>${H1} / ${H2} · ${Math.round(H1/H2*100)}%</b></div><div class="hb"><i style="width:${H1/H2*100}%;background:${hc(H1/H2)}"></i></div></div>${armed(a)?`<div class="rates">${KINDS.map(([n,q])=>{const r=rate(a,q);return`<span class="${r||'No'}">${n}<b>${r||'None'}</b></span>`}).join('')}</div>`:''}`;
  {const L=[!armed(a)?'<span>Unarmed</span>':'',fresh(a)?`<span>Air assault <b>+${Math.round((AASB-1)*100)}%</b> for ${tl(AASH-nowH()+a.as)}</span>`:'',own&&healOf(a)&&health(a)<1?`<span>Healing <b>+${healOf(a)}</b> a day each</span>`:''].filter(Boolean);if(L.length)h+='<div class="chips">'+L.join('')+'</div>'}
- if(helpOn){let v=q=>[0,1].map(i=>Math.round(Object.keys(a.u).reduce((t,k)=>t+a.u[k]*Math.max(0,...q.map(z=>(i?U[k].df:U[k].d)[z]||0)),0))).join(' / ');
+ if(helpOn){h+=whatT(a);let v=q=>[0,1].map(i=>Math.round(Object.keys(a.u).reduce((t,k)=>t+a.u[k]*Math.max(0,...q.map(z=>(i?U[k].df:U[k].d)[z]||0)),0))).join(' / ');
   h+=`<div class="chips">${armed(a)?KINDS.map(([n,q])=>`<span>${n} <b>${v(q)}</b></span>`).join(''):m==='air'&&!cargo(a)?`<span>Circle <b>${miles(PR(a))}</b></span>`:''}<span>Speed <b>${mph(spd(a))}</b></span>${Object.keys(a.u).some(k=>RDR[k])?`<span>Radar <b>${miles(Math.max(...Object.keys(a.u).filter(k=>RDR[k]).map(k=>RDR[k][0])))}</b></span>`:''}${m==='air'||heliOnly(a)?`<span>Flies up to <b>${anyw(a)?'any distance':miles(m==='air'?hopR(a):HELIR)}</b></span>`:''}</div>${armed(a)?`<p class="tip" style="margin-top:-4px">Numbers are attack / defence. ${m==='air'?'Aircraft use attack.':dug(a)?'Dug in: they only defend here, and take 20% less damage.':'In the open both count every round. Holding a city, troops only defend but take 20% less damage.'} Every unit in the group adds its full damage, however big the group is.</p>`:''}`}
  h+='<div class="lst">'+Object.keys(a.u).map(k=>{const u=U[k],hp=Math.round(100-100*(a.dm[k]||0)/(u.hp*hm*a.u[k]));return`<div class="li">${ub(k,a.o)}<div class="g">${a.u[k]} × ${u.n}<small>${catOf(u)}${u.st?' · stealth':''}<span style="float:right;color:var(--ink);font-weight:600">${hpOf(a,k).join(' / ')} health</span></small>${own&&nosT(a,k)?`<small class="no">${nosT(a,k)}</small>`:''}${own&&killsT(a,k)?`<small>Kills <b class="no">${killsT(a,k)}</b></small>`:''}<div class="hb"><i style="width:${hp}%;background:${hp>60?'var(--ok)':hp>30?'var(--acc)':'var(--red)'}"></i></div></div></div>`}).join('')+'</div>';
  if(own)h=stackH(a)+h;
@@ -2842,7 +2912,6 @@ function armySheet(a){const own=a.o===S.pl,m=amode(a),hm=hpMul(a.o);if(!known(a)
   if(helpOn)h+='<p class="tip">'+in17(S.pl,'Carries land units to any city')+'. Empty, it flies any distance to a city of yours. It can board an aircraft carrier with its troops, sail along and fly on from there. It stays in your own or an ally\'s city. In an enemy city it drops the troops off to attack and flies back'+(roam(S.pl)?'':', but only if you scouted that city in the last '+SCOUTH+' hours')+'. It has no weapons, and only fighter planes can shoot it down. Whoever is aboard is lost with it.</p>'}
  else if(own&&!a.dr){
   h+='<div class="acts">'+(armed(a)?'<button class="btn red" data-a="atk">Attack</button>':'')+(a.pat?'<button class="btn" data-a="pat">Move patrol</button><button class="btn red" data-a="patx">Cancel patrol</button>':mule(a)?'':'<button class="btn" data-a="pat">Patrol</button>')+(eyes(a)?`<button class="btn ${a.wo?'':'alt'}" data-a="watch" aria-pressed="${!!a.wo}">Watch only: ${a.wo?'On':'Off'}</button>`:'')+(boat(a)&&!a.fy?'<button class="btn" data-a="sail">Move ship</button>':'')+((boat(a)||lift(a))&&padOf(a)>=0&&!a.fy&&freeSeats(a)>0?`<button class="btn" data-a="load" ${loadPool(a).length?'':'style="opacity:.5"'}>Load troops</button>`:'')+(a.u.abn&&dropBase(a)>=0?'<button class="btn" data-a="drop">Paradrop</button>':'')+(m==='air'?`<button class="btn alt" data-a="rebase">Rebase</button>${otherShips(a).length?'<button class="btn" data-a="board">Board carrier</button>':''}<button class="btn alt" data-a="home" ${a.st==='base'?'disabled':''}>Return to base</button><button class="btn" data-a="split" ${cnt({u:poolU(poolOf(a))})<2?'style="opacity:.5"':''}>Split units</button>${a.st==='base'?'<button class="btn alt" data-a="merge">Merge at base</button>':''}`:`${foot(a)&&!a.brd&&a.tk==null&&canTake(S.pl,provAt(a.x,a.y))?'<button class="btn red" data-a="take">Capture '+MP[provAt(a.x,a.y)].n+'</button>':''}${abe(a)?'':`<button class="btn" data-a="split" ${cnt({u:poolU(poolOf(a))})<2?'style="opacity:.5"':''}>Split units</button><button class="btn alt" data-a="merge">Merge nearby</button>`}${m==='land'&&otherShips(a).length?'<button class="btn" data-a="board">'+(a.brd?'Change '+shipKind(a)[1]:'Board '+shipKind(a)[1])+'</button>':''}<button class="btn alt" data-a="home" ${a.dk?'disabled':''}>${m==='sea'?'Return to port':'Return to base'}</button>${a.cg?'<button class="btn" data-a="land">Land troops</button>'+(lift(a)&&padOf(a)>=0?'<button class="btn" data-a="unload">Unload here</button>':''):''}${inFight(a)&&!a.rt&&m!=='air'?'<button class="btn red" data-a="retreat">Retreat</button>':''}<button class="btn alt" data-a="stop" ${a.path.length||a.go||a.brd||a.fy?'':'disabled'}>Stop</button>`)+(!airborne(a)&&provAt(a.x,a.y)>=0&&S.prov[provAt(a.x,a.y)].o===S.pl?`<button class="btn alt" data-a="op:${provAt(a.x,a.y)}">Open city</button>`:'')+'</div>';
-  if(helpOn)for(const k in a.u)if(U[k].x)h+=`<p class="tip">${U[k].n}: ${U[k].x}.</p>`;
   if(helpOn)h+=`<p class="tip">${scouts(a)?'Drones are unarmed. Tap Patrol, then an area to circle: enemies show on the map only while they are inside its circle, on the way there too.':abe(a)?'Your base at sea, one per war. Holds '+U.abe.car+' planes and helicopters and '+U.abe.lcap+' land units, and sails anywhere along the sea routes. Aircraft refuel and rearm on it, everybody aboard heals, and ships beside it are repaired as in port. Nothing can sink it, and every strike destroys at least one unit, even an F-22 or F-35.':boat(a)?'Carries '+U.tshp.lcap+' land units and has no weapons, so send warships along. In one of your ports tap Load troops, or pick troops anywhere and tap Board transport. Then tap Land troops and a city on the coast.':!armed(a)?'Unarmed. Tap Patrol, then an area to watch.':m==='air'?'Tap Patrol, then an area to circle. They attack enemies inside the ring, go home to refuel and rearm after every attack, then fly back. Or tap a point inside the blue ring for a single 6-hour mission.':'Tap a city or any spot on a road in your land to move there, or tap an enemy unit to attack it, then tap Confirm. Patrol keeps them moving between two points and attacking enemies they spot.'+(m==='land'?(heliOnly(a)?(lift(a)?' These take '+seats(a)+' land units: load them in a city of yours, then tap Land troops and a city within '+miles(HELIR)+' of their base. Troops aboard are lost if the helicopters are shot down.':'')+(has(a,u=>u.med)?' Damaged ground troops within '+miles(MEDR)+' of them heal while they are not fighting.':'')+' Helicopters fly straight there. They can also work from an aircraft carrier. After every attack they go home to refuel and rearm, then fly back.':' Troops follow the roads and build a bridge at every river, which takes '+Math.round(BRT*60)+' minutes. It stands for a day, for all your troops. To cross the sea they board a C-17 or a Transport Ship, '+U.c17.cap+' units on each.'):'')+(a.u.abn&&dropBase(a)<0?' Airborne infantry can paradrop from a city with an Air Base.':'')}</p>`;
   const ml=new Set();for(const k in a.u)(U[k].ml||[]).forEach(x=>ml.add(x));
   if(ml.size){const n=S.nat[S.pl];h+='<h4>LAUNCH MISSILE</h4><div class="cards">'+[...ml].map(k=>`<div class="card"><div class="row1"><span class="ib" style="background-color:var(--red)">${art('m_'+k)}</span><b>${MS[k].n}</b></div><small>${n.msl[k]} in stock · range ${rgOf(k)>9000?'global':miles(rgOf(k))}</small><button class="btn red" data-a="fire:${k}" ${n.msl[k]>0?'':'disabled'}>Aim</button></div>`).join('')+'</div>'}}
