@@ -333,7 +333,9 @@ UK.forEach(k=>{const u=U[k];if(u.c==='jet'&&u.d.j)u.d.g=u.d.j});
 // Who stands where in a group that is hit: the front line takes three shares of the damage for every one of the rear guard, the middle takes two
 'mbt otnk td mech afv stry asf f16 f22 f35 ahel gun dest'.split(' ').forEach(k=>U[k].ec=3);'arty mlrs mar abn linf aasl natg maa ashel joly wolf sf nsf stf bmb ac13 cru corv asub frig'.split(' ').forEach(k=>U[k].ec=2);UK.forEach(k=>U[k].ec=U[k].ec||1);
 // Radar: how far, and what it picks up (land, h helicopters, j planes, n ships). Stealth units give no echo
-const RDR={maa:[45,'hj'],sam:[70,'hj'],tds:[95,'hj'],radr:[95,'hj'],awacs:[130,'hjn'],npa:[80,'n'],ashel:[60,'n'],corv:[45,'hjn'],frig:[60,'hjn'],dest:[75,'hjn'],cru:[90,'hjn'],carr:[90,'hjn'],abe:[90,'hjn'],onav:[75,'hjn']};
+// the AWACS: 250 miles, the same for its circle and its radar, and no research changes it
+const AWR=250*1.609/15;
+const RDR={maa:[45,'hj'],sam:[70,'hj'],tds:[95,'hj'],radr:[95,'hj'],awacs:[AWR,'hjn'],npa:[80,'n'],ashel:[60,'n'],corv:[45,'hjn'],frig:[60,'hjn'],dest:[75,'hjn'],cru:[90,'hjn'],carr:[90,'hjn'],abe:[90,'hjn'],onav:[75,'hjn']};
 // Which stealth units a unit can uncover within its sight: s ground, j air, u submarines
 const FIND={abe:'sju',recon:'s',spec:'s',mrec:'s',oinf:'s',asf:'j',f16:'j',stf:'j',f22:'sju',f35:'sju',ojet:'j',awacs:'j',sam:'j',radr:'j',frig:'u',dest:'u',asub:'u',ashel:'u',npa:'u',onav:'u',corv:'u'};
 const ROUGH=1.25,AASB=1.25,AASH=6,OFFB=1.15,LVB=.15,DUG=.8;
@@ -1127,8 +1129,8 @@ function absorb(a,b){if(b.em){if(!a.em)a.em=1;if(a.st==='base'||b.rf!=null)a.rf=
 // the enemies inside it (the owner's rule, and ships never go home to refuel or restock). Aircraft circle one spot, land to refuel, then go back.
 // A patrol only attacks enemies it can see and is at war with, and never starts a war.
 const PSEE=30,PLEASH=45,PSTAY=12,PFUEL=1/SPEED; // as long as REARM: fuel alone never takes longer than fuel and weapons
-// radius of the circle each kind of aircraft flies around its patrol point: about how far its missiles reach, 120 to 210 km (F-22 and F-35: 320, AWACS: its radar)
-const AREACH=13,PRAD={uav:10,asf:11,sf:8,nsf:14,awacs:24,npa:14,ojet:12,bmb:9,stf:11,f16:11,ac13:9,f22:21.5,f35:21.5,stb:9},PR=a=>{if(cargo(a))return 0;let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||10};
+// radius of the circle each kind of aircraft flies around its patrol point: about how far its missiles reach, 120 to 210 km (F-22 and F-35: 320, AWACS: 250 miles)
+const AREACH=13,PRAD={uav:10,asf:11,sf:8,nsf:14,awacs:AWR,npa:14,ojet:12,bmb:9,stf:11,f16:11,ac13:9,f22:21.5,f35:21.5,stb:9},PR=a=>{if(cargo(a))return 0;let m=0;for(const k in a.u)if(a.u[k])m=Math.max(m,PRAD[k]||0);return m||10};
 // how well a group does against a kind of enemy, as a share of its best: 'Good', 'OK', 'Weak', or '' when it can't hit it at all
 const rate=(a,cl)=>{let v=0,m=0;for(const k in a.u){const u=U[k],n=a.u[k];if(!Object.keys(u.d).length)continue;v+=n*Math.max(0,...cl.map(q=>u.d[q]||0));m+=n*Math.max(...Object.values(u.d),...Object.values(u.df))}return!v?'':v/m>=.65?'Good':v/m>=.42?'OK':'Weak'};
 const KINDS=[['Infantry',['s']],['Vehicles',['a']],['Aircraft',['h','j','g']],['Ships',['n','u']]];
@@ -1712,7 +1714,7 @@ function buildSight(){SRCM=S.nat.map(()=>[]);ECHO=S.nat.map(()=>[]);const rm=S.n
  S.prov.forEach((p,i)=>{SRCM[p.o].push([MP[i].x,MP[i].y,SIGHT*rm[p.o],p.b.radar?'sju':'',0]);if(p.b.radar)ECHO[p.o].push([MP[i].x,MP[i].y,110*rm[p.o],'hjn'])});
  for(const[i,L]of atCity())for(const o of new Set(L.map(a=>a.o)))SRCM[o].push([MP[i].x,MP[i].y,NEARC+.1,'sju',0]);
  for(const a of S.armies){const air=airborne(a),e=eyeRing(a);let v=air?FARSEE:SIGHT,find='',sc=0;const h=air?-1:provAt(a.x,a.y),out=h>=0&&S.prov[h].o!==a.o;
-  const on=air||amode(a)!=='air';for(const k in a.u){if(!on)continue;if(out&&U[k].v)v=Math.max(v,FARSEE);if(FIND[k])find+=FIND[k];if(SCOUTS.has(k))sc=1;if(RDR[k])ECHO[a.o].push([a.x,a.y,RDR[k][0]*rm[a.o],RDR[k][1]])}
+  const on=air||amode(a)!=='air';for(const k in a.u){if(!on)continue;if(out&&U[k].v)v=Math.max(v,FARSEE);if(FIND[k])find+=FIND[k];if(SCOUTS.has(k))sc=1;if(RDR[k])ECHO[a.o].push([a.x,a.y,RDR[k][0]*(k==='awacs'?1:rm[a.o]),RDR[k][1]])}
   // nothing in the circle of an F-22 or F-35 can hide
   if(e){if(a.u.f22||a.u.f35)find='sju';SRCM[a.o].push([...e,find,sc])}else SRCM[a.o].push([a.x,a.y,v*rm[a.o],find,sc])}
  // groups at the same spot look only once, with the best range among them
