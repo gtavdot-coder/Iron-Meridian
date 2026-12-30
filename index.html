@@ -1320,9 +1320,11 @@ function capture(i,o,by=[]){const p=S.prov[i],old=p.o,n=S.nat;if(landLock(i,o)){
 function health(a){let hp=0,dm=0;const hm=hpMul(a.o);for(const k in a.u){hp+=U[k].hp*hm*a.u[k];dm+=a.dm[k]||0}return hp?Math.max(0,1-dm/hp):1}
 const ABEH=1000;// health one strike of the Abraham Lincoln takes, one unit after the other
 function hurt(a,cls,d,one){if(ADo(a.o).god||abe(a))return;if(a.rt)d*=.5;// distribute damage d over units of class cls
- const boat=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0,ks=Object.keys(a.u).filter(k=>a.u[k]&&((boat&&U[k].c!=='heli'?'n':dkOf(k))===cls||a.dr&&cls==='j'));if(!ks.length)return;const tot=ks.reduce((s,k)=>s+a.u[k]*U[k].ec,0),hm=hpMul(a.o);
+ const boat=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0,ks=Object.keys(a.u).filter(k=>a.u[k]&&((boat&&U[k].c!=='heli'?'n':dkOf(k))===cls||a.dr&&cls==='j'));if(!ks.length)return;const hm=hpMul(a.o);
  if(one){for(const k of ks.sort((p,q)=>U[q].hp-U[p].hp)){const hp=U[k].hp*hm;while(d>0&&a.u[k]>0){const q=Math.min(d,hp-(a.dm[k]||0));d-=q;a.dm[k]=(a.dm[k]||0)+q;if(a.dm[k]>=hp-1e-6){delete a.dm[k];a.u[k]--}}if(!a.u[k]){delete a.u[k];delete a.dm[k]}}return}
- for(const k of ks){a.dm[k]=(a.dm[k]||0)+d*a.u[k]*U[k].ec/tot;const hp=U[k].hp*hm;while(a.u[k]>0&&a.dm[k]>=hp){a.dm[k]-=hp;a.u[k]--}if(!a.u[k]){delete a.u[k];delete a.dm[k]}}}
+ // what is more than one kind of unit can take goes to the other kinds, so a strike is only used up when nobody is left
+ let K=ks;while(d>1e-6&&K.length){const all=K.reduce((s,k)=>s+a.u[k]*U[k].ec,0),d0=d;for(const k of K){const hp=U[k].hp*hm,q=Math.min(d0*a.u[k]*U[k].ec/all,hp*a.u[k]-(a.dm[k]||0));d-=q;a.dm[k]=(a.dm[k]||0)+q;while(a.u[k]>0&&a.dm[k]>=hp-1e-6){a.dm[k]=Math.max(0,a.dm[k]-hp);a.u[k]--}if(!a.u[k]){delete a.u[k];delete a.dm[k]}}
+  K=K.filter(k=>a.u[k]);if(d0-d<1e-6)break}}
 // health points left in the units of class cls in a group
 // owner's One-shot kill switch: one unit of the classes that can be hit is gone, front line first
 function killOne(a,cs){if(ADo(a.o).god||abe(a))return;const boat=amode(a)==='land'&&!heliOnly(a)&&provAt(a.x,a.y)<0,k=Object.keys(a.u).filter(k=>a.u[k]>0&&(a.dr||cs.includes(boat&&U[k].c!=='heli'?'n':dkOf(k)))).sort((p,q)=>U[q].ec-U[p].ec)[0];if(!k)return;delete a.dm[k];if(!--a.u[k])delete a.u[k]}
