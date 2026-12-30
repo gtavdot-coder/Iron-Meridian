@@ -1342,7 +1342,7 @@ function moveStep(dt){const DV=DROPV*dt;
   if(m==='air'){if(!validBase(a)){if(!rebase(a,a.o)){a.dead=1;if(who(a.o))toast('Aircraft lost: no base in range',a.o);return}}
    if(a.st==='out'||a.st==='pat')delete a.fs;else if(offB(a)&&!fuelAt(a.o,a.fs)){delete a.fs;a.st='back'}
    const s=spd(a)*dt;if(a.st==='base'){[a.x,a.y]=standPos(a);
-    if(a.rf>0)a.rf=Math.min(a.rf,PFUEL)-dt;if(a.em&&!(a.rf>0)&&S.nat[a.o].fuel>0)backOut(a);if(a.st==='base'&&!a.em&&a.pat&&!(a.rf>0)&&S.nat[a.o].fuel>0){if(dist(...basePos(a),a.pat.x,a.pat.y)>opRange(a))endPatrol(a,'out of range of the new base');else{a.st='out';a.tx=a.pat.x;a.ty=a.pat.y}}
+    if(a.rf>0){a.rf=Math.min(a.rf,PFUEL)-dt;if(a.rf<1e-6)a.rf=0}if(a.em&&!(a.rf>0)&&S.nat[a.o].fuel>0)backOut(a);if(a.st==='base'&&!a.em&&a.pat&&!(a.rf>0)&&S.nat[a.o].fuel>0){if(dist(...basePos(a),a.pat.x,a.pat.y)>opRange(a))endPatrol(a,'out of range of the new base');else{a.st='out';a.tx=a.pat.x;a.ty=a.pat.y}}
     if(a.st==='base'&&offB(a)&&!a.em&&!a.pat&&!(a.rf>0)){delete a.fs;a.st='back'}}
    else if(a.st==='out'){const d=dist(a.x,a.y,a.tx,a.ty);if(d<=Math.max(s,PR(a))&&cargo(a))arrive(a);else if(d<=Math.max(s,PR(a))){a.x=a.tx;a.y=a.ty;a.st='pat';a.pt=a.pat?a.left||PSTAY:6;delete a.left}else{a.x+=(a.tx-a.x)/d*s;a.y+=(a.ty-a.y)/d*s}}
    else if(a.st==='pat'){if(a.pat){const q=a.pat,f=patFoe(a,b=>dist(b.x,b.y,q.x,q.y)<=PR(a)+5);a.ch=f?1:0;const X=f?f.x:q.x,Y=f?f.y:q.y,d=dist(a.x,a.y,X,Y),k=d>s?s/d:1;a.x+=(X-a.x)*k;a.y+=(Y-a.y)*k;a.tx=a.x;a.ty=a.y}
@@ -2731,9 +2731,10 @@ function homeTo(a){if(a.o!==S.pl||a.dr||a.brd)return'';if(amode(a)==='air')retur
 const homeN=a=>a.bc?aCarr(a):amode(a)==='air'?MP[a.bp].n:a.hs!=null?MP[a.hs].n:'the same';
 // on the ground (or a carrier) taking on fuel and weapons
 const fuels=a=>!a.dr&&!a.brd&&(a.em?amode(a)==='air'?a.st==='base':a.rf!=null:amode(a)==='air'&&!!a.pat&&a.st==='base');
-function statusOf(a){const m=amode(a);if(a.em&&!a.dr&&!a.brd){const nx=a.pat?', then back on patrol':a.bk?a.bk.id?', then back to the target':', then back out':'';return(m==='air'?a.st!=='base':a.rf==null)?'Flying'+(homeTo(a)?' to '+homeTo(a):' home')+' to refuel and rearm'+(eta(a)?' · '+about(eta(a)):''):S.nat[a.o].fuel<=0?'Waiting for fuel':'Refuelling and rearming · '+about(Math.max(1/60,a.rf||0))+nx}
+const liftB=a=>`<span class="lift" data-id="${a.id}"></span>`;
+function statusOf(a){const m=amode(a);if(a.em&&!a.dr&&!a.brd){const nx=a.pat?', then back on patrol':a.bk?a.bk.id?', then back to the target':', then back out':'';return(m==='air'?a.st!=='base':a.rf==null)?'Flying'+(homeTo(a)?' to '+homeTo(a):' home')+' to refuel and rearm'+(eta(a)?' · '+about(eta(a)):''):S.nat[a.o].fuel<=0?'Waiting for fuel':'Refuelling and rearming · '+liftB(a)+nx}
  if(a.dk&&a.pat)return S.nat[a.o].fuel<=0?'Patrol waiting for fuel':'Aboard '+aCarr(a)+', about to go on patrol';
- if(a.pat&&m==='air')return a.st==='base'?(S.nat[a.o].fuel<=0?'Patrol waiting for fuel':'Refuelling'+(a.rf>0?' · '+about(a.rf):'')+', then back on patrol'):a.st==='out'?'Flying to patrol · '+about(eta(a)):a.st==='back'?'Flying'+(homeTo(a)?' to '+homeTo(a):' home')+' to refuel · '+about(eta(a)):a.ch&&!watches(a)?'On patrol · attacking':(a.o===S.pl&&watches(a)?'On patrol, watching only':'On patrol')+' · refuels in '+Math.ceil(a.pt)+' h';
+ if(a.pat&&m==='air')return a.st==='base'?(S.nat[a.o].fuel<=0?'Patrol waiting for fuel':'Refuelling · '+liftB(a)+', then back on patrol'):a.st==='out'?'Flying to patrol · '+about(eta(a)):a.st==='back'?'Flying'+(homeTo(a)?' to '+homeTo(a):' home')+' to refuel · '+about(eta(a)):a.ch&&!watches(a)?'On patrol · attacking':(a.o===S.pl&&watches(a)?'On patrol, watching only':'On patrol')+' · refuels in '+Math.ceil(a.pt)+' h';
  if(a.pat&&!a.dr)return a.pw?'Patrol waiting for fuel':(a.ch?'On patrol · attacking':a.path.length&&(a.pat.ax==null||a.pat.s)?(a.pat.s?'Sailing':'Flying')+' to patrol · '+about(eta(a)):'On patrol'+(a.path.length?' · next point in '+about(eta(a)):''))+(inFight(a)?' · in combat':'');
  if(cargo(a)){const n=aboard(a),w=n&&a.o===S.pl?' · '+n+(n===1?' unit':' units')+' aboard':'',e=a.o===S.pl?' · '+about(eta(a)):'';return(a.st==='base'&&a.bc?'Aboard '+aCarr(a):a.st==='base'?a.fy&&a.fy.st===0?'Waiting for troops at '+MP[a.bp].n:'At '+MP[a.bp].n:a.st==='out'?a.to==null?'Flying':(a.fy&&!a.fy.st?'Picking up troops at ':'Flying to ')+MP[a.to].n+e:'Flying back'+(a.bc?' to '+aCarr(a):a.bp!=null?' to '+MP[a.bp].n:'')+e)+w}
  if(m!=='air'&&a.dk)return'Aboard '+aCarr(a);if(a.hm&&a.path.length)return'Flying to '+(homeTo(a)||'the carrier')+' · '+about(eta(a));
@@ -2936,8 +2937,9 @@ function killPop(){if(!S||!S.started||quiet)return;const id=S.vw?WN.id:S.gid,L=S
  while(T.children.length>4)T.lastChild.remove()}
 function ui(force){killPop();topbar();sheet(force);clocks()}
 // minutes and seconds until a plane or helicopter that takes on fuel is ready, and how full its bar is. Written into the panel in place, so that nothing in it jumps
-const liftS=a=>Math.max(0,Math.round(((a.rf||0)*60-Math.max(0,Math.min(1,minsDue()-minsDone())))*60));
-const lifts=()=>document.querySelectorAll('.lift,.lifb').forEach(e=>{const a=byId(+e.dataset.id);if(!a){e.style.width='0';return}const s=liftS(a);if(e.className==='lifb')e.style.width=Math.max(0,Math.min(100,100-s/36/(a.em?REARM:PFUEL)))+'%';else{const t=s<1?'a moment':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(e.textContent!==t)e.textContent=t}});
+// The war moves in whole minutes, so lift-off comes with one of the next: count the ones that are left, and what has passed of this one
+const liftM=a=>Math.max(1,Math.ceil((a.rf||0)*60-.001)),liftS=a=>Math.max(0,Math.round((liftM(a)-Math.max(0,Math.min(1,minsDue()-minsDone())))*60));
+const lifts=()=>document.querySelectorAll('.lift,.lifb').forEach(e=>{const a=byId(+e.dataset.id);if(!a){e.style.width='0';return}const s=liftS(a);if(e.className==='lifb')e.style.width=Math.max(0,Math.min(100,100-s/.6/(ADo(a.o).inst&&liftM(a)<2?1:60*(a.em?REARM:PFUEL))))+'%';else{const t=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(e.textContent!==t)e.textContent=t}});
 const clocks=()=>{lifts();nxts()},nxts=()=>document.querySelectorAll('.nxt').forEach(e=>{const t=nextHit(byId(+e.dataset.id));if(e.textContent!==t)e.textContent=t});
 
 function wireUI(){
